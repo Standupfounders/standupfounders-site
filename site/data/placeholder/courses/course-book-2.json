@@ -113,7 +113,7 @@
     {
      "id": "i-b1-j",
      "kind": "journey",
-     "title": "Journey: a story from me",
+     "title": "Journey: Who Taught You What Love Looks Like",
      "minutes": 10,
      "idea": "I ask my grandparents how they define love.",
      "lesson": "lesson-b1-j",
@@ -220,7 +220,7 @@
     {
      "id": "i-b2-j",
      "kind": "journey",
-     "title": "Journey: a story from me",
+     "title": "Journey: Even a Failure Leaves a Skill",
      "minutes": 10,
      "idea": "Out of ten things, I failed nine.",
      "lesson": "lesson-b2-j",
@@ -729,7 +729,7 @@
   },
   {
    "id": "m-b6",
-   "title": "It's a very lonely world when you have a conviction",
+   "title": "Back Your Conviction with Evidence",
    "minutes": 62,
    "week_from": 7,
    "week_to": 7,
@@ -838,7 +838,7 @@
   },
   {
    "id": "m-b7",
-   "title": "We were breaking one of the golden rules",
+   "title": "Meet Risk with Proof and a Way Through",
    "minutes": 62,
    "week_from": 8,
    "week_to": 8,
@@ -1171,7 +1171,7 @@
   },
   {
    "id": "m-b10",
-   "title": "Do I want to have judgments, or do I want to be open?",
+   "title": "Look Outside Your Own View",
    "minutes": 61,
    "week_from": 11,
    "week_to": 11,
@@ -1395,7 +1395,7 @@
   },
   {
    "id": "m-b12",
-   "title": "It's not strictly profit and a multiple",
+   "title": "Know What a Company Is Worth and What You Risk",
    "minutes": 61,
    "week_from": 13,
    "week_to": 13,
@@ -1504,7 +1504,7 @@
   },
   {
    "id": "m-b13",
-   "title": "Where did my process break down?",
+   "title": "Own Your Process, Then Build the Road",
    "minutes": 52,
    "week_from": 14,
    "week_to": 14,
@@ -1572,7 +1572,7 @@
      "lesson": "lesson-b13-1",
      "video": {
       "src": "media/standup-v10-process-breakdown-narrated-fp2.mp4",
-      "label": "Where did my process break down?",
+      "label": "Audit the Process, Not the People",
       "transcript": "Blame feels good. For about a minute. I noticed that the leader we were studying doesn't blame anybody. Not people. Not circumstances. If you keep blaming outside things, I said, you have an inside problem. The question strong leaders ask: where did my process break down? Blame hands your power away. Auditing your process gets it back. In a small company it starts at the top. The leader takes accountability, and then everyone does. Focus on the problem. What are my options? When have I been here before? Write something that went wrong. Write who you were tempted to blame.",
       "captions": "media/standup-v10-process-breakdown-narrated-fp2.en.vtt"
      }
@@ -1813,7 +1813,7 @@
   },
   {
    "id": "m-b16",
-   "title": "If it works here, it's gonna work here",
+   "title": "Repeat What Works: Both Win, No Conflict of Interest",
    "minutes": 52,
    "week_from": 17,
    "week_to": 17,
@@ -1914,7 +1914,7 @@
   },
   {
    "id": "m-b17",
-   "title": "Why do I believe that?",
+   "title": "Ask Where a Belief Came From, and Unlearn the Familiar",
    "minutes": 52,
    "week_from": 18,
    "week_to": 18,
@@ -2015,7 +2015,7 @@
   },
   {
    "id": "m-b18",
-   "title": "It's the structure of strategy",
+   "title": "Negotiate for Win-Win: Know What the Other Side Wants",
    "minutes": 43,
    "week_from": 19,
    "week_to": 19,
@@ -2108,7 +2108,7 @@
   },
   {
    "id": "m-b19",
-   "title": "How am I a giver?",
+   "title": "Know Who You Work With and Who You Are to Them",
    "minutes": 61,
    "week_from": 20,
    "week_to": 20,
@@ -2419,7 +2419,7 @@
   },
   {
    "id": "m-b22",
-   "title": "What's the evidence that they care?",
+   "title": "See Who Really Cares and Count What You Have",
    "minutes": 52,
    "week_from": 23,
    "week_to": 23,
