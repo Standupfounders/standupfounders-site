@@ -260,7 +260,7 @@
       for (var s0 = 0; s0 < c.modules.length; s0 += 10) {
         var part = c.modules.slice(s0, s0 + 10), dn = 0, tt = 0, hasCur = false;
         part.forEach(function (m) { var k = moduleCounts(m); dn += k.done + k.skipped; tt += k.n; if (m.id === curMod) hasCur = true; });
-        var gd = el('details', 'modpart'); if (hasCur) gd.open = true;
+        var gd = el('details', 'modpart'); if (hasCur || (window.matchMedia && window.matchMedia('(max-width: 700px)').matches)) gd.open = true;
         gd.appendChild(el('summary', null, 'Modules ' + (s0 + 1) + ' to ' + (s0 + part.length) + ' \u00b7 ' + dn + ' of ' + tt + ' done'));
         var gl = el('ol', 'mods'); gl.start = s0 + 1; part.forEach(function (m) { gl.appendChild(modLi(m)); }); gd.appendChild(gl); root.appendChild(gd);
       }
