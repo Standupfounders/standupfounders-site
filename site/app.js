@@ -18,7 +18,7 @@
 
   function setTitle() {
     var h = document.querySelector('[data-view].on h1'), t = h ? h.textContent.replace(/\s+/g, ' ').trim() : '';
-    document.title = t && t !== 'Get up.Make the call.Decide on purpose.' ? t + ' · Stand Up Founders' : 'Stand Up Founders';
+    document.title = t && t !== 'Get up.Make the call.Decide on purpose.' ? t + ' · Stand Up Founders' : 'Stand Up Founders | Courses for Entrepreneurs';
   }
   window.addEventListener('su-progress', function () { setTimeout(setTitle, 30); });
   document.addEventListener('click', function (e) {
@@ -39,7 +39,7 @@
     if (road.getAttribute('data-done')) return; road.setAttribute('data-done', '1');
     if (aboutData.road && aboutData.road.length) {
       road.hidden = false; var h = el('h2', 'h2', 'His road'); h.style.cssText = 'font-size:1.7rem;margin:42px 0 6px'; road.appendChild(h);
-      var ol = el('ol', 'road'); aboutData.road.forEach(function (m) { var li = el('li'), fg = el('figure'), im = el('img'); im.src = m.img; im.alt = m.alt || ''; im.loading = 'lazy'; fg.appendChild(im); li.appendChild(fg); li.appendChild(el('p', null, m.s)); ol.appendChild(li); }); road.appendChild(ol);
+      var ol = el('ol', 'road'); aboutData.road.forEach(function (m) { var li = el('li'), fg = el('figure'), im = el('img'); suSetImg(im, m.img); im.alt = m.alt || ''; im.loading = 'lazy'; fg.appendChild(im); li.appendChild(fg); li.appendChild(el('p', null, m.s)); ol.appendChild(li); }); road.appendChild(ol);
     }
     if (aboutData.quotes && aboutData.quotes.length) {
       qs.hidden = false;
@@ -137,7 +137,7 @@
 
   function card(href, img, alt, label, title, text) {
     var a = el('a', 'card'); a.href = href;
-    if (img) { var i = el('img'); i.src = img; i.alt = alt || ''; i.loading = 'lazy'; a.appendChild(i); }
+    if (img) { var i = el('img'); suSetImg(i, img); i.alt = alt || ''; i.loading = 'lazy'; a.appendChild(i); }
     var b = el('div', 'body'); b.appendChild(el('span', 'label', label)); b.appendChild(el('h2', null, title));
     if (text) b.appendChild(el('p', null, text));
     a.appendChild(b); return a;
@@ -159,7 +159,7 @@
   function videoCardX(v) {
     var card = el('div', 'vc'), btn = el('button', 'vc-open'); btn.type = 'button'; btn.setAttribute('aria-label', 'Play video: ' + v.title + (v.dur ? ', ' + vidTime(v.dur) : ''));
     var fig = el('span', 'vfig');
-    if (v.poster) { var im = el('img'); im.src = v.poster; im.alt = ''; im.loading = 'lazy'; fig.appendChild(im); }
+    if (v.poster) { var im = el('img'); suSetImg(im, v.poster); im.alt = ''; im.loading = 'lazy'; fig.appendChild(im); }
     fig.appendChild(el('span', 'vbadge', 'Play'));
     if (v.dur) fig.appendChild(el('span', 'vdur', vidTime(v.dur)));
     var tick = el('span', 'vtick', '✓ Watched'); tick.hidden = !isWatched(v); fig.appendChild(tick);
@@ -174,7 +174,7 @@
     if (!vids.length) { w.hidden = true; return; }
     w.hidden = false;
     var feat = vids.filter(function (v) { return v.key === 'video1'; })[0] || vids[0];
-    var fe = el('div', 'vfeat'), bg = el('img', 'vfeat-bg'); bg.src = 'img/module-m-start.jpg'; bg.alt = ''; fe.appendChild(bg);
+    var fe = el('div', 'vfeat'), bg = el('img', 'vfeat-bg'); suSetImg(bg, 'img/module-m-start.jpg'); bg.alt = ''; fe.appendChild(bg);
     var fb = el('div', 'vfeat-body'); fb.appendChild(el('span', 'label', 'Start here')); var fh = el('h2'); fh.textContent = feat.title; fb.appendChild(fh);
     if (feat.desc) fb.appendChild(el('p', null, feat.desc));
     if (isWatched(feat)) { var ft = el('span', 'vtick on', '\u2713 Watched'); fb.appendChild(ft); }
@@ -185,7 +185,7 @@
     vids.forEach(function (v) { if (v === feat) return; var k = v.cs || 'other'; if (!seen[k]) { seen[k] = { cs: k, v0: v, items: [] }; groups.push(seen[k]); } seen[k].items.push(v); });
     groups.forEach(function (gp) {
       var head = el('div', 'vgroup-head'); var v0 = gp.v0;
-      if (v0.cc) { var ci = el('img'); ci.src = v0.cc; ci.alt = v0.ca || ''; ci.loading = 'lazy'; head.appendChild(ci); }
+      if (v0.cc) { var ci = el('img'); suSetImg(ci, v0.cc); ci.alt = v0.ca || ''; ci.loading = 'lazy'; head.appendChild(ci); }
       var ht = el('div'); ht.appendChild(el('span', 'label', v0.cl || 'Videos')); var h2 = el('h2'); if (v0.cs) { var ha = el('a'); ha.href = '#course-' + v0.cs; ha.textContent = v0.ct || v0.cl; h2.appendChild(ha); } else h2.textContent = 'More videos'; ht.appendChild(h2); ht.appendChild(el('p', 'muted small', gp.items.length + (gp.items.length === 1 ? ' video' : ' videos'))); head.appendChild(ht); list.appendChild(head);
       var grid = el('div', 'vgrid'); gp.items.forEach(function (v) { grid.appendChild(videoCardX(v)); }); list.appendChild(grid);
     });
@@ -202,10 +202,10 @@
     }
     if (!storageOK && !$('storage-warn')) { var w = el('div', 'note', 'Your browser is blocking storage, so your progress, notes and answers will not be kept when you close this page.'); w.id = 'storage-warn'; w.style.margin = '0 0 24px'; var hc = $('course-cards'); if (hc && hc.parentNode) hc.parentNode.insertBefore(w, hc); }
     var box = $('course-cards'); if (!box) return; clear(box);
-    if (!$('home-search') && window.SUCourses && window.SUCourses.searchBox && box.parentNode && box.parentNode.parentNode) { var hs = el('div', 'sec'); hs.id = 'home-search'; hs.appendChild(window.SUCourses.searchBox()); box.parentNode.parentNode.insertBefore(hs, box.parentNode); }
+    if (!$('home-search') && window.SUCourses && window.SUCourses.searchBox && box.parentNode && box.parentNode.parentNode) { var hs = el('div', 'sec'); hs.id = 'home-search'; hs.appendChild(window.SUCourses.searchBox()); box.parentNode.parentNode.insertBefore(hs, box.parentNode.nextSibling); }
     sm.forEach(function (x) {
       var cd = el('div', 'card wide'), bd = el('div', 'body');
-      if (x.cover) { var ci = el('img'); ci.src = x.cover; ci.alt = x.coverAlt || ''; ci.loading = 'lazy'; cd.appendChild(ci); }
+      if (x.cover) { var ci = el('img'); suSetImg(ci, x.cover); ci.alt = x.coverAlt || ''; ci.loading = 'lazy'; cd.appendChild(ci); }
       bd.appendChild(el('span', 'label', x.label));
       var h = el('h2'); var ha = el('a', null, x.title); ha.href = x.courseHref; h.appendChild(ha); bd.appendChild(h);
       bd.appendChild(el('p', null, x.outcome));
@@ -226,7 +226,7 @@
     var sec = el('div', 'sec'); sec.id = 'today-standup'; sec.appendChild(el('span', 'label', 'Today\u2019s Stand-Up'));
     sec.appendChild(el('p', 'today-q', q.t));
     var go = el('a', 'btn ghost', 'Open the lesson'); go.href = q.h; var gp = el('p'); gp.appendChild(go); sec.appendChild(gp);
-    var host = box.parentNode.parentNode; host.insertBefore(sec, $('home-search') || box.parentNode);
+    var host = box.parentNode.parentNode; host.insertBefore(sec, $('home-search') || box.parentNode.nextSibling);
   }
   function renderStrip() {
     var w = $('watch'), list = $('watch-list'); if (!w || !list) return; clear(list);
