@@ -169,5 +169,8 @@
   {
    "book": "the book discussed in class"
   }
- ]
+ ],
+ "pull_quote": {
+  "text": "An epiphany, I said, is a sudden revelation: the power of having faith in your ability to learn something new."
+ }
 }

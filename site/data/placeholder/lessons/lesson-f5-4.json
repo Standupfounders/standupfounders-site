@@ -104,5 +104,8 @@
   {
    "book": "the book discussed in class"
   }
- ]
+ ],
+ "pull_quote": {
+  "text": "I said: you want to detect incongruence. People with a limiting belief and negative language inside do not necessarily expose it; they come with a game face."
+ }
 }

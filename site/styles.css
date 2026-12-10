@@ -236,6 +236,9 @@ a.modname:hover,a.itname:hover{text-decoration:underline}
 .lstu{margin:12px 0;max-width:68ch;font-style:italic;border-left:2px solid var(--rule);padding-left:14px;color:var(--cream)}
 blockquote.lquote{margin:18px 0;padding:6px 0 6px 18px;border-left:2px solid var(--amber);max-width:68ch}
 blockquote.lquote p{font-family:var(--serif);font-size:1.25rem;font-style:italic}
+blockquote.pullq{margin:26px 0;padding:4px 0 4px 20px;border-left:2px solid var(--amber);max-width:34ch}
+blockquote.pullq p{margin:0;font-family:var(--serif);font-style:italic;font-weight:300;font-size:clamp(1.55rem,4.2vw,2.15rem);line-height:1.28;color:var(--cream)}
+img.modbanner{display:block;width:100%;height:auto;aspect-ratio:21/9;object-fit:cover;border:1px solid var(--rule);margin:18px 0 8px}
 blockquote.lquote cite{display:block;margin-top:6px;font-style:normal;font-size:.82rem;color:var(--grey)}
 ol.steps{padding-left:22px;margin:12px 0}
 ol.steps li{margin:8px 0}

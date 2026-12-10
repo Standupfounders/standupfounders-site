@@ -145,5 +145,8 @@
   {
    "book": "the book discussed in class"
   }
- ]
+ ],
+ "pull_quote": {
+  "text": "As you get fluent it doesn't matter what business comes in front of you. The fundamental questions are the same."
+ }
 }

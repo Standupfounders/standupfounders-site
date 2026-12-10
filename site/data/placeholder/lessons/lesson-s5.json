@@ -188,5 +188,8 @@
   {
    "book": "the book discussed in class"
   }
- ]
+ ],
+ "pull_quote": {
+  "text": "When you compare two unlike things, you challenge the concrete, sequential, specialized knowledge you may have. You look beyond it."
+ }
 }

@@ -116,5 +116,8 @@
   {
    "book": "the book discussed in class"
   }
- ]
+ ],
+ "pull_quote": {
+  "text": "I said that the old-fashioned way is to celebrate the individual, and that this isolates people."
+ }
 }

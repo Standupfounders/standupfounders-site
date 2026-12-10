@@ -133,5 +133,8 @@
   {
    "book": "the book discussed in class"
   }
- ]
+ ],
+ "pull_quote": {
+  "text": "I said that you leverage other people's time: if you are not doing the job, somebody has to. You give them a job description, and then you have to audit the process."
+ }
 }

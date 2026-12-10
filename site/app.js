@@ -165,13 +165,15 @@
     var cta = $('hero-cta'), note = $('hero-note');
     if (cta) {
       var cont = rs && sm.some(function (x) { return x.started && !x.finished; });
-      if (cont) { cta.textContent = 'Continue: ' + (rs.title || 'where you left off'); cta.href = rs.href; } else { cta.textContent = 'Start with lesson 1'; cta.href = '#lesson-book-1-m-a1-i-a1-1'; }
-      if (note) note.textContent = cont ? 'Your place is saved in this browser.' : 'One idea, about nine minutes, then your own writing.';
+      if (cont) { cta.textContent = 'Continue: ' + (rs.title || 'where you left off'); cta.href = rs.href; } else { cta.textContent = 'Start here'; cta.href = '#lesson-book-1-m-a1-i-a1-1'; }
+      if (note) { clear(note); if (cont) note.textContent = 'Your place is saved in this browser.'; else ['Read one lesson.', 'Write for five minutes.', 'Pick up where you left off.'].forEach(function (t) { var ln = el('span', null, t); ln.style.display = 'block'; note.appendChild(ln); }); }
     }
     if (!storageOK && !$('storage-warn')) { var w = el('div', 'note', 'Your browser is blocking storage, so your progress, notes and answers will not be kept when you close this page.'); w.id = 'storage-warn'; w.style.margin = '0 0 24px'; var hc = $('course-cards'); if (hc && hc.parentNode) hc.parentNode.insertBefore(w, hc); }
     var box = $('course-cards'); if (!box) return; clear(box);
     sm.forEach(function (x) {
-      var cd = el('div', 'card wide'), bd = el('div', 'body'); bd.appendChild(el('span', 'label', x.label));
+      var cd = el('div', 'card wide'), bd = el('div', 'body');
+      if (x.cover) { var ci = el('img'); ci.src = x.cover; ci.alt = x.coverAlt || ''; ci.loading = 'lazy'; cd.appendChild(ci); }
+      bd.appendChild(el('span', 'label', x.label));
       var h = el('h2'); var ha = el('a', null, x.title); ha.href = x.courseHref; h.appendChild(ha); bd.appendChild(h);
       bd.appendChild(el('p', null, x.outcome));
       var bar = el('div', 'prog'); var bb = el('b'); bb.style.width = Math.round(100 * x.done / Math.max(1, x.n)) + '%'; bar.appendChild(bb); bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-label', x.label + ': ' + x.done + ' of ' + x.n + ' items done'); bar.setAttribute('aria-valuemin', '0'); bar.setAttribute('aria-valuemax', String(x.n)); bar.setAttribute('aria-valuenow', String(x.done)); bd.appendChild(bar);

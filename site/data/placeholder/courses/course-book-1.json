@@ -25,10 +25,10 @@
      "minutes": 10,
      "idea": "A short video on how a lesson works: one idea, one sitting, then your own writing.",
      "video": {
-      "src": "media/standup-video1-how-a-lesson-works-16x9-narrated-v3-fp3.mp4",
+      "src": "media/standup-video1-how-a-lesson-works-16x9-narrated-v3-fp3-trim.mp4",
       "label": "How a lesson works",
-      "transcript": "Good morning. This is Stand Up. Here is how a lesson works. One idea. One sitting. About nine minutes. That's it. Then you write. Five minutes. It's saved only in this browser. Three questions. A study aid, not a test. Look again at the ones you missed. Done? Mark it done. Not ready? Skip it, come back. No hurry. Stand Up. Education, not advice.",
-      "captions": "media/standup-video1-how-a-lesson-works-16x9-narrated-v3-fp3.en.vtt"
+      "transcript": "Good morning. This is Stand Up. Here is how a lesson works. One idea. One sitting. About nine minutes. That's it. Then you write. Five minutes. It's saved only in this browser. Three questions. A study aid, not a test. Look again at the ones you missed. Done? Mark it done. Not ready? Skip it, come back. No hurry.",
+      "captions": "media/standup-video1-how-a-lesson-works-16x9-narrated-v3-fp3-trim.en.vtt"
      }
     },
     {
@@ -38,10 +38,10 @@
      "minutes": 10,
      "idea": "How the course is laid out, and how your place is saved so you can pick it up again.",
      "video": {
-      "src": "media/standup-video2-pick-up-where-you-left-off-16x9-narrated-v4.mp4",
+      "src": "media/standup-video2-pick-up-where-you-left-off-16x9-narrated-v4-nophrase.mp4",
       "label": "Pick up where you left off",
       "transcript": "Close the tab. Life happens. Right? Come back, and the page remembers where you were. Saved in this browser. One click. Straight back to your lesson. Stand Up. Get up. Pick it up again.",
-      "captions": "media/standup-video2-pick-up-where-you-left-off-16x9-narrated-v4.en.vtt"
+      "captions": "media/standup-video2-pick-up-where-you-left-off-16x9-narrated-v4-nophrase.en.vtt"
      }
     },
     {
@@ -56,13 +56,15 @@
       "What I want from this course."
      ],
      "video": {
-      "src": "media/standup-video3-your-own-pace-16x9-narrated-v3-fp3.mp4",
+      "src": "media/standup-video3-your-own-pace-16x9-narrated-v3-fp3-nophrase.mp4",
       "label": "Your own pace",
       "transcript": "Your start date. Your pace. Pick a day, or start today. Every date counts from there. Twelve weeks is a suggestion. Nothing locks. There are no deadlines. Ahead. On track. A bit behind. No deadlines. Your pace. Nothing locks. Stand Up.",
-      "captions": "media/standup-video3-your-own-pace-16x9-narrated-v3-fp3.en.vtt"
+      "captions": "media/standup-video3-your-own-pace-16x9-narrated-v3-fp3-nophrase.en.vtt"
      }
     }
-   ]
+   ],
+   "image": "img/module-m-start.jpg",
+   "image_alt": "Oil painting: a founder in a coat, seen from behind, steps through an open wooden door into a hallway glowing with warm lamplight, a satchel over one shoulder."
   },
   {
    "id": "m-a1",
@@ -179,7 +181,9 @@
       "My strategy in one simple sentence."
      ]
     }
-   ]
+   ],
+   "image": null,
+   "image_alt": ""
   },
   {
    "id": "m-a29",
@@ -296,7 +300,9 @@
       "My repeated theme."
      ]
     }
-   ]
+   ],
+   "image": null,
+   "image_alt": ""
   },
   {
    "id": "m-a2",
@@ -399,10 +405,10 @@
      "idea": "Pick one thing and finish it.",
      "lesson": "lesson-a2-5",
      "video": {
-      "src": "media/standup-v6-pick-one-narrated-fp2.mp4",
+      "src": "media/standup-v6-pick-one-narrated-fp2-nophrase.mp4",
       "label": "Pick one, then finish it",
       "transcript": "Nobody has time. Or so we say. I hear it differently. When someone tells me they don't have time, I hear something else: I don't know how to manage my time. I don't know how to delegate. I don't know how to build a structure. My own lesson came from swimming. I swam for years, hours a day, before school and after. To get good at one thing, you pick one. You can't be good at three or four at once. And once you finish one thing, you learn how you got there: the discipline, the goals, the process. Even if you leave that field, you keep the roadmap. So here's the question. What did you start and leave unfinished? What would finishing it have taught you?",
-      "captions": "media/standup-v6-pick-one-narrated-fp2.en.vtt"
+      "captions": "media/standup-v6-pick-one-narrated-fp2-nophrase.en.vtt"
      }
     },
     {
@@ -419,7 +425,9 @@
       "The one thing I will pick and finish."
      ]
     }
-   ]
+   ],
+   "image": null,
+   "image_alt": ""
   },
   {
    "id": "m-a3",
@@ -501,7 +509,9 @@
       "One thing I will do this week about it."
      ]
     }
-   ]
+   ],
+   "image": null,
+   "image_alt": ""
   },
   {
    "id": "m-a4",
@@ -601,7 +611,9 @@
       "How far I will go."
      ]
     }
-   ]
+   ],
+   "image": null,
+   "image_alt": ""
   },
   {
    "id": "m-a5",
@@ -718,7 +730,9 @@
       "What my investor wants, and what I want."
      ]
     }
-   ]
+   ],
+   "image": null,
+   "image_alt": ""
   },
   {
    "id": "m-a6",
@@ -817,7 +831,9 @@
       "What I will tell the people on my train."
      ]
     }
-   ]
+   ],
+   "image": null,
+   "image_alt": ""
   },
   {
    "id": "m-a7",
@@ -916,7 +932,9 @@
       "The thing I was told is impossible, and my why not."
      ]
     }
-   ]
+   ],
+   "image": null,
+   "image_alt": ""
   },
   {
    "id": "m-a8",
@@ -1015,7 +1033,9 @@
       "The glasses I hand someone to see what I see."
      ]
     }
-   ]
+   ],
+   "image": null,
+   "image_alt": ""
   },
   {
    "id": "m-a9",
@@ -1132,7 +1152,9 @@
       "My place on the scale and my standard."
      ]
     }
-   ]
+   ],
+   "image": null,
+   "image_alt": ""
   },
   {
    "id": "m-a10",
@@ -1231,7 +1253,9 @@
       "What I will say in a first meeting with no numbers."
      ]
     }
-   ]
+   ],
+   "image": null,
+   "image_alt": ""
   },
   {
    "id": "m-a11",
@@ -1330,7 +1354,9 @@
       "What I tell a new hire about the risks."
      ]
     }
-   ]
+   ],
+   "image": null,
+   "image_alt": ""
   },
   {
    "id": "m-a12",
@@ -1447,7 +1473,9 @@
       "The big company I will approach, and my slight adjustment."
      ]
     }
-   ]
+   ],
+   "image": null,
+   "image_alt": ""
   },
   {
    "id": "m-a13",
@@ -1546,7 +1574,9 @@
       "My stance on technology, in two sentences."
      ]
     }
-   ]
+   ],
+   "image": null,
+   "image_alt": ""
   },
   {
    "id": "m-a14",
@@ -1663,7 +1693,9 @@
       "What I will keep creating myself."
      ]
     }
-   ]
+   ],
+   "image": null,
+   "image_alt": ""
   },
   {
    "id": "m-a15",
@@ -1780,7 +1812,9 @@
       "The culture I want, and where I am on the spectrum."
      ]
     }
-   ]
+   ],
+   "image": null,
+   "image_alt": ""
   },
   {
    "id": "m-a16",
@@ -1883,10 +1917,10 @@
      "idea": "Know your numbers; read theirs before you call.",
      "lesson": "lesson-a16-5",
      "video": {
-      "src": "media/standup-v8-know-your-numbers-narrated-fp2.mp4",
+      "src": "media/standup-v8-know-your-numbers-narrated-fp2-nophrase.mp4",
       "label": "Your three numbers",
       "transcript": "Three numbers. Miss one, and an investor can end the meeting. Your burn rate. Your cost to get a customer. Your margin. I know people living in what I call the fantasy world. I have massive margins. Massive how much? Then I look at the industry. Is the market growing or shrinking? Is your piece getting bigger? And before a joint venture I do one thing first. I read their financials. Then I call. Ask like an owner, and people see you differently. You care about their company's health. Write your three numbers. Then write the ones you don't know yet.",
-      "captions": "media/standup-v8-know-your-numbers-narrated-fp2.en.vtt"
+      "captions": "media/standup-v8-know-your-numbers-narrated-fp2-nophrase.en.vtt"
      }
     },
     {
@@ -1903,7 +1937,9 @@
       "My burn rate and my next call."
      ]
     }
-   ]
+   ],
+   "image": null,
+   "image_alt": ""
   },
   {
    "id": "m-a17",
@@ -1982,10 +2018,10 @@
      "idea": "Learn from other fields.",
      "lesson": "lesson-a17-2",
      "video": {
-      "src": "media/standup-v13-cross-training-narrated-fp2.mp4",
+      "src": "media/standup-v13-cross-training-narrated-fp2-nophrase.mp4",
       "label": "Cross-training",
       "transcript": "The narrower your perspective, the fewer advantages you have. I compared two famous athletes. One was raised to try many sports, then chose one. He kept learning from the others. Think of an orchestra. One player knows the violin. The conductor knows what every instrument does, and joins them together. I swam. Coaches once said: swim farther. Then they learned it's about the heart rate. Then that swimming butterfly makes a freestyler better. You don't get better at one stroke without bringing in others. Write your main stroke. Write the other strokes that could build it.",
-      "captions": "media/standup-v13-cross-training-narrated-fp2.en.vtt"
+      "captions": "media/standup-v13-cross-training-narrated-fp2-nophrase.en.vtt"
      }
     },
     {
@@ -2026,7 +2062,9 @@
       "My magazine."
      ]
     }
-   ]
+   ],
+   "image": null,
+   "image_alt": ""
   },
   {
    "id": "m-a18",
@@ -2143,7 +2181,9 @@
       "The cost of replacing one person, and my teach-back procedure."
      ]
     }
-   ]
+   ],
+   "image": null,
+   "image_alt": ""
   },
   {
    "id": "m-a19",
@@ -2260,7 +2300,9 @@
       "My endorsement and my media plan."
      ]
     }
-   ]
+   ],
+   "image": null,
+   "image_alt": ""
   },
   {
    "id": "m-a20",
@@ -2377,7 +2419,9 @@
       "The goals my people set for themselves."
      ]
     }
-   ]
+   ],
+   "image": null,
+   "image_alt": ""
   },
   {
    "id": "m-a21",
@@ -2494,7 +2538,9 @@
       "What I can carry, and what I cannot."
      ]
     }
-   ]
+   ],
+   "image": null,
+   "image_alt": ""
   },
   {
    "id": "m-a22",
@@ -2593,7 +2639,9 @@
       "What my public and private lives say about me."
      ]
     }
-   ]
+   ],
+   "image": null,
+   "image_alt": ""
   },
   {
    "id": "m-a23",
@@ -2692,7 +2740,9 @@
       "The questions I ask when a mood arrives."
      ]
     }
-   ]
+   ],
+   "image": null,
+   "image_alt": ""
   },
   {
    "id": "m-a24",
@@ -2791,7 +2841,9 @@
       "How I will be a good guest."
      ]
     }
-   ]
+   ],
+   "image": null,
+   "image_alt": ""
   },
   {
    "id": "m-a25",
@@ -2890,7 +2942,9 @@
       "The objective I will hand over and to whom."
      ]
     }
-   ]
+   ],
+   "image": null,
+   "image_alt": ""
   },
   {
    "id": "m-a26",
@@ -2989,7 +3043,9 @@
       "My conveyor belt in five steps."
      ]
     }
-   ]
+   ],
+   "image": null,
+   "image_alt": ""
   },
   {
    "id": "m-a27",
@@ -3070,7 +3126,9 @@
       "The role I will move someone to, and why."
      ]
     }
-   ]
+   ],
+   "image": null,
+   "image_alt": ""
   },
   {
    "id": "m-a28",
@@ -3148,10 +3206,10 @@
      "idea": "Replace 'can't be done' with 'why not?'.",
      "lesson": "lesson-a28-3",
      "video": {
-      "src": "media/standup-v9-why-not-narrated-fp3.mp4",
+      "src": "media/standup-v9-why-not-narrated-fp3-nophrase.mp4",
       "label": "Ask why not",
       "transcript": "Delete one sentence from your vocabulary: that can't be done. I point to a founder who doesn't seem to have it. Told something is impossible, he asks: why not? And then he keeps asking. My question for you: are you repeating your goal, with positive emotion, every day? Or does it still feel unfamiliar? A million in six months feels like a threat when it's unfamiliar. After six months of picturing it in detail, it feels possible. We build thought habits the way we build any habit. Specific. Measurable. Repeated. Write one goal. Say it every day this week. Then write what in your week doesn't line up with it.",
-      "captions": "media/standup-v9-why-not-narrated-fp3.en.vtt"
+      "captions": "media/standup-v9-why-not-narrated-fp3-nophrase.en.vtt"
      }
     },
     {
@@ -3175,7 +3233,9 @@
       "What I will write down today."
      ]
     }
-   ]
+   ],
+   "image": null,
+   "image_alt": ""
   },
   {
    "id": "m-builder",
@@ -3300,7 +3360,9 @@
       "One skill from another field and one problem it could help me solve (from The range)."
      ]
     }
-   ]
+   ],
+   "image": null,
+   "image_alt": ""
   },
   {
    "id": "m-a30",
@@ -3417,7 +3479,9 @@
       "My problem as a metaphor."
      ]
     }
-   ]
+   ],
+   "image": null,
+   "image_alt": ""
   },
   {
    "id": "m-a31",
@@ -3516,7 +3580,9 @@
       "My proof of concept and my manual."
      ]
     }
-   ]
+   ],
+   "image": null,
+   "image_alt": ""
   },
   {
    "id": "m-a32",
@@ -3597,7 +3663,9 @@
       "The process I will write so the company runs without me."
      ]
     }
-   ]
+   ],
+   "image": null,
+   "image_alt": ""
   },
   {
    "id": "m-a33",
@@ -3696,7 +3764,9 @@
       "My style in one sentence, and the weakness I will share."
      ]
     }
-   ]
+   ],
+   "image": null,
+   "image_alt": ""
   },
   {
    "id": "m-a34",
@@ -3813,7 +3883,9 @@
       "What I will keep investing in."
      ]
     }
-   ]
+   ],
+   "image": null,
+   "image_alt": ""
   },
   {
    "id": "m-a35",
@@ -3894,7 +3966,9 @@
       "Who can fill in what I cannot see."
      ]
     }
-   ]
+   ],
+   "image": null,
+   "image_alt": ""
   },
   {
    "id": "m-a36",
@@ -3975,7 +4049,9 @@
       "The choice I will hand back to someone."
      ]
     }
-   ]
+   ],
+   "image": null,
+   "image_alt": ""
   },
   {
    "id": "m-a37",
@@ -4056,7 +4132,9 @@
       "One decision I will make for the whole, not the part."
      ]
     }
-   ]
+   ],
+   "image": null,
+   "image_alt": ""
   },
   {
    "id": "m-a38",
@@ -4173,7 +4251,9 @@
       "The revenue that repeats and the revenue I must win again."
      ]
     }
-   ]
+   ],
+   "image": null,
+   "image_alt": ""
   },
   {
    "id": "m-a39",
@@ -4272,7 +4352,9 @@
       "How my revenue model fits my mission."
      ]
     }
-   ]
+   ],
+   "image": null,
+   "image_alt": ""
   },
   {
    "id": "m-a40",
@@ -4371,7 +4453,9 @@
       "The ritual I will drop."
      ]
     }
-   ]
+   ],
+   "image": null,
+   "image_alt": ""
   },
   {
    "id": "m-a41",
@@ -4452,7 +4536,9 @@
       "How I will tell an excuse from a limit."
      ]
     }
-   ]
+   ],
+   "image": null,
+   "image_alt": ""
   },
   {
    "id": "m-a42",
@@ -4569,7 +4655,9 @@
       "How I build trust before I ask for change."
      ]
     }
-   ]
+   ],
+   "image": null,
+   "image_alt": ""
   },
   {
    "id": "m-a43",
@@ -4650,7 +4738,9 @@
       "The one little thing I will not let pass."
      ]
     }
-   ]
+   ],
+   "image": null,
+   "image_alt": ""
   },
   {
    "id": "m-a44",
@@ -4731,7 +4821,9 @@
       "My questioning style and how I will balance it."
      ]
     }
-   ]
+   ],
+   "image": null,
+   "image_alt": ""
   },
   {
    "id": "m-a45",
@@ -4812,7 +4904,9 @@
       "The line I will not cross for money."
      ]
     }
-   ]
+   ],
+   "image": null,
+   "image_alt": ""
   },
   {
    "id": "m-a46",
@@ -4893,7 +4987,9 @@
       "A call I will stand behind."
      ]
     }
-   ]
+   ],
+   "image": null,
+   "image_alt": ""
   },
   {
    "id": "m-a47",
@@ -4974,7 +5070,9 @@
       "My mission and my direction before speed."
      ]
     }
-   ]
+   ],
+   "image": null,
+   "image_alt": ""
   },
   {
    "id": "m-a48",
@@ -5055,7 +5153,9 @@
       "An expectation that builds confidence."
      ]
     }
-   ]
+   ],
+   "image": null,
+   "image_alt": ""
   },
   {
    "id": "m-a49",
@@ -5136,7 +5236,9 @@
       "What I want my voice to become in others."
      ]
     }
-   ]
+   ],
+   "image": null,
+   "image_alt": ""
   },
   {
    "id": "m-a50",
@@ -5225,7 +5327,9 @@
       "One conviction I will question, and who may question it."
      ]
     }
-   ]
+   ],
+   "image": null,
+   "image_alt": ""
   }
  ],
  "slots": [],

@@ -127,5 +127,8 @@
   {
    "book": "the book discussed in class"
   }
- ]
+ ],
+ "pull_quote": {
+  "text": "We look for relationships that feel familiar, I said. We don't go to what is good for us, because that is strange. We go to what is familiar, because we are trying to understand it."
+ }
 }

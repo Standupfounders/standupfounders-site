@@ -136,5 +136,8 @@
   {
    "book": "the book discussed in class"
   }
- ]
+ ],
+ "pull_quote": {
+  "text": "An anchor is a stored association. You associate wearing that shirt with being on top of your game, and when you go out you feel good. Anybody have a shirt like that?"
+ }
 }

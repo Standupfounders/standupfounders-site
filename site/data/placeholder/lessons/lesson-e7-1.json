@@ -104,5 +104,8 @@
   {
    "book": "the book discussed in class"
   }
- ]
+ ],
+ "pull_quote": {
+  "text": "I said to read biographies of people who have the same personality as you."
+ }
 }

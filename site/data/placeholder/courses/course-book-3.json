@@ -106,7 +106,9 @@
       "A habit I will replace, and with what."
      ]
     }
-   ]
+   ],
+   "image": "img/module-m-c1.jpg",
+   "image_alt": "Oil painting: a commuter seen from behind in a train carriage, phone turned face down on her knee, opening a sketchbook instead, a warm carriage lamp overhead."
   },
   {
    "id": "m-c2",
@@ -203,7 +205,9 @@
       "One change sentence attached to a cue."
      ]
     }
-   ]
+   ],
+   "image": "img/module-m-c2.jpg",
+   "image_alt": "Oil painting: a figure seen from behind in a tidy apartment at dawn, setting running shoes by the door and a glass of water on the table, warm window light."
   },
   {
    "id": "m-c3",
@@ -292,7 +296,9 @@
       "One old pattern I will question."
      ]
     }
-   ]
+   ],
+   "image": "img/module-m-c3.jpg",
+   "image_alt": "Oil painting: a guitar on a stand in the middle of a living room, a figure in shadow reaching for it, a lamp glowing beside the armchair."
   },
   {
    "id": "m-c4",
@@ -381,7 +387,9 @@
       "The three people who shape my habits."
      ]
     }
-   ]
+   ],
+   "image": "img/module-m-c4.jpg",
+   "image_alt": "Oil painting: a figure seen from behind clearing a cluttered desk into a box, leaving one plant and a cup by a window in quiet morning light."
   },
   {
    "id": "m-c5",
@@ -470,7 +478,9 @@
       "My own definition of wealthy."
      ]
     }
-   ]
+   ],
+   "image": "img/module-m-c5.jpg",
+   "image_alt": "Oil painting: a woman seen from behind lacing her boots in a cabin doorway at dawn, a mountain trail ahead in warm light."
   },
   {
    "id": "m-c6",
@@ -559,7 +569,9 @@
       "Ten things I am grateful for, anchored to a cue."
      ]
     }
-   ]
+   ],
+   "image": "img/module-m-c6.jpg",
+   "image_alt": "Oil painting: friends in silhouette around a breakfast table on a sunlit balcony, one raising a cup in thanks, bread and fruit between them."
   },
   {
    "id": "m-c7",
@@ -648,7 +660,9 @@
       "My three characteristics and three warning signs."
      ]
     }
-   ]
+   ],
+   "image": "img/module-m-c7.jpg",
+   "image_alt": "Oil painting: a foreman in shadow clapping an apprentice on the shoulder beside a half-finished cabinet in a workshop, sawdust glowing in lamplight."
   },
   {
    "id": "m-c8",
@@ -737,7 +751,9 @@
       "The structure I carry with me."
      ]
     }
-   ]
+   ],
+   "image": "img/module-m-c8.jpg",
+   "image_alt": "Oil painting: in a dance studio, a student seen from behind copying the pose of a teacher in shadow, a single warm window."
   },
   {
    "id": "m-c9",
@@ -826,7 +842,9 @@
       "One memory I will keep in a more useful way."
      ]
     }
-   ]
+   ],
+   "image": "img/module-m-c9.jpg",
+   "image_alt": "Oil painting: a pilot seen from behind in a small cockpit at night, calmly checking softly glowing instruments as clouds part ahead."
   },
   {
    "id": "m-c10",
@@ -915,7 +933,9 @@
       "An inventory with the four laws for one task."
      ]
     }
-   ]
+   ],
+   "image": "img/module-m-c10.jpg",
+   "image_alt": "Oil painting: a kitchen where a figure in shadow reaches for a bowl of fruit on the counter while a jar of sweets sits behind a closed cupboard door, a pendant lamp."
   },
   {
    "id": "m-c11",
@@ -1004,7 +1024,9 @@
       "The question I will ask myself tomorrow."
      ]
     }
-   ]
+   ],
+   "image": "img/module-m-c11.jpg",
+   "image_alt": "Oil painting: a runner seen from behind on a park path at dawn, a faded ribbon left on a bench, still running alone under a streetlamp."
   },
   {
    "id": "m-c12",
@@ -1093,7 +1115,9 @@
       "What time and freedom would look like."
      ]
     }
-   ]
+   ],
+   "image": "img/module-m-c12.jpg",
+   "image_alt": "Oil painting: a figure seen from behind at a desk ticking boxes on a simple wall chart, a jar of saved coins beside a lamp."
   },
   {
    "id": "m-c13",
@@ -1174,7 +1198,9 @@
       "My habits sorted into mine and inherited."
      ]
     }
-   ]
+   ],
+   "image": "img/module-m-c13.jpg",
+   "image_alt": "Oil painting: two friends in shadow meeting at a gym door at dawn, one handing the other a water bottle, a warm porch light."
   },
   {
    "id": "m-c14",
@@ -1263,7 +1289,9 @@
       "What I will remove because it is incongruent."
      ]
     }
-   ]
+   ],
+   "image": "img/module-m-c14.jpg",
+   "image_alt": "Oil painting: a gardener seen from behind choosing among plots of different soil, planting a sapling in the one that suits it, golden late sun."
   },
   {
    "id": "m-c15",
@@ -1352,7 +1380,9 @@
       "One question that matters to someone I lead."
      ]
     }
-   ]
+   ],
+   "image": "img/module-m-c15.jpg",
+   "image_alt": "Oil painting: a pianist seen from behind practising on an upright piano in a dim parlor, a lamp on the piano, a cup of tea gone cold."
   },
   {
    "id": "m-c16",
@@ -1433,7 +1463,9 @@
       "My one small change and its date."
      ]
     }
-   ]
+   ],
+   "image": "img/module-m-c16.jpg",
+   "image_alt": "Oil painting: a figure seen from behind placing one pebble on a tall cairn beside a hillside path, the stacked stones glowing at sunset."
   }
  ],
  "slots": [],

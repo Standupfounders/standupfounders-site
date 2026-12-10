@@ -169,5 +169,8 @@
   {
    "book": "the book discussed in class"
   }
- ]
+ ],
+ "pull_quote": {
+  "text": "What is our purpose? What is our legacy? What do we want to leave behind? What do we represent?"
+ }
 }

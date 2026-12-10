@@ -139,5 +139,8 @@
   {
    "book": "the book discussed in class"
   }
- ]
+ ],
+ "pull_quote": {
+  "text": "I said there is a bit of truth that you are the product of your environment, but you are also in control of creating that environment."
+ }
 }

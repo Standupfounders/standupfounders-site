@@ -121,5 +121,8 @@
   {
    "book": "the book discussed in class"
   }
- ]
+ ],
+ "pull_quote": {
+  "text": "I said we have taken action before planning, and planned without taking action. Where do you think the balance is?"
+ }
 }

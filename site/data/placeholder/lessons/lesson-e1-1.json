@@ -121,5 +121,8 @@
   {
    "book": "the book discussed in class"
   }
- ]
+ ],
+ "pull_quote": {
+  "text": "I said that we tend to go to meetings and engage in selective listening, hearing only what we want to hear, because we want consistency."
+ }
 }

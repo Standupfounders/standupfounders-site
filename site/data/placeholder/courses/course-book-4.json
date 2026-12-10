@@ -90,7 +90,9 @@
       "My proof and why people should trust me."
      ]
     }
-   ]
+   ],
+   "image": "img/module-m-d1.jpg",
+   "image_alt": "Oil painting: an author seen from behind in a narrow bookshop, placing a single book with a plain cover on an otherwise empty shelf, a warm lamp above."
   },
   {
    "id": "m-d2",
@@ -187,7 +189,9 @@
       "What I will publish so my name says what I mean."
      ]
     }
-   ]
+   ],
+   "image": "img/module-m-d2.jpg",
+   "image_alt": "Oil painting: two people in shadow shaking hands across a farmhouse gate at dusk, a dog seated beside them, a porch lamp glowing."
   },
   {
    "id": "m-d3",
@@ -276,7 +280,9 @@
       "Three questions I will ask my people."
      ]
     }
-   ]
+   ],
+   "image": "img/module-m-d3.jpg",
+   "image_alt": "Oil painting: a leader in shadow in a greenhouse handing seedlings to a line of gardeners, a warm hanging lamp above."
   },
   {
    "id": "m-d4",
@@ -373,7 +379,9 @@
       "My story in one paragraph and one thing I say no to."
      ]
     }
-   ]
+   ],
+   "image": "img/module-m-d4.jpg",
+   "image_alt": "Oil painting: a figure seen from behind in a tailor's fitting room choosing between two jackets before a tall mirror, a brass lamp."
   },
   {
    "id": "m-d5",
@@ -462,7 +470,9 @@
       "My statement about the future of my field."
      ]
     }
-   ]
+   ],
+   "image": "img/module-m-d5.jpg",
+   "image_alt": "Oil painting: a figure seen from behind climbing the steps of a hotel lobby, a host waiting in shadow at the top beneath a warm chandelier."
   },
   {
    "id": "m-d6",
@@ -551,7 +561,9 @@
       "The search I want to appear in."
      ]
     }
-   ]
+   ],
+   "image": "img/module-m-d6.jpg",
+   "image_alt": "Oil painting: a small lit shopfront on a dark street, a passerby seen from behind pointing it out to a friend, a lamp in the window."
   },
   {
    "id": "m-d7",
@@ -640,7 +652,9 @@
       "My first question for a stranger."
      ]
     }
-   ]
+   ],
+   "image": "img/module-m-d7.jpg",
+   "image_alt": "Oil painting: a printer seen from behind pulling fresh blank sheets from an old press in a print shop, stacks of paper around, a hanging lamp."
   },
   {
    "id": "m-d8",
@@ -729,7 +743,9 @@
       "The limit I will set and who I keep."
      ]
     }
-   ]
+   ],
+   "image": "img/module-m-d8.jpg",
+   "image_alt": "Oil painting: two people in shadow on a park bench sharing a folded newspaper with blurred pages, a warm streetlamp above."
   },
   {
    "id": "m-d9",
@@ -818,7 +834,9 @@
       "The tiny yes I will watch for."
      ]
     }
-   ]
+   ],
+   "image": "img/module-m-d9.jpg",
+   "image_alt": "Oil painting: a café owner seen from behind arranging cushioned chairs and a lamp in a welcoming corner of her small café, guests lingering."
   },
   {
    "id": "m-d10",
@@ -899,7 +917,9 @@
       "My opening scene."
      ]
     }
-   ]
+   ],
+   "image": "img/module-m-d10.jpg",
+   "image_alt": "Oil painting: a speaker seen from behind on a small stage unveiling a large painted canvas of a sunrise to a shadowed audience, a warm spotlight."
   },
   {
    "id": "m-d11",
@@ -988,7 +1008,9 @@
       "My leverage and my win-win."
      ]
     }
-   ]
+   ],
+   "image": "img/module-m-d11.jpg",
+   "image_alt": "Oil painting: a foreman in shadow on a building site pointing to materials stacked in neat counted rows, a crane behind, a dusk work light."
   },
   {
    "id": "m-d12",
@@ -1077,7 +1099,9 @@
       "My theme word and call to action."
      ]
     }
-   ]
+   ],
+   "image": "img/module-m-d12.jpg",
+   "image_alt": "Oil painting: a speaker seen from behind in an intimate jazz club, leaning toward a small table of listeners, a lowered microphone, amber lamp."
   },
   {
    "id": "m-d13",
@@ -1166,7 +1190,9 @@
       "The problem I will talk about."
      ]
     }
-   ]
+   ],
+   "image": "img/module-m-d13.jpg",
+   "image_alt": "Oil painting: a figure seen from behind kneeling with neighbors in shadow around a broken water pump in a village square, a lamp hanging from a post."
   },
   {
    "id": "m-d14",
@@ -1255,7 +1281,9 @@
       "How I will keep a steady mood for my team."
      ]
     }
-   ]
+   ],
+   "image": "img/module-m-d14.jpg",
+   "image_alt": "Oil painting: a lighthouse beam turning steadily at night while its keeper, seen from behind, rows away in a small boat."
   }
  ],
  "slots": [],

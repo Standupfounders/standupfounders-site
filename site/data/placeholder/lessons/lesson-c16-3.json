@@ -127,5 +127,8 @@
   {
    "book": "the book discussed in class"
   }
- ]
+ ],
+ "pull_quote": {
+  "text": "I said we can learn a lot about people by living with them for a week: what they do in the morning, the afternoon and at night."
+ }
 }

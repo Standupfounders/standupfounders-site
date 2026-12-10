@@ -145,5 +145,8 @@
   {
    "book": "the book discussed in class"
   }
- ]
+ ],
+ "pull_quote": {
+  "text": "You should read a couple of books on political lobbying to understand the landscape, I said, especially if you are innovating. Innovation is always ahead of regulation."
+ }
 }

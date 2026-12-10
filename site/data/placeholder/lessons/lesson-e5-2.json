@@ -109,5 +109,8 @@
   {
    "book": "the book discussed in class"
   }
- ]
+ ],
+ "pull_quote": {
+  "text": "I said that a big dream with no bridges, no roads and no infrastructure connecting it is only a destination with no process to get there."
+ }
 }

@@ -104,5 +104,8 @@
   {
    "book": "the book discussed in class"
   }
- ]
+ ],
+ "pull_quote": {
+  "text": "To break bad habits, I said, invert them: make it invisible, make it unattractive, make it difficult and make it unsatisfying."
+ }
 }

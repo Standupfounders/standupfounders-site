@@ -139,5 +139,8 @@
   {
    "book": "the book discussed in class"
   }
- ]
+ ],
+ "pull_quote": {
+  "text": "This is a big paradigm shift in management, I said: help people be accountable for themselves instead of having people be accountable to you."
+ }
 }

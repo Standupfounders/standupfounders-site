@@ -139,5 +139,8 @@
   {
    "book": "the book discussed in class"
   }
- ]
+ ],
+ "pull_quote": {
+  "text": "I said that people get very insecure when they don't understand their job description."
+ }
 }

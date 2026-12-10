@@ -110,5 +110,8 @@
   {
    "book": "the book discussed in class"
   }
- ]
+ ],
+ "pull_quote": {
+  "text": "I said that people have a tolerance for time, so you must plan your story to fit it."
+ }
 }

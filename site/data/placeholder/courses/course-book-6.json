@@ -98,7 +98,9 @@
       "What I will own instead of blame."
      ]
     }
-   ]
+   ],
+   "image": "img/module-m-f1.jpg",
+   "image_alt": "Oil painting: a traveler seen from behind on a hilltop comparing a hand-drawn map with the real valley below, warm sunset light."
   },
   {
    "id": "m-f2",
@@ -187,7 +189,9 @@
       "My sentence in plain words."
      ]
     }
-   ]
+   ],
+   "image": "img/module-m-f2.jpg",
+   "image_alt": "Oil painting: a figure seen from behind standing calm in a busy station concourse as crowds blur past, the warm glow of a great clock face without numerals above."
   },
   {
    "id": "m-f3",
@@ -276,7 +280,9 @@
       "The meaning I attach to my day."
      ]
     }
-   ]
+   ],
+   "image": "img/module-m-f3.jpg",
+   "image_alt": "Oil painting: a woman seen from behind in a kitchen holding an old teacup close, soft warm memories glowing like light through the window."
   },
   {
    "id": "m-f4",
@@ -365,7 +371,9 @@
       "The scenarios for my next meeting."
      ]
     }
-   ]
+   ],
+   "image": "img/module-m-f4.jpg",
+   "image_alt": "Oil painting: a figure seen from behind on a high diving board above a pool at dusk, arms steady, the pool lights glowing."
   },
   {
    "id": "m-f5",
@@ -454,7 +462,9 @@
       "The question I ask when words and actions differ."
      ]
     }
-   ]
+   ],
+   "image": "img/module-m-f5.jpg",
+   "image_alt": "Oil painting: a sculptor seen from behind shaping a clay figure in a studio, a single beam of warm light from a skylight."
   },
   {
    "id": "m-f6",
@@ -543,7 +553,9 @@
       "The room I will design."
      ]
     }
-   ]
+   ],
+   "image": "img/module-m-f6.jpg",
+   "image_alt": "Oil painting: two figures in shadow meeting in the middle of a rope bridge over a river gorge, lamps glowing at each end."
   },
   {
    "id": "m-f7",
@@ -624,7 +636,9 @@
       "My opening for the top person."
      ]
     }
-   ]
+   ],
+   "image": "img/module-m-f7.jpg",
+   "image_alt": "Oil painting: a tightrope walker seen from behind crossing between two rooftops at dusk, balance pole level, a warm window across the street."
   }
  ],
  "slots": [],

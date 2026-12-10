@@ -182,5 +182,8 @@
   {
    "book": "the book discussed in class"
   }
- ]
+ ],
+ "pull_quote": {
+  "text": "There is a saying, I said: if all you have is a hammer, everything looks like a nail."
+ }
 }

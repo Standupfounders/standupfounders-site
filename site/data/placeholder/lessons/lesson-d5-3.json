@@ -121,5 +121,8 @@
   {
    "book": "the book discussed in class"
   }
- ]
+ ],
+ "pull_quote": {
+  "text": "I said you need one sentence describing what you do, the elevator sentence, and you can say it at a cocktail party or a restaurant when you bump into somebody."
+ }
 }

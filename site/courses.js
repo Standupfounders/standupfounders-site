@@ -186,6 +186,7 @@
         var pb = el('div', 'body'); pb.appendChild(el('span', 'label', c.label));
         var ph3 = el('h2'); ph3.appendChild(link('#course-' + c.slug, c.title)); pb.appendChild(ph3);
         pb.appendChild(el('p', null, c.outcome));
+        var pbar = el('div', 'prog'), pbi = el('b'), pdn = cc0.done + cc0.skipped; pbi.style.width = Math.round(100 * pdn / Math.max(1, cc0.n)) + '%'; pbar.appendChild(pbi); pbar.setAttribute('role', 'progressbar'); pbar.setAttribute('aria-label', c.label + ': ' + pdn + ' of ' + cc0.n + ' items handled'); pbar.setAttribute('aria-valuemin', '0'); pbar.setAttribute('aria-valuemax', String(cc0.n)); pbar.setAttribute('aria-valuenow', String(pdn)); pb.appendChild(pbar);
         var pf = el('div', 'foot'); pf.appendChild(el('span', 'ph', seq(c).length + ' ready' + (soonCount(c) ? ' \u00b7 ' + soonCount(c) + ' coming soon' : '') + ' \u00b7 ' + c.modules.length + ' modules'));
         var started = cc0.done + cc0.skipped > 0 || (S.last && S.last.course === c.slug);
         if (started) pf.appendChild(el('span', 'ph', cc0.done + cc0.skipped + ' of ' + cc0.n + ' done'));
@@ -271,6 +272,7 @@
   function crumbsFor(c, m) { return [['Courses', '#courses'], [c.label, '#course-' + c.slug], [m.title, '#module-' + c.slug + '-' + m.id]]; }
   function pageModule(c, m) {
     head('Module', m.title, 'About ' + m.minutes + ' minutes in short parts. Do a few, stop, and pick up where you left off. Skip anything you already know.', [['Courses', '#courses'], [c.label, '#course-' + c.slug], [m.title]]);
+    if (m.image) { var mbn = el('img', 'modbanner'); mbn.src = m.image; mbn.alt = m.image_alt || ''; mbn.width = 1400; mbn.height = 787; root.appendChild(mbn); }
     if (PUB && !storageOK) root.appendChild(saveNote());
     var due = moduleDue(m);
     var info = el('p', 'muted small', 'Weeks ' + m.week_from + (m.week_to !== m.week_from ? ' to ' + m.week_to : '') + ' \u00b7 ' + (due ? 'suggested by ' + fmtDate(due) : 'no start date set')); info.style.marginTop = '12px'; root.appendChild(info);
@@ -293,6 +295,7 @@
     });
     root.appendChild(ol);
   }
+  function pullText(L) { var p = L.pull_quote; if (!p) return ''; if (typeof p.text === 'string') return p.text; var g = L.groups && L.groups[p.g], ln = g && g.lines && g.lines[p.l]; return ln ? ln.text : ''; }
   function controls(c, m, i) {
     var bar = el('div', 'ctrl'); var s = state(i);
     var st = el('span', 'badge ' + (s || 'none'), stateLabel(s)); st.setAttribute('role', 'status'); st.setAttribute('data-fk', 'stat'); st.setAttribute('tabindex', '-1'); bar.appendChild(st);
@@ -306,8 +309,8 @@
     var a = around(c, i), bar = el('nav', 'ctrl stepnav'); bar.setAttribute('aria-label', 'Previous and next');
     if (a.prev) bar.appendChild(link(itemHref(c, a.prev.m, a.prev.i), '\u2190 ' + (a.prev.m !== m ? 'Previous module: ' : 'Previous: ') + a.prev.i.title, 'btn ghost'));
     bar.appendChild(link('#module-' + c.slug + '-' + m.id, 'This module', 'btn ghost'));
-    var nx = a.next ? link(itemHref(c, a.next.m, a.next.i), (a.next.m !== m ? 'Next module: ' + a.next.m.title : 'Next: ' + a.next.i.title) + ' \u2192', 'btn') : link('#done-' + c.slug, 'Finish this course \u2192', 'btn');
-    nx.setAttribute('data-fk', 'next'); bar.appendChild(nx);
+    var nx = a.next ? link(itemHref(c, a.next.m, a.next.i), (a.next.m !== m ? 'Next module: ' + a.next.m.title : (a.next.i.lesson ? 'Next lesson' : 'Next: ' + a.next.i.title)) + ' \u2192', 'btn') : link('#done-' + c.slug, 'Finish this course \u2192', 'btn');
+    nx.setAttribute('data-fk', 'next'); if (a.next && a.next.m === m && a.next.i.lesson) nx.setAttribute('aria-label', 'Next lesson: ' + a.next.i.title); bar.appendChild(nx);
     return bar;
   }
   function areaSave(id, ta) { ta.value = S.ex[id] || ''; ta.addEventListener('input', function () { S.ex[id] = ta.value; save(); }); }
@@ -320,6 +323,8 @@
       var ob = []; ob.push('Read it, about ' + (i.minutes || 9) + ' minutes'); if (L.exercise) ob.push('write for five minutes'); if (L.check && L.check.length) ob.push('check yourself with ' + L.check.length + ' question' + (L.check.length > 1 ? 's' : ''));
       var op = el('p', 'muted small', 'In this lesson: ' + ob.join(', then ') + '.'); op.style.marginTop = '10px'; root.appendChild(op);
     }
+    var pqt = pullText(L);
+    if (pqt) { var pq = el('blockquote', 'pullq'); pq.appendChild(el('p', null, pqt)); root.appendChild(pq); }
     L.groups.forEach(function (g) {
       var sec = el('section', 'lgroup');
       if (g.heading) sec.appendChild(el('h2', 'h2', g.heading));
@@ -531,7 +536,7 @@
       ready.then(render).catch(function (e) { if (root) { clear(root); root.appendChild(el('p', 'note', (PUB ? 'We could not load the courses. Check your connection and try again.' : 'The courses did not load (' + e.message + ').'))); } });
     },
     resume: resume,
-    summary: function () { return courses.map(function (c) { var cc = courseCounts(c), fo = firstOpen(c), l1 = lessonItems(c)[0], started = cc.done + cc.skipped > 0 || !!(S.last && S.last.course === c.slug); var rs = resume(); var href = started && cc.left > 0 ? ((S.last && S.last.course === c.slug && rs) ? rs.href : (fo ? itemHref(c, fo.m, fo.i) : '#course-' + c.slug)) : (started ? '#done-' + c.slug : (l1 ? itemHref(c, l1.m, l1.i) : '#course-' + c.slug)); return { slug: c.slug, label: c.label, title: c.title, outcome: c.outcome, n: cc.n, done: cc.done + cc.skipped, left: cc.left, soon: soonCount(c), started: started, finished: started && cc.left === 0, href: href, courseHref: '#course-' + c.slug }; }); },
+    summary: function () { return courses.map(function (c) { var cc = courseCounts(c), fo = firstOpen(c), l1 = lessonItems(c)[0], started = cc.done + cc.skipped > 0 || !!(S.last && S.last.course === c.slug); var rs = resume(); var href = started && cc.left > 0 ? ((S.last && S.last.course === c.slug && rs) ? rs.href : (fo ? itemHref(c, fo.m, fo.i) : '#course-' + c.slug)) : (started ? '#done-' + c.slug : (l1 ? itemHref(c, l1.m, l1.i) : '#course-' + c.slug)); return { slug: c.slug, label: c.label, title: c.title, outcome: c.outcome, n: cc.n, done: cc.done + cc.skipped, left: cc.left, soon: soonCount(c), started: started, finished: started && cc.left === 0, href: href, courseHref: '#course-' + c.slug, cover: c.cover_image || '', coverAlt: c.cover_alt || '' }; }); },
     locate: function (id, isLesson) {
       for (var a = 0; a < courses.length; a++) { var c = courses[a];
         for (var b = 0; b < c.modules.length; b++) { var m = c.modules[b];

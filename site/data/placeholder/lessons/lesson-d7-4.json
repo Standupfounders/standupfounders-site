@@ -121,5 +121,8 @@
   {
    "book": "the book discussed in class"
   }
- ]
+ ],
+ "pull_quote": {
+  "text": "I said that it is the same process for one person as for a thousand: you run into somebody at a coffee shop and start a conversation."
+ }
 }

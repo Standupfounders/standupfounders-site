@@ -104,5 +104,8 @@
   {
    "book": "the book discussed in class"
   }
- ]
+ ],
+ "pull_quote": {
+  "text": "I said: it is very important that people see you are surrounded by people with experience in the industry."
+ }
 }

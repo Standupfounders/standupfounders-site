@@ -133,5 +133,8 @@
   {
    "book": "the book discussed in class"
   }
- ]
+ ],
+ "pull_quote": {
+  "text": "People will limit us: you don't know about botany, or engineering, it would take you years. Should we have those boundaries?"
+ }
 }

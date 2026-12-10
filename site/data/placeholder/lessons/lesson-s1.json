@@ -226,5 +226,8 @@
   {
    "book": "the book discussed in class"
   }
- ]
+ ],
+ "pull_quote": {
+  "text": "And I said that if you live in a cluttered environment, your mind will be that way too."
+ }
 }

@@ -133,5 +133,8 @@
   {
    "book": "the book discussed in class"
   }
- ]
+ ],
+ "pull_quote": {
+  "text": "Is it about what is right, or being right? Is it about your idea, or about embracing other people's ideas and arriving at truth through collaborative learning?"
+ }
 }
