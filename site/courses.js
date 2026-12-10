@@ -26,7 +26,18 @@
   function videoKey(src) { var m = /standup-(video\d|v\d+)-/.exec(src || ''); return m ? m[1] : null; }
   function isWatched(key) { return !!(key && S.watched && S.watched[key]); }
   function markWatched(key) { if (!key) return; S.watched = S.watched || {}; if (S.watched[key]) return; S.watched[key] = 1; save(); window.dispatchEvent(new Event('su-progress')); }
-  function watchTrack(vid, key, onDone) { function chk() { if (vid.duration && vid.currentTime / vid.duration >= 0.9) { markWatched(key); if (onDone) onDone(); } } vid.addEventListener('timeupdate', chk); vid.addEventListener('ended', chk); }
+  function watchTrack(vid, key, onDone) {
+    var seen = {}, count = 0, last = null;
+    function chk() {
+      var cur = vid.currentTime, dur = vid.duration;
+      if (!(dur > 0)) return;
+      if (!vid.paused && !vid.seeking && last !== null && cur >= last && cur - last < 1.5) { var sec = Math.floor(cur); if (!seen[sec]) { seen[sec] = 1; count++; } }
+      last = cur;
+      if (count >= 0.9 * Math.floor(dur)) { markWatched(key); if (onDone) onDone(); }
+    }
+    vid.addEventListener('timeupdate', chk);
+    vid.addEventListener('seeked', function () { last = vid.currentTime; });
+  }
   function pct(d, n) { var p = Math.round(100 * d / Math.max(1, n)); return (d > 0 && p < 2 ? 2 : p) + '%'; }
   function copyLink(url) {
     function fallback() { var ta = document.createElement('textarea'); ta.value = url; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;left:-9999px;top:0'; document.body.appendChild(ta); ta.select(); var ok = false; try { ok = document.execCommand('copy'); } catch (e) {} document.body.removeChild(ta); toast(ok ? 'Link copied.' : 'Copy this link: ' + url); }

@@ -179,7 +179,7 @@
     if (feat.desc) fb.appendChild(el('p', null, feat.desc));
     if (isWatched(feat)) { var ft = el('span', 'vtick on', '\u2713 Watched'); fb.appendChild(ft); }
     var fp = el('button', 'btn', 'Play' + (feat.dur ? ' (' + vidTime(feat.dur) + ')' : '')); fp.type = 'button'; fb.appendChild(fp); fe.appendChild(fb);
-    fp.addEventListener('click', function () { clear(fe); fe.classList.add('open'); var host = el('div', 'vfeat-player'); fe.appendChild(host); openVideo(feat, host, null, true); });
+    fp.addEventListener('click', function () { clear(fe); fe.classList.add('open'); var host = el('div', 'vfeat-player'); var ft2 = el('span', 'vtick on', '\u2713 Watched'); ft2.hidden = !isWatched(feat); host.appendChild(ft2); fe.appendChild(host); openVideo(feat, host, ft2, true); });
     list.appendChild(fe);
     var groups = [], seen = {};
     vids.forEach(function (v) { if (v === feat) return; var k = v.cs || 'other'; if (!seen[k]) { seen[k] = { cs: k, v0: v, items: [] }; groups.push(seen[k]); } seen[k].items.push(v); });

@@ -258,11 +258,14 @@ section.recapcard ol{margin:12px 0 0;padding-left:1.3em}section.recapcard li{fon
 @media print{@page{size:landscape;margin:.5in}header.top,footer.end,.bottombar,.bbspace,.skip,#toast,.certtools{display:none!important}body{background:#f1ebe0!important}.cert{margin:0 auto;max-width:none}}
 .today-q{margin:10px 0 14px;max-width:30ch;font-family:var(--serif);font-weight:300;font-size:clamp(1.45rem,3.6vw,2.05rem);line-height:1.25;color:var(--cream)}
 .aboutgrid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:40px;align-items:start;margin-top:8px}
-@media(max-width:800px){.aboutgrid{grid-template-columns:1fr;gap:24px}}
+@media(max-width:699px){.aboutgrid{grid-template-columns:1fr;gap:24px}}
+@media(min-width:700px) and (max-width:900px){.aboutgrid{gap:28px}}
 figure.aboutphoto{margin:0}figure.aboutphoto img{display:block;width:100%;height:auto;aspect-ratio:1400/783;object-fit:cover;border:1px solid var(--rule)}
 figure.aboutphoto figcaption{margin-top:8px;font-size:.8rem;color:var(--grey)}
 figure.aboutphoto2{max-width:720px;margin:44px 0 8px}
-ol.road{list-style:none;margin:18px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:22px}
+ol.road{list-style:none;margin:18px 0 0;padding:0;display:grid;grid-template-columns:1fr;gap:22px}
+@media(min-width:700px){ol.road{grid-template-columns:repeat(6,minmax(0,1fr))}ol.road li{grid-column:span 2}ol.road li:nth-child(4){grid-column:2/span 2}ol.road li:nth-child(5){grid-column:4/span 2}}
+@media(min-width:1200px){ol.road{grid-template-columns:repeat(5,minmax(0,1fr))}ol.road li,ol.road li:nth-child(4),ol.road li:nth-child(5){grid-column:auto}}
 ol.road li{border:1px solid var(--rule);background:var(--card);display:flex;flex-direction:column;min-width:0}
 ol.road figure{margin:0}ol.road img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-bottom:1px solid var(--rule)}
 ol.road p{margin:0;padding:14px 16px 18px;font-family:var(--serif);font-weight:300;font-size:1.2rem;line-height:1.3}
