@@ -236,6 +236,26 @@ a.modname:hover,a.itname:hover{text-decoration:underline}
 .lstu{margin:12px 0;max-width:68ch;font-style:italic;border-left:2px solid var(--rule);padding-left:14px;color:var(--cream)}
 blockquote.lquote{margin:18px 0;padding:6px 0 6px 18px;border-left:2px solid var(--amber);max-width:68ch}
 blockquote.lquote p{font-family:var(--serif);font-size:1.25rem;font-style:italic}
+button.vcard{display:block;width:100%;max-width:720px;margin-top:8px;padding:0;border:1px solid var(--rule);background:transparent;color:var(--cream);text-align:left;cursor:pointer;font:inherit}
+button.vcard:hover{border-color:var(--grey)}
+.vfig{display:block;position:relative}
+.vfig img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
+.vbadge{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:10px 18px;background:rgba(11,15,26,.72);border:1px solid var(--cream);font:600 .78rem var(--sans);letter-spacing:.14em;text-transform:uppercase}
+.vtitle{display:block;padding:10px 14px 12px;font-family:var(--serif);font-size:1.2rem;font-weight:300}
+.searchbox{margin:20px 0 8px;max-width:640px}
+.searchbox input{display:block;width:100%;margin-top:6px;padding:12px 14px;font:inherit;background:transparent;color:var(--cream);border:1px solid var(--grey)}
+.searchbox ol.results{list-style:none;margin:10px 0 0;padding:0}.searchbox ol.results li{border-top:1px solid var(--rule);padding:6px 0 10px}
+.searchbox mark{background:transparent;color:var(--amber);font-weight:600}
+section.recapcard{margin:34px 0 8px;padding:22px 24px;border:1px solid var(--rule);border-left:3px solid var(--amber);background:var(--card)}
+section.recapcard ol{margin:12px 0 0;padding-left:1.3em}section.recapcard li{font-family:var(--serif);font-size:1.25rem;font-weight:300;line-height:1.35;margin:8px 0}
+.cert{max-width:760px;margin:24px auto;padding:48px 40px;text-align:center;background:#f1ebe0;color:#0b0f1a;border:2px solid #0b0f1a;outline:1px solid #0b0f1a;outline-offset:-10px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.cert p,.cert h1,.cert h2{margin:0;color:#0b0f1a}.cert .cert-mark{font-family:var(--serif);font-size:1.4rem}
+.cert .cert-kicker{margin-top:26px;font-size:.8rem;letter-spacing:.22em;text-transform:uppercase;color:#5a6070}
+.cert .cert-line{margin-top:20px;font-size:1rem;color:#5a6070}
+.cert .cert-name{margin:10px 0;font-family:var(--serif);font-weight:300;font-size:clamp(2rem,6vw,3.2rem);line-height:1.1;overflow-wrap:anywhere}
+.cert .cert-course{margin:8px 0 6px;font-family:var(--serif);font-style:italic;font-weight:300;font-size:clamp(1.4rem,4vw,2rem);line-height:1.2}
+.cert .cert-small{margin-top:30px;font-size:.8rem;color:#5a6070}
+@media print{@page{size:landscape;margin:.5in}header.top,footer.end,.bottombar,.bbspace,.skip,#toast,.certtools{display:none!important}body{background:#f1ebe0!important}.cert{margin:0 auto;max-width:none}}
 blockquote.pullq{margin:26px 0;padding:4px 0 4px 20px;border-left:2px solid var(--amber);max-width:34ch}
 blockquote.pullq p{margin:0;font-family:var(--serif);font-style:italic;font-weight:300;font-size:clamp(1.55rem,4.2vw,2.15rem);line-height:1.28;color:var(--cream)}
 img.modbanner{display:block;width:100%;height:auto;aspect-ratio:21/9;object-fit:cover;border:1px solid var(--rule);margin:18px 0 8px}
@@ -273,10 +293,11 @@ nav.main .tag{font-style:normal;font-size:.62rem;letter-spacing:.1em;border:1px 
 .crumb a{color:var(--grey);text-decoration:none}.crumb a:hover{color:var(--cream);text-decoration:underline}
 .position{letter-spacing:.01em}
 .h1,.hero .hl{letter-spacing:-.022em}h2,.h2{letter-spacing:-.012em}.lede,p{letter-spacing:0}.label,.btn,nav.main a{letter-spacing:.14em}
-.card,a.card,.btn,details.modpart>summary{transition:transform .4s var(--spring),border-color .3s var(--spring),filter .3s var(--spring),background-color .3s var(--spring)}
-a.card:hover{transform:translateY(-2px)}
-[data-view].on{animation:viewin .4s var(--spring)}
-@keyframes viewin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.btn,details.modpart>summary{transition:transform .4s var(--spring),border-color .3s var(--spring),filter .3s var(--spring),background-color .3s var(--spring)}
+.card,a.card{transition:transform .7s cubic-bezier(.22,.61,.36,1),border-color .3s ease,filter .3s ease,background-color .3s ease}
+@media(hover:hover){.card:hover,a.card:hover{transform:scale(1.02)}}
+[data-view].on{animation:viewfade .2s ease-out}
+@keyframes viewfade{from{opacity:0}to{opacity:1}}
 .card .prog{margin:10px 0 2px}
 details.paceinfo,details.modpart{border:1px solid var(--rule);margin-top:14px}
 details.paceinfo>summary,details.modpart>summary{cursor:pointer;padding:14px 16px;font-family:var(--serif);font-size:1.25rem;font-weight:300;list-style:none}
@@ -294,7 +315,7 @@ details.modpart>ol{padding:0 16px 12px}
   .bottombar .bb.off{color:var(--grey);border-color:var(--rule)}
   nav.main .navsoon{border-left:0;padding-left:0;margin-left:0}
 }
-@media(prefers-reduced-motion:reduce){[data-view].on{animation:opacity-in .2s linear}@keyframes opacity-in{from{opacity:0}to{opacity:1}}a.card:hover{transform:none}}
+@media(prefers-reduced-motion:reduce){[data-view].on{animation:none}.card,a.card,.btn,details.modpart>summary{transition:none}.card:hover,a.card:hover{transform:none}.prog b{transition:none}}
 @media(prefers-reduced-transparency:reduce){header.top,.bottombar{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}}
 @media(prefers-contrast:more){header.top,.bottombar{background:var(--bg);border-color:var(--cream)}.card,details.paceinfo,details.modpart{border-color:var(--grey)}}
 

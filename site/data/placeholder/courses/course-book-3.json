@@ -104,11 +104,18 @@
       "A system I will build for one goal.",
       "A trigger I will place or remove.",
       "A habit I will replace, and with what."
-     ]
+     ],
+     "worksheet": "worksheets/i-c1-w.pdf",
+     "worksheet_sig": "88ea81098c041900"
     }
    ],
    "image": "img/module-m-c1.jpg",
-   "image_alt": "Oil painting: a commuter seen from behind in a train carriage, phone turned face down on her knee, opening a sketchbook instead, a warm carriage lamp overhead."
+   "image_alt": "Oil painting: a commuter seen from behind in a train carriage, phone turned face down on her knee, opening a sketchbook instead, a warm carriage lamp overhead.",
+   "recap_ideas": [
+    "Build the process, not just the goal. Audit it granularly.",
+    "Read your surroundings. Remove bad triggers. Place good ones.",
+    "Find the trigger. Replace the response. Repeat."
+   ]
   },
   {
    "id": "m-c2",
@@ -203,11 +210,14 @@
       "One if-then or stack for a habit I want.",
       "One audit question for a broken process.",
       "One change sentence attached to a cue."
-     ]
+     ],
+     "worksheet": "worksheets/i-c2-w.pdf",
+     "worksheet_sig": "9427b2f159c35aaa"
     }
    ],
    "image": "img/module-m-c2.jpg",
-   "image_alt": "Oil painting: a figure seen from behind in a tidy apartment at dawn, setting running shoes by the door and a glass of water on the table, warm window light."
+   "image_alt": "Oil painting: a figure seen from behind in a tidy apartment at dawn, setting running shoes by the door and a glass of water on the table, warm window light.",
+   "recap_ideas": []
   },
   {
    "id": "m-c3",
@@ -294,11 +304,14 @@
       "One obvious cue with time and place.",
       "One thing I will picture in detail and why it matters.",
       "One old pattern I will question."
-     ]
+     ],
+     "worksheet": "worksheets/i-c3-w.pdf",
+     "worksheet_sig": "9a46f2d038b208ba"
     }
    ],
    "image": "img/module-m-c3.jpg",
-   "image_alt": "Oil painting: a guitar on a stand in the middle of a living room, a figure in shadow reaching for it, a lamp glowing beside the armchair."
+   "image_alt": "Oil painting: a guitar on a stand in the middle of a living room, a figure in shadow reaching for it, a lamp glowing beside the armchair.",
+   "recap_ideas": []
   },
   {
    "id": "m-c4",
@@ -385,11 +398,14 @@
       "One cue I will take out of sight.",
       "One daily practice to return my attention.",
       "The three people who shape my habits."
-     ]
+     ],
+     "worksheet": "worksheets/i-c4-w.pdf",
+     "worksheet_sig": "603a916d903331ef"
     }
    ],
    "image": "img/module-m-c4.jpg",
-   "image_alt": "Oil painting: a figure seen from behind clearing a cluttered desk into a box, leaving one plant and a cup by a window in quiet morning light."
+   "image_alt": "Oil painting: a figure seen from behind clearing a cluttered desk into a box, leaving one plant and a cup by a window in quiet morning light.",
+   "recap_ideas": []
   },
   {
    "id": "m-c5",
@@ -476,11 +492,14 @@
       "One input I will do today instead of planning.",
       "The character I am becoming and three behaviors.",
       "My own definition of wealthy."
-     ]
+     ],
+     "worksheet": "worksheets/i-c5-w.pdf",
+     "worksheet_sig": "0493e741fbf144a9"
     }
    ],
    "image": "img/module-m-c5.jpg",
-   "image_alt": "Oil painting: a woman seen from behind lacing her boots in a cabin doorway at dawn, a mountain trail ahead in warm light."
+   "image_alt": "Oil painting: a woman seen from behind lacing her boots in a cabin doorway at dawn, a mountain trail ahead in warm light.",
+   "recap_ideas": []
   },
   {
    "id": "m-c6",
@@ -567,11 +586,14 @@
       "The circle I will join or build.",
       "My three morning things.",
       "Ten things I am grateful for, anchored to a cue."
-     ]
+     ],
+     "worksheet": "worksheets/i-c6-w.pdf",
+     "worksheet_sig": "432286b1db750da1"
     }
    ],
    "image": "img/module-m-c6.jpg",
-   "image_alt": "Oil painting: friends in silhouette around a breakfast table on a sunlit balcony, one raising a cup in thanks, bread and fruit between them."
+   "image_alt": "Oil painting: friends in silhouette around a breakfast table on a sunlit balcony, one raising a cup in thanks, bread and fruit between them.",
+   "recap_ideas": []
   },
   {
    "id": "m-c7",
@@ -658,11 +680,18 @@
       "One process I will praise and how.",
       "Three we sentences for my team.",
       "My three characteristics and three warning signs."
-     ]
+     ],
+     "worksheet": "worksheets/i-c7-w.pdf",
+     "worksheet_sig": "003e163a85c117c9"
     }
    ],
    "image": "img/module-m-c7.jpg",
-   "image_alt": "Oil painting: a foreman in shadow clapping an apprentice on the shoulder beside a half-finished cabinet in a workshop, sawdust glowing in lamplight."
+   "image_alt": "Oil painting: a foreman in shadow clapping an apprentice on the shoulder beside a half-finished cabinet in a workshop, sawdust glowing in lamplight.",
+   "recap_ideas": [
+    "Praise the effort and the process, not the person.",
+    "Hire for attitude, coachability and collaboration. Know your warning signs.",
+    "Do not isolate people who fall short. Give roles. Build trust."
+   ]
   },
   {
    "id": "m-c8",
@@ -749,11 +778,18 @@
       "The decision that starts my plan.",
       "Three models and one thing from each.",
       "The structure I carry with me."
-     ]
+     ],
+     "worksheet": "worksheets/i-c8-w.pdf",
+     "worksheet_sig": "a15f6aad0aeb197e"
     }
    ],
    "image": "img/module-m-c8.jpg",
-   "image_alt": "Oil painting: in a dance studio, a student seen from behind copying the pose of a teacher in shadow, a single warm window."
+   "image_alt": "Oil painting: in a dance studio, a student seen from behind copying the pose of a teacher in shadow, a single warm window.",
+   "recap_ideas": [
+    "Mindset, picture, process, then decide. Keep a reality check.",
+    "Choose relationships that improve you. Check track records. Test your assumptions.",
+    "Turn intent into action, structure and a team."
+   ]
   },
   {
    "id": "m-c9",
@@ -840,11 +876,14 @@
       "My two-minute start and the object I set out.",
       "My resourceful state and what brings it.",
       "One memory I will keep in a more useful way."
-     ]
+     ],
+     "worksheet": "worksheets/i-c9-w.pdf",
+     "worksheet_sig": "ab270e8af722aad3"
     }
    ],
    "image": "img/module-m-c9.jpg",
-   "image_alt": "Oil painting: a pilot seen from behind in a small cockpit at night, calmly checking softly glowing instruments as clouds part ahead."
+   "image_alt": "Oil painting: a pilot seen from behind in a small cockpit at night, calmly checking softly glowing instruments as clouds part ahead.",
+   "recap_ideas": []
   },
   {
    "id": "m-c10",
@@ -931,11 +970,14 @@
       "One commitment device I will set.",
       "One place or hour for one job.",
       "An inventory with the four laws for one task."
-     ]
+     ],
+     "worksheet": "worksheets/i-c10-w.pdf",
+     "worksheet_sig": "d46e929882951a7b"
     }
    ],
    "image": "img/module-m-c10.jpg",
-   "image_alt": "Oil painting: a kitchen where a figure in shadow reaches for a bowl of fruit on the counter while a jar of sweets sits behind a closed cupboard door, a pendant lamp."
+   "image_alt": "Oil painting: a kitchen where a figure in shadow reaches for a bowl of fruit on the counter while a jar of sweets sits behind a closed cupboard door, a pendant lamp.",
+   "recap_ideas": []
   },
   {
    "id": "m-c11",
@@ -1022,11 +1064,14 @@
       "The identity behind my habit.",
       "A reward that fits it.",
       "The question I will ask myself tomorrow."
-     ]
+     ],
+     "worksheet": "worksheets/i-c11-w.pdf",
+     "worksheet_sig": "ab9153eda257121a"
     }
    ],
    "image": "img/module-m-c11.jpg",
-   "image_alt": "Oil painting: a runner seen from behind on a park path at dawn, a faded ribbon left on a bench, still running alone under a streetlamp."
+   "image_alt": "Oil painting: a runner seen from behind on a park path at dawn, a faded ribbon left on a bench, still running alone under a streetlamp.",
+   "recap_ideas": []
   },
   {
    "id": "m-c12",
@@ -1113,11 +1158,18 @@
       "One thing I will count every day.",
       "What my spending says and what I will change.",
       "What time and freedom would look like."
-     ]
+     ],
+     "worksheet": "worksheets/i-c12-w.pdf",
+     "worksheet_sig": "20c37e26f9ba64d8"
     }
    ],
    "image": "img/module-m-c12.jpg",
-   "image_alt": "Oil painting: a figure seen from behind at a desk ticking boxes on a simple wall chart, a jar of saved coins beside a lamp."
+   "image_alt": "Oil painting: a figure seen from behind at a desk ticking boxes on a simple wall chart, a jar of saved coins beside a lamp.",
+   "recap_ideas": [
+    "Track what you want to build. Do not let the number replace the aim.",
+    "Make habits that pay interest. Know your spending cues. Keep a cushion.",
+    "Know what your identity rests on. Aim for time and freedom."
+   ]
   },
   {
    "id": "m-c13",
@@ -1196,11 +1248,18 @@
       "One immediate cost for a bad habit.",
       "One choice I will give someone.",
       "My habits sorted into mine and inherited."
-     ]
+     ],
+     "worksheet": "worksheets/i-c13-w.pdf",
+     "worksheet_sig": "90af2c3c912b92a7"
     }
    ],
    "image": "img/module-m-c13.jpg",
-   "image_alt": "Oil painting: two friends in shadow meeting at a gym door at dawn, one handing the other a water bottle, a warm porch light."
+   "image_alt": "Oil painting: two friends in shadow meeting at a gym door at dawn, one handing the other a water bottle, a warm porch light.",
+   "recap_ideas": [
+    "Add an immediate cost. Ask someone to watch. Set an early warning.",
+    "Accountability starts early. Give choices. Do not shame.",
+    "Sort your habits into yours and inherited. Choose independently."
+   ]
   },
   {
    "id": "m-c14",
@@ -1287,11 +1346,14 @@
       "The field where my gifts count most.",
       "What my policeman says to my critic.",
       "What I will remove because it is incongruent."
-     ]
+     ],
+     "worksheet": "worksheets/i-c14-w.pdf",
+     "worksheet_sig": "db092292a6bcf5ed"
     }
    ],
    "image": "img/module-m-c14.jpg",
-   "image_alt": "Oil painting: a gardener seen from behind choosing among plots of different soil, planting a sapling in the one that suits it, golden late sun."
+   "image_alt": "Oil painting: a gardener seen from behind choosing among plots of different soil, planting a sapling in the one that suits it, golden late sun.",
+   "recap_ideas": []
   },
   {
    "id": "m-c15",
@@ -1378,11 +1440,14 @@
       "A task at the edge of my ability.",
       "Three have-tos rewritten as get-tos.",
       "One question that matters to someone I lead."
-     ]
+     ],
+     "worksheet": "worksheets/i-c15-w.pdf",
+     "worksheet_sig": "0c689347b755844b"
     }
    ],
    "image": "img/module-m-c15.jpg",
-   "image_alt": "Oil painting: a pianist seen from behind practising on an upright piano in a dim parlor, a lamp on the piano, a cup of tea gone cold."
+   "image_alt": "Oil painting: a pianist seen from behind practising on an upright piano in a dim parlor, a lamp on the piano, a cup of tea gone cold.",
+   "recap_ideas": []
   },
   {
    "id": "m-c16",
@@ -1461,11 +1526,18 @@
       "A cue I will notice before the craving.",
       "A decision I will take in an instant.",
       "My one small change and its date."
-     ]
+     ],
+     "worksheet": "worksheets/i-c16-w.pdf",
+     "worksheet_sig": "7ab11ba3fffd9933"
     }
    ],
    "image": "img/module-m-c16.jpg",
-   "image_alt": "Oil painting: a figure seen from behind placing one pebble on a tall cairn beside a hillside path, the stacked stones glowing at sunset."
+   "image_alt": "Oil painting: a figure seen from behind placing one pebble on a tall cairn beside a hillside path, the stacked stones glowing at sunset.",
+   "recap_ideas": [
+    "Notice before you want. Define your own happiness.",
+    "Little decisions add up. The decision is an instant. Prepare the ground.",
+    "One small change, repeated. Character is habit. Apply it."
+   ]
   }
  ],
  "slots": [],

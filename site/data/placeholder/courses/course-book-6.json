@@ -96,11 +96,18 @@
       "My map and one other person's.",
       "A decision I will make today.",
       "What I will own instead of blame."
-     ]
+     ],
+     "worksheet": "worksheets/i-f1-w.pdf",
+     "worksheet_sig": "ed01a24f0cc7cb61"
     }
    ],
    "image": "img/module-m-f1.jpg",
-   "image_alt": "Oil painting: a traveler seen from behind on a hilltop comparing a hand-drawn map with the real valley below, warm sunset light."
+   "image_alt": "Oil painting: a traveler seen from behind on a hilltop comparing a hand-drawn map with the real valley below, warm sunset light.",
+   "recap_ideas": [
+    "Decide often. Treat mistakes as feedback. Keep the discipline.",
+    "Know your map. Check the other person's. Seek trained help for old hurts.",
+    "Work from your most resourceful state. Own what is yours."
+   ]
   },
   {
    "id": "m-f2",
@@ -187,11 +194,18 @@
       "How I will react next time.",
       "The image I will use to let go.",
       "My sentence in plain words."
-     ]
+     ],
+     "worksheet": "worksheets/i-f2-w.pdf",
+     "worksheet_sig": "9e66217deb1c63f3"
     }
    ],
    "image": "img/module-m-f2.jpg",
-   "image_alt": "Oil painting: a figure seen from behind standing calm in a busy station concourse as crowds blur past, the warm glow of a great clock face without numerals above."
+   "image_alt": "Oil painting: a figure seen from behind standing calm in a busy station concourse as crowds blur past, the warm glow of a great clock face without numerals above.",
+   "recap_ideas": [
+    "Choose your reaction. Prepare. Allow the adjustment.",
+    "Picture it. Practise it. Act in the present.",
+    "Notice the words that generalize, twist and leave out."
+   ]
   },
   {
    "id": "m-f3",
@@ -278,11 +292,18 @@
       "My best anchor and where I place it.",
       "The feeling I want to leave.",
       "The meaning I attach to my day."
-     ]
+     ],
+     "worksheet": "worksheets/i-f3-w.pdf",
+     "worksheet_sig": "57b010887ea2e5ec"
     }
    ],
    "image": "img/module-m-f3.jpg",
-   "image_alt": "Oil painting: a woman seen from behind in a kitchen holding an old teacup close, soft warm memories glowing like light through the window."
+   "image_alt": "Oil painting: a woman seen from behind in a kitchen holding an old teacup close, soft warm memories glowing like light through the window.",
+   "recap_ideas": [
+    "An anchor is a stored association: a cue linked to a feeling. Your senses lead you to anchors; place the ones you want on purpose.",
+    "Notice signals. Do not treat them as proof.",
+    "Match your environment to your goal. Attach meaning to your day."
+   ]
   },
   {
    "id": "m-f4",
@@ -369,11 +390,14 @@
       "The response I will choose.",
       "The proof I will build.",
       "The scenarios for my next meeting."
-     ]
+     ],
+     "worksheet": "worksheets/i-f4-w.pdf",
+     "worksheet_sig": "db0a5a89e8e07792"
     }
    ],
    "image": "img/module-m-f4.jpg",
-   "image_alt": "Oil painting: a figure seen from behind on a high diving board above a pool at dusk, arms steady, the pool lights glowing."
+   "image_alt": "Oil painting: a figure seen from behind on a high diving board above a pool at dusk, arms steady, the pool lights glowing.",
+   "recap_ideas": []
   },
   {
    "id": "m-f5",
@@ -460,11 +484,14 @@
       "A moment that defines me and who I could talk to.",
       "The three sentences I repeat.",
       "The question I ask when words and actions differ."
-     ]
+     ],
+     "worksheet": "worksheets/i-f5-w.pdf",
+     "worksheet_sig": "d6c8c47668d373e5"
     }
    ],
    "image": "img/module-m-f5.jpg",
-   "image_alt": "Oil painting: a sculptor seen from behind shaping a clay figure in a studio, a single beam of warm light from a skylight."
+   "image_alt": "Oil painting: a sculptor seen from behind shaping a clay figure in a studio, a single beam of warm light from a skylight.",
+   "recap_ideas": []
   },
   {
    "id": "m-f6",
@@ -551,11 +578,18 @@
       "My points and my bridge.",
       "The energy I will bring.",
       "The room I will design."
-     ]
+     ],
+     "worksheet": "worksheets/i-f6-w.pdf",
+     "worksheet_sig": "4d5b3efa85f6425c"
     }
    ],
    "image": "img/module-m-f6.jpg",
-   "image_alt": "Oil painting: two figures in shadow meeting in the middle of a rope bridge over a river gorge, lamps glowing at each end."
+   "image_alt": "Oil painting: two figures in shadow meeting in the middle of a rope bridge over a river gorge, lamps glowing at each end.",
+   "recap_ideas": [
+    "Build a bridge. Know your points. Listen first.",
+    "Design the room. Remove friction. Ask what to keep.",
+    "Create trust. Keep your own safety. Break win-or-lose."
+   ]
   },
   {
    "id": "m-f7",
@@ -634,11 +668,14 @@
       "How I will mirror when corrected.",
       "My steady-mood habit.",
       "My opening for the top person."
-     ]
+     ],
+     "worksheet": "worksheets/i-f7-w.pdf",
+     "worksheet_sig": "971eb10f15ba5dc9"
     }
    ],
    "image": "img/module-m-f7.jpg",
-   "image_alt": "Oil painting: a tightrope walker seen from behind crossing between two rooftops at dusk, balance pole level, a warm window across the street."
+   "image_alt": "Oil painting: a tightrope walker seen from behind crossing between two rooftops at dusk, balance pole level, a warm window across the street.",
+   "recap_ideas": []
   }
  ],
  "slots": [],

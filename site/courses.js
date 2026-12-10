@@ -12,6 +12,12 @@
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); }
   function link(href, text, cls) { var a = el('a', cls, text); a.href = href; return a; }
+  function pct(d, n) { var p = Math.round(100 * d / Math.max(1, n)); return (d > 0 && p < 2 ? 2 : p) + '%'; }
+  function copyLink(url) {
+    function fallback() { var ta = document.createElement('textarea'); ta.value = url; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;left:-9999px;top:0'; document.body.appendChild(ta); ta.select(); var ok = false; try { ok = document.execCommand('copy'); } catch (e) {} document.body.removeChild(ta); toast(ok ? 'Link copied.' : 'Copy this link: ' + url); }
+    try { if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(url).then(function () { toast('Link copied.'); }, fallback); return; } } catch (e) {}
+    fallback();
+  }
   function btn(text, cls, fn) { var b = el('button', 'btn ' + (cls || ''), text); b.type = 'button'; b.addEventListener('click', fn); return b; }
   function getData(p) {
     if (window.SU_EMBED && window.SU_EMBED[BASE + p]) return Promise.resolve(JSON.parse(JSON.stringify(window.SU_EMBED[BASE + p])));
@@ -175,8 +181,46 @@
   }
 
   /* ---------- pages ---------- */
+  var searchIdx = null, searchLoading = null, searchN = 0;
+  function loadSearch() {
+    if (searchIdx) return Promise.resolve(searchIdx);
+    if (!searchLoading) searchLoading = fetch('search-index.json').then(function (r) { if (!r.ok) throw new Error('index'); return r.json(); }).then(function (a) { a.forEach(function (e) { e._t = e.t.toLowerCase(); e._l = (e.t + ' ' + e.m + ' ' + e.c + ' ' + e.x).toLowerCase(); }); searchIdx = a; return a; });
+    return searchLoading;
+  }
+  function searchBox() {
+    var id = 'su-search-' + (++searchN), wrap = el('div', 'searchbox');
+    var lab = el('label', 'label', 'Search the lessons'); lab.setAttribute('for', id); wrap.appendChild(lab);
+    var inp = el('input'); inp.type = 'search'; inp.id = id; inp.autocomplete = 'off'; inp.placeholder = 'Search lesson titles and text'; wrap.appendChild(inp);
+    var st = el('p', 'muted small'); st.setAttribute('role', 'status'); st.setAttribute('aria-live', 'polite'); wrap.appendChild(st);
+    var list = el('ol', 'results'); wrap.appendChild(list);
+    var timer = null;
+    function esc(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+    function show(q) {
+      while (list.firstChild) list.removeChild(list.firstChild);
+      var terms = q.toLowerCase().split(/\s+/).filter(function (t) { return t.length > 0; });
+      if (q.replace(/\s+/g, '').length < 2) { st.textContent = ''; return; }
+      loadSearch().then(function (idx) {
+        if (inp.value !== q) return;
+        var hits = [];
+        idx.forEach(function (e) { var sc = 0; for (var k = 0; k < terms.length; k++) { if (e._l.indexOf(terms[k]) < 0) return; sc += (e._t.indexOf(terms[k]) >= 0 ? 5 : 0) + 1; } hits.push({ e: e, sc: sc }); });
+        hits.sort(function (a, b) { return b.sc - a.sc || (a.e.t < b.e.t ? -1 : 1); });
+        st.textContent = hits.length ? (hits.length + (hits.length === 1 ? ' lesson matches' : ' lessons match') + (hits.length > 25 ? ', showing the first 25' : '') + '.') : 'No lesson matches. Try fewer or simpler words.';
+        var rx = new RegExp('(' + terms.map(esc).join('|') + ')', 'ig');
+        hits.slice(0, 25).forEach(function (h) {
+          var li = el('li'), a = link(h.e.h, h.e.t); a.className = 'itname'; li.appendChild(a);
+          li.appendChild(el('p', 'muted small', h.e.c + ' · ' + h.e.m));
+          var low = h.e.x.toLowerCase(), at = -1; for (var k = 0; k < terms.length; k++) { var p = low.indexOf(terms[k]); if (p >= 0 && (at < 0 || p < at)) at = p; }
+          if (at >= 0) { var s0 = Math.max(0, at - 60), snip = (s0 > 0 ? '…' : '') + h.e.x.slice(s0, at + 110) + '…'; var sp = el('p', 'small'); snip.split(rx).forEach(function (part, n) { if (n % 2) sp.appendChild(el('mark', null, part)); else if (part) sp.appendChild(document.createTextNode(part)); }); li.appendChild(sp); }
+          list.appendChild(li);
+        });
+      }).catch(function () { st.textContent = 'Search could not load. Check your connection and try again.'; });
+    }
+    inp.addEventListener('input', function () { clearTimeout(timer); var q = inp.value; timer = setTimeout(function () { show(q); }, 150); });
+    return wrap;
+  }
   function pageCourses() {
     head('Courses', 'Courses', 'Most courses follow one book I taught, in the book\u2019s order, and two short ones are built from my class slides. Each lesson is my reading of the ideas: what I agree with, what I add, my stories and my questions.');
+    root.appendChild(searchBox());
     var g = el('div', 'cards4'); g.style.marginTop = '28px';
     courses.forEach(function (c) {
       if (PUB) {
@@ -186,7 +230,7 @@
         var pb = el('div', 'body'); pb.appendChild(el('span', 'label', c.label));
         var ph3 = el('h2'); ph3.appendChild(link('#course-' + c.slug, c.title)); pb.appendChild(ph3);
         pb.appendChild(el('p', null, c.outcome));
-        var pbar = el('div', 'prog'), pbi = el('b'), pdn = cc0.done + cc0.skipped; pbi.style.width = Math.round(100 * pdn / Math.max(1, cc0.n)) + '%'; pbar.appendChild(pbi); pbar.setAttribute('role', 'progressbar'); pbar.setAttribute('aria-label', c.label + ': ' + pdn + ' of ' + cc0.n + ' items handled'); pbar.setAttribute('aria-valuemin', '0'); pbar.setAttribute('aria-valuemax', String(cc0.n)); pbar.setAttribute('aria-valuenow', String(pdn)); pb.appendChild(pbar);
+        var pbar = el('div', 'prog'), pbi = el('b'), pdn = cc0.done + cc0.skipped; pbi.style.width = pct(pdn, cc0.n); pbar.appendChild(pbi); pbar.setAttribute('role', 'progressbar'); pbar.setAttribute('aria-label', c.label + ': ' + pdn + ' of ' + cc0.n + ' items handled'); pbar.setAttribute('aria-valuemin', '0'); pbar.setAttribute('aria-valuemax', String(cc0.n)); pbar.setAttribute('aria-valuenow', String(pdn)); pb.appendChild(pbar);
         var pf = el('div', 'foot'); pf.appendChild(el('span', 'ph', seq(c).length + ' ready' + (soonCount(c) ? ' \u00b7 ' + soonCount(c) + ' coming soon' : '') + ' \u00b7 ' + c.modules.length + ' modules'));
         var started = cc0.done + cc0.skipped > 0 || (S.last && S.last.course === c.slug);
         if (started) pf.appendChild(el('span', 'ph', cc0.done + cc0.skipped + ' of ' + cc0.n + ' done'));
@@ -218,6 +262,7 @@
       if (started1 && cc1.left > 0 && fo1) ct.appendChild(link((S.last && S.last.course === c.slug && resume()) ? resume().href : itemHref(c, fo1.m, fo1.i), 'Continue where you left off', 'btn'));
       else if (started1) ct.appendChild(link('#done-' + c.slug, 'Course summary', 'btn'));
       else if (l1) ct.appendChild(link(itemHref(c, l1.m, l1.i), 'Start with lesson 1', 'btn'));
+      ct.appendChild(btn('Copy link', 'ghost', function () { copyLink(location.origin + '/course/' + c.slug + '/'); }));
       root.appendChild(ct); root.appendChild(saveNote());
     }
     var _r0 = root, _pd = null;
@@ -251,7 +296,7 @@
       top.appendChild(el('span', 'ph', 'about ' + m.minutes + ' min')); li.appendChild(top);
       var due = moduleDue(m);
       li.appendChild(el('p', 'muted small', 'Weeks ' + m.week_from + (m.week_to !== m.week_from ? ' to ' + m.week_to : '') + ' \u00b7 ' + (due ? 'suggested by ' + fmtDate(due) : 'suggested dates appear after you set a start date') + ' \u00b7 ' + cnt.done + ' done, ' + cnt.skipped + ' skipped, ' + cnt.n + (PUB ? ' ready' + (m.items.length > cnt.n ? ', ' + (m.items.length - cnt.n) + ' coming soon' : '') : ' items')));
-      var bar = el('div', 'prog'); var bb = el('b'); bb.style.width = Math.round(100 * (cnt.done + cnt.skipped) / Math.max(1, cnt.n)) + '%'; bar.appendChild(bb); bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-label', m.title + ': ' + (cnt.done + cnt.skipped) + ' of ' + cnt.n + ' items handled'); bar.setAttribute('aria-valuemin', '0'); bar.setAttribute('aria-valuemax', String(cnt.n)); bar.setAttribute('aria-valuenow', String(cnt.done + cnt.skipped)); li.appendChild(bar);
+      var bar = el('div', 'prog'); var bb = el('b'); bb.style.width = pct(cnt.done + cnt.skipped, cnt.n); bar.appendChild(bb); bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-label', m.title + ': ' + (cnt.done + cnt.skipped) + ' of ' + cnt.n + ' items handled'); bar.setAttribute('aria-valuemin', '0'); bar.setAttribute('aria-valuemax', String(cnt.n)); bar.setAttribute('aria-valuenow', String(cnt.done + cnt.skipped)); li.appendChild(bar);
       return li;
     }
     var curMod = (S.last && S.last.course === c.slug) ? S.last.module : null;
@@ -277,8 +322,9 @@
     var due = moduleDue(m);
     var info = el('p', 'muted small', 'Weeks ' + m.week_from + (m.week_to !== m.week_from ? ' to ' + m.week_to : '') + ' \u00b7 ' + (due ? 'suggested by ' + fmtDate(due) : 'no start date set')); info.style.marginTop = '12px'; root.appendChild(info);
     if (S.lc[m.id]) { var sug = el('div', 'note'); sug.style.marginTop = '14px'; sug.appendChild(document.createTextNode('Your last check suggested: ' + S.lc[m.id].text + ' ')); sug.appendChild(link(S.lc[m.id].href, 'Go there')); root.appendChild(sug); }
+    m.items.filter(function (x) { return x.video && isReady(x); }).forEach(function (x) { var vb = videoBlock(x.video); vb.style.marginTop = '22px'; var vp = el('p', 'muted small'); vp.style.marginTop = '8px'; vp.appendChild(document.createTextNode('In: ')); vp.appendChild(link(itemHref(c, m, x), x.title)); vb.appendChild(vp); root.appendChild(vb); });
     var mc = moduleCounts(m); var pl = el('p', 'muted small', mc.done + ' done, ' + mc.skipped + ' skipped, ' + mc.n + ' ready' + (PUB && m.items.length > mc.n ? ', ' + (m.items.length - mc.n) + ' coming soon' : '') + (PUB ? '' : ' items')); pl.style.marginTop = '6px'; root.appendChild(pl);
-    var pb = el('div', 'prog'); var pbb = el('b'); pbb.style.width = Math.round(100 * (mc.done + mc.skipped) / Math.max(1, mc.n)) + '%'; pb.appendChild(pbb); pb.setAttribute('role', 'progressbar'); pb.setAttribute('aria-label', m.title + ': ' + (mc.done + mc.skipped) + ' of ' + mc.n + ' items handled'); pb.setAttribute('aria-valuemin', '0'); pb.setAttribute('aria-valuemax', String(mc.n)); pb.setAttribute('aria-valuenow', String(mc.done + mc.skipped)); root.appendChild(pb);
+    var pb = el('div', 'prog'); var pbb = el('b'); pbb.style.width = pct(mc.done + mc.skipped, mc.n); pb.appendChild(pbb); pb.setAttribute('role', 'progressbar'); pb.setAttribute('aria-label', m.title + ': ' + (mc.done + mc.skipped) + ' of ' + mc.n + ' items handled'); pb.setAttribute('aria-valuemin', '0'); pb.setAttribute('aria-valuemax', String(mc.n)); pb.setAttribute('aria-valuenow', String(mc.done + mc.skipped)); root.appendChild(pb);
     var ol = el('ol', 'items'); ol.style.marginTop = '22px';
     m.items.forEach(function (i, ix) {
       if (!isReady(i)) {
@@ -294,6 +340,7 @@
       ol.appendChild(li);
     });
     root.appendChild(ol);
+    if (m.recap_ideas && m.recap_ideas.length === 3) { var rc = el('section', 'recapcard'); rc.appendChild(el('span', 'label', 'Key ideas from this module')); var ro = el('ol'); m.recap_ideas.forEach(function (t) { ro.appendChild(el('li', null, t)); }); rc.appendChild(ro); root.appendChild(rc); }
   }
   function pullText(L) { var p = L.pull_quote; if (!p) return ''; if (typeof p.text === 'string') return p.text; var g = L.groups && L.groups[p.g], ln = g && g.lines && g.lines[p.l]; return ln ? ln.text : ''; }
   function controls(c, m, i) {
@@ -393,18 +440,29 @@
     var ol = el('ol', 'steps'); i.steps.forEach(function (t) { ol.appendChild(el('li', null, t)); }); b.appendChild(ol);
     var lab = el('label', null, 'Write here. It is saved only in this browser.'); lab.setAttribute('for', 'ws-' + i.id); b.appendChild(lab);
     var ta = el('textarea'); ta.id = 'ws-' + i.id; areaSave('ws-' + i.id, ta); b.appendChild(ta); root.appendChild(b);
+    if (i.worksheet) { var wp = el('p'); wp.style.marginTop = '14px'; var wa = el('a', 'btn ghost', 'Download worksheet (PDF)'); wa.href = i.worksheet; wa.download = i.id + '.pdf'; wp.appendChild(wa); root.appendChild(wp); }
   }
-  /* LOCAL STANDALONE ONLY: a narrated video on an item. Data field i.video = {src, label}. The public build never sets it. */
-  function videoBlock(v) {
-    var box = el('div', 'box'); box.style.marginTop = '20px';
-    box.appendChild(el('span', 'label', 'Video'));
+  /* A narrated video on an item. Data field i.video = {src, label, captions?, transcript?, poster?}. With a poster it shows a thumbnail card that opens the player (captions on); without one the player shows at once. */
+  function videoPlayer(v) {
     var vid = document.createElement('video');
     vid.controls = true; vid.preload = 'metadata'; vid.setAttribute('playsinline', '');
     vid.style.cssText = 'display:block;width:100%;max-width:720px;margin-top:8px;background:#000';
     vid.setAttribute('aria-label', v.label);
     var s = document.createElement('source'); s.src = v.src; s.type = 'video/mp4'; vid.appendChild(s);
-    if (v.captions) { var tk = document.createElement('track'); tk.kind = 'captions'; tk.srclang = 'en'; tk.label = 'English'; tk.src = v.captions; vid.appendChild(tk); }
-    box.appendChild(vid);
+    if (v.captions) { var tk = document.createElement('track'); tk.kind = 'captions'; tk.srclang = 'en'; tk.label = 'English'; tk.src = v.captions; tk.default = true; vid.appendChild(tk); }
+    return vid;
+  }
+  function videoBlock(v) {
+    var box = el('div', 'box'); box.style.marginTop = '20px';
+    box.appendChild(el('span', 'label', 'Video'));
+    var mount = el('div'); box.appendChild(mount);
+    if (v.poster) {
+      var btn = el('button', 'vcard'); btn.type = 'button'; btn.setAttribute('aria-label', 'Play video: ' + v.label);
+      var fig = el('span', 'vfig'), im = el('img'); im.src = v.poster; im.alt = ''; im.loading = 'lazy'; fig.appendChild(im); fig.appendChild(el('span', 'vbadge', 'Play')); btn.appendChild(fig);
+      btn.appendChild(el('span', 'vtitle', v.label));
+      btn.addEventListener('click', function () { var vid = videoPlayer(v); mount.removeChild(btn); mount.appendChild(vid); vid.setAttribute('tabindex', '-1'); vid.focus(); var pr = vid.play(); if (pr && pr.catch) pr.catch(function () {}); });
+      mount.appendChild(btn);
+    } else mount.appendChild(videoPlayer(v));
     if (v.transcript) { var dt = document.createElement('details'); dt.style.marginTop = '8px'; var sm = document.createElement('summary'); sm.textContent = 'Transcript'; dt.appendChild(sm); dt.appendChild(el('p', 'muted small', v.transcript)); box.appendChild(dt); }
     return box;
   }
@@ -422,6 +480,7 @@
     var mr = readyItems(m), pos = mr.indexOf(i) + 1;
     if (PUB && pos > 0) { var pp = el('p', 'muted small position', 'Part ' + pos + ' of ' + mr.length + ' in ' + m.title); pp.style.marginTop = '8px'; root.appendChild(pp); }
     var bar = controls(c, m, i); bar.style.marginTop = '20px'; root.appendChild(bar);
+    if (PUB && i.lesson) bar.appendChild(btn('Copy link', 'ghost', function () { copyLink(location.origin + '/lesson/' + i.lesson + '/'); }));
     if (!storageOK) root.appendChild(saveNote());
     if (i.video) root.appendChild(videoBlock(i.video));
     if (i.video_soon) {
@@ -465,7 +524,7 @@
     sm.forEach(function (x) {
       var cd = el('div', 'card wide'), bd = el('div', 'body'); bd.appendChild(el('span', 'label', x.label));
       var h = el('h2'); h.appendChild(link(x.courseHref, x.title)); bd.appendChild(h);
-      var bar = el('div', 'prog'); var bb = el('b'); bb.style.width = Math.round(100 * x.done / Math.max(1, x.n)) + '%'; bar.appendChild(bb); bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-label', x.label + ': ' + x.done + ' of ' + x.n + ' items done'); bar.setAttribute('aria-valuemin', '0'); bar.setAttribute('aria-valuemax', String(x.n)); bar.setAttribute('aria-valuenow', String(x.done)); bd.appendChild(bar);
+      var bar = el('div', 'prog'); var bb = el('b'); bb.style.width = pct(x.done, x.n); bar.appendChild(bb); bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-label', x.label + ': ' + x.done + ' of ' + x.n + ' items done'); bar.setAttribute('aria-valuemin', '0'); bar.setAttribute('aria-valuemax', String(x.n)); bar.setAttribute('aria-valuenow', String(x.done)); bd.appendChild(bar);
       bd.appendChild(el('p', null, x.done + ' of ' + x.n + ' done'));
       var f = el('div', 'foot'); f.appendChild(link(x.href, x.finished ? 'Finished: see summary' : (x.started ? 'Continue' : 'Start'), x.finished ? 'btn ghost' : 'btn')); bd.appendChild(f);
       cd.appendChild(bd); g.appendChild(cd);
@@ -479,6 +538,25 @@
     if (r) ctas.appendChild(link(r.href, 'Continue where you left off', 'btn'));
     ctas.appendChild(link('#courses', 'All courses', r ? 'btn ghost' : 'btn')); root.appendChild(ctas);
   }
+  var certState = { slug: null, name: '' };
+  function pageCertificate(c) {
+    var d = new Date(), ds = d.toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
+    var cert = el('div', 'cert');
+    cert.appendChild(el('p', 'cert-mark', 'Stand Up Founders'));
+    cert.appendChild(el('p', 'cert-kicker', 'Certificate of completion'));
+    cert.appendChild(el('p', 'cert-line', 'Awarded to'));
+    cert.appendChild(el('h1', 'cert-name', certState.name));
+    cert.appendChild(el('p', 'cert-line', 'for completing'));
+    cert.appendChild(el('h2', 'cert-course', c.title));
+    cert.appendChild(el('p', 'cert-line', c.label + ' · ' + ds));
+    cert.appendChild(el('p', 'cert-small', 'Completion is recorded by the learner in their own browser.'));
+    root.appendChild(cert);
+    var tools = el('div', 'ctas certtools'); tools.style.marginTop = '24px';
+    var pb = btn('Print or save as PDF', '', function () { window.print(); }); pb.setAttribute('data-fk', 'cert'); tools.appendChild(pb);
+    tools.appendChild(link('#done-' + c.slug, 'Back to your summary', 'btn ghost'));
+    root.appendChild(tools);
+    root.appendChild(el('p', 'muted small certtools', 'Your name is not saved or sent anywhere. It stays on this page until you close or reload it.'));
+  }
   function pageComplete(c) {
     var cc = courseCounts(c), idx = courses.indexOf(c), nextC = courses[idx + 1] || null, all = cc.left === 0;
     head('Course', all ? 'You finished ' + c.label : c.label + ': ' + cc.left + ' item' + (cc.left === 1 ? '' : 's') + ' to go',
@@ -486,8 +564,17 @@
       [['Courses', '#courses'], [c.label, '#course-' + c.slug], ['Finish']]);
     var box = el('div', 'box'); box.style.marginTop = '24px'; box.appendChild(el('span', 'label', 'Your course'));
     box.appendChild(el('p', null, cc.done + ' done, ' + cc.skipped + ' skipped, ' + cc.left + ' not started, out of ' + cc.n + ' ready items.' + (soonCount(c) ? ' ' + soonCount(c) + ' more are coming soon.' : '')));
-    var bar = el('div', 'prog'); var bb = el('b'); bb.style.width = Math.round(100 * (cc.done + cc.skipped) / cc.n) + '%'; bar.appendChild(bb); bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-label', c.label + ': ' + (cc.done + cc.skipped) + ' of ' + cc.n + ' items handled'); bar.setAttribute('aria-valuemin', '0'); bar.setAttribute('aria-valuemax', String(cc.n)); bar.setAttribute('aria-valuenow', String(cc.done + cc.skipped)); box.appendChild(bar);
+    var bar = el('div', 'prog'); var bb = el('b'); bb.style.width = pct(cc.done + cc.skipped, cc.n); bar.appendChild(bb); bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-label', c.label + ': ' + (cc.done + cc.skipped) + ' of ' + cc.n + ' items handled'); bar.setAttribute('aria-valuemin', '0'); bar.setAttribute('aria-valuemax', String(cc.n)); bar.setAttribute('aria-valuenow', String(cc.done + cc.skipped)); box.appendChild(bar);
     root.appendChild(box);
+    if (all && PUB) {
+      var cb = el('div', 'box'); cb.style.marginTop = '18px'; cb.appendChild(el('span', 'label', 'Certificate'));
+      var cf = el('form', 'inline'); cf.setAttribute('novalidate', '');
+      var cl = el('label', null, 'Your name'); cl.setAttribute('for', 'cert-name'); cf.appendChild(cl);
+      var ci = el('input'); ci.type = 'text'; ci.id = 'cert-name'; ci.maxLength = 80; ci.autocomplete = 'off'; cf.appendChild(ci);
+      var cs = el('button', 'btn', 'Download your certificate'); cs.type = 'submit'; cf.appendChild(cs);
+      cf.addEventListener('submit', function (ev) { ev.preventDefault(); var nm = ci.value.replace(/\s+/g, ' ').trim(); if (!nm) { toast('Type your name first.'); return; } certState = { slug: c.slug, name: nm }; location.hash = '#certificate-' + c.slug; });
+      cb.appendChild(cf); cb.appendChild(el('p', 'muted small', 'Your name is used only to draw the certificate on your screen. It is not saved, stored or sent anywhere.')); root.appendChild(cb);
+    }
     var skipped = seq(c).filter(function (x) { return state(x.i) === 'skipped'; });
     if (skipped.length) {
       var h2 = el('h2', 'h2', 'Skipped items'); h2.style.cssText = 'font-size:1.4rem;margin:30px 0 8px'; root.appendChild(h2);
@@ -510,6 +597,7 @@
     if (h === 'courses') pageCourses();
     else if (/^review-/.test(h)) pageNotFound();
     else if (h === 'progress') pageProgress();
+    else if (/^certificate-/.test(h)) { var cc9 = null; courses.forEach(function (x) { if ('certificate-' + x.slug === h) cc9 = x; }); if (cc9 && PUB && courseCounts(cc9).left === 0 && certState.slug === cc9.slug && certState.name) pageCertificate(cc9); else if (cc9) location.hash = '#done-' + cc9.slug; else pageNotFound(); }
     else if (/^done-/.test(h)) { var dc = null; courses.forEach(function (x) { if ('done-' + x.slug === h) dc = x; }); if (dc) pageComplete(dc); else pageNotFound(); }
     else if ((f = find(h))) { if (f.kind === 'course') pageCourse(f.c); else if (f.kind === 'module') pageModule(f.c, f.m); else pageItem(f.c, f.m, f.i); }
     else if (PUB) pageNotFound();
@@ -536,6 +624,7 @@
       ready.then(render).catch(function (e) { if (root) { clear(root); root.appendChild(el('p', 'note', (PUB ? 'We could not load the courses. Check your connection and try again.' : 'The courses did not load (' + e.message + ').'))); } });
     },
     resume: resume,
+    searchBox: searchBox,
     summary: function () { return courses.map(function (c) { var cc = courseCounts(c), fo = firstOpen(c), l1 = lessonItems(c)[0], started = cc.done + cc.skipped > 0 || !!(S.last && S.last.course === c.slug); var rs = resume(); var href = started && cc.left > 0 ? ((S.last && S.last.course === c.slug && rs) ? rs.href : (fo ? itemHref(c, fo.m, fo.i) : '#course-' + c.slug)) : (started ? '#done-' + c.slug : (l1 ? itemHref(c, l1.m, l1.i) : '#course-' + c.slug)); return { slug: c.slug, label: c.label, title: c.title, outcome: c.outcome, n: cc.n, done: cc.done + cc.skipped, left: cc.left, soon: soonCount(c), started: started, finished: started && cc.left === 0, href: href, courseHref: '#course-' + c.slug, cover: c.cover_image || '', coverAlt: c.cover_alt || '' }; }); },
     locate: function (id, isLesson) {
       for (var a = 0; a < courses.length; a++) { var c = courses[a];

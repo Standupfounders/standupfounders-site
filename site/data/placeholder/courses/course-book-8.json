@@ -106,11 +106,18 @@
       "What I want people to think after I am gone.",
       "The values my behavior will demonstrate.",
       "The voice I want people to remember."
-     ]
+     ],
+     "worksheet": "worksheets/i-h1-w.pdf",
+     "worksheet_sig": "3bc913eba0447456"
     }
    ],
    "image": "img/module-m-h1.jpg",
-   "image_alt": "Oil painting: a café owner seen from behind greeting a regular at the counter, pouring a cup the same way each morning, a warm pendant lamp, the street outside."
+   "image_alt": "Oil painting: a café owner seen from behind greeting a regular at the counter, pouring a cup the same way each morning, a warm pendant lamp, the street outside.",
+   "recap_ideas": [
+    "A brand is meaning. Ask what you represent, and what purpose would remain if your profession disappeared.",
+    "Your brand lives in other people's minds. You prove your values by what you do again and again, not by what you claim.",
+    "You are not defined by a job. You are defined by what you represent, where you are going and what you do again and again."
+   ]
   }
  ],
  "slots": [],

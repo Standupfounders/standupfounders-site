@@ -27,6 +27,7 @@
      "video": {
       "src": "media/standup-video1-how-a-lesson-works-16x9-narrated-v3-fp3-trim.mp4",
       "label": "How a lesson works",
+      "poster": "img/vthumb-video1.jpg",
       "transcript": "Good morning. This is Stand Up. Here is how a lesson works. One idea. One sitting. About nine minutes. That's it. Then you write. Five minutes. It's saved only in this browser. Three questions. A study aid, not a test. Look again at the ones you missed. Done? Mark it done. Not ready? Skip it, come back. No hurry.",
       "captions": "media/standup-video1-how-a-lesson-works-16x9-narrated-v3-fp3-trim.en.vtt"
      }
@@ -40,6 +41,7 @@
      "video": {
       "src": "media/standup-video2-pick-up-where-you-left-off-16x9-narrated-v4-nophrase.mp4",
       "label": "Pick up where you left off",
+      "poster": "img/vthumb-video2.jpg",
       "transcript": "Close the tab. Life happens. Right? Come back, and the page remembers where you were. Saved in this browser. One click. Straight back to your lesson. Stand Up. Get up. Pick it up again.",
       "captions": "media/standup-video2-pick-up-where-you-left-off-16x9-narrated-v4-nophrase.en.vtt"
      }
@@ -55,16 +57,20 @@
       "What I already know.",
       "What I want from this course."
      ],
+     "worksheet": "worksheets/i-st3.pdf",
+     "worksheet_sig": "6add62e64462d2d9",
      "video": {
       "src": "media/standup-video3-your-own-pace-16x9-narrated-v3-fp3-nophrase.mp4",
       "label": "Your own pace",
+      "poster": "img/vthumb-video3.jpg",
       "transcript": "Your start date. Your pace. Pick a day, or start today. Every date counts from there. Twelve weeks is a suggestion. Nothing locks. There are no deadlines. Ahead. On track. A bit behind. No deadlines. Your pace. Nothing locks. Stand Up.",
       "captions": "media/standup-video3-your-own-pace-16x9-narrated-v3-fp3-nophrase.en.vtt"
      }
     }
    ],
    "image": "img/module-m-start.jpg",
-   "image_alt": "Oil painting: a founder in a coat, seen from behind, steps through an open wooden door into a hallway glowing with warm lamplight, a satchel over one shoulder."
+   "image_alt": "Oil painting: a founder in a coat, seen from behind, steps through an open wooden door into a hallway glowing with warm lamplight, a satchel over one shoulder.",
+   "recap_ideas": []
   },
   {
    "id": "m-a1",
@@ -179,11 +185,18 @@
       "My place on the risk spectrum.",
       "Where I have lived and how it shapes me.",
       "My strategy in one simple sentence."
-     ]
+     ],
+     "worksheet": "worksheets/i-a1-w.pdf",
+     "worksheet_sig": "9a85593e4e6f8b2a"
     }
    ],
    "image": null,
-   "image_alt": ""
+   "image_alt": "",
+   "recap_ideas": [
+    "Learn about yourself from another's life. Look at your defining moments.",
+    "Know where you are on the risk spectrum, and why.",
+    "Strategy is doing something different and valuable. Turn it into an operation."
+   ]
   },
   {
    "id": "m-a29",
@@ -298,11 +311,18 @@
       "One desire I will loosen.",
       "The picture from childhood that defines me.",
       "My repeated theme."
-     ]
+     ],
+     "worksheet": "worksheets/i-a29-w.pdf",
+     "worksheet_sig": "46aa67119b7da3ce"
     }
    ],
    "image": null,
-   "image_alt": ""
+   "image_alt": "",
+   "recap_ideas": [
+    "Know the books and moments that filter your decisions.",
+    "Notice the desires that disappoint you. Practise being satisfied in the present.",
+    "Find the books and conversations that formed you. Look for the repeated theme."
+   ]
   },
   {
    "id": "m-a2",
@@ -407,6 +427,7 @@
      "video": {
       "src": "media/standup-v6-pick-one-narrated-fp2-nophrase.mp4",
       "label": "Pick one, then finish it",
+      "poster": "img/vthumb-v6.jpg",
       "transcript": "Nobody has time. Or so we say. I hear it differently. When someone tells me they don't have time, I hear something else: I don't know how to manage my time. I don't know how to delegate. I don't know how to build a structure. My own lesson came from swimming. I swam for years, hours a day, before school and after. To get good at one thing, you pick one. You can't be good at three or four at once. And once you finish one thing, you learn how you got there: the discipline, the goals, the process. Even if you leave that field, you keep the roadmap. So here's the question. What did you start and leave unfinished? What would finishing it have taught you?",
       "captions": "media/standup-v6-pick-one-narrated-fp2-nophrase.en.vtt"
      }
@@ -423,11 +444,18 @@
       "A decision that is mine to make.",
       "My first three steps, written down.",
       "The one thing I will pick and finish."
-     ]
+     ],
+     "worksheet": "worksheets/i-a2-w.pdf",
+     "worksheet_sig": "6245ca0ccfc6af26"
     }
    ],
    "image": null,
-   "image_alt": ""
+   "image_alt": "",
+   "recap_ideas": [
+    "Learn through stories. Name your defining moments, then make the decision.",
+    "Want the power to decide and execute. Learn to communicate the value you see.",
+    "Pick one thing and finish it. Build the structure so you do have time."
+   ]
   },
   {
    "id": "m-a3",
@@ -507,11 +535,18 @@
       "My mission in one sentence.",
       "The problem I see that others pass by.",
       "One thing I will do this week about it."
-     ]
+     ],
+     "worksheet": "worksheets/i-a3-w.pdf",
+     "worksheet_sig": "2edd50b1bcfdb459"
     }
    ],
    "image": null,
-   "image_alt": ""
+   "image_alt": "",
+   "recap_ideas": [
+    "Notice the wave. Put yourself in the right place and mindset to catch it.",
+    "Know your mission and the problem it fixes. Keep advisors around you.",
+    "Look up from what you are busy with. See the problem in front of you."
+   ]
   },
   {
    "id": "m-a4",
@@ -609,11 +644,14 @@
       "An offer with no risk for the other side.",
       "The system I will put in place.",
       "How far I will go."
-     ]
+     ],
+     "worksheet": "worksheets/i-a4-w.pdf",
+     "worksheet_sig": "1277aa086bd0721e"
     }
    ],
    "image": null,
-   "image_alt": ""
+   "image_alt": "",
+   "recap_ideas": []
   },
   {
    "id": "m-a5",
@@ -728,11 +766,14 @@
       "My industry's missing leg.",
       "Whether I disrupt or consolidate.",
       "What my investor wants, and what I want."
-     ]
+     ],
+     "worksheet": "worksheets/i-a5-w.pdf",
+     "worksheet_sig": "d92a3eb3a14c71bc"
     }
    ],
    "image": null,
-   "image_alt": ""
+   "image_alt": "",
+   "recap_ideas": []
   },
   {
    "id": "m-a6",
@@ -829,11 +870,14 @@
       "The team I will bring into the room.",
       "My translator.",
       "What I will tell the people on my train."
-     ]
+     ],
+     "worksheet": "worksheets/i-a6-w.pdf",
+     "worksheet_sig": "c94dc63c7339da36"
     }
    ],
    "image": null,
-   "image_alt": ""
+   "image_alt": "",
+   "recap_ideas": []
   },
   {
    "id": "m-a7",
@@ -930,11 +974,14 @@
       "The people who inspire me, and the one change I will make.",
       "My core values in three words.",
       "The thing I was told is impossible, and my why not."
-     ]
+     ],
+     "worksheet": "worksheets/i-a7-w.pdf",
+     "worksheet_sig": "8dddd8a7826e51c6"
     }
    ],
    "image": null,
-   "image_alt": ""
+   "image_alt": "",
+   "recap_ideas": []
   },
   {
    "id": "m-a8",
@@ -1031,11 +1078,14 @@
       "The evidence that backs my gut.",
       "My pilot and what it proves.",
       "The glasses I hand someone to see what I see."
-     ]
+     ],
+     "worksheet": "worksheets/i-a8-w.pdf",
+     "worksheet_sig": "b0db54204d3d92d9"
     }
    ],
    "image": null,
-   "image_alt": ""
+   "image_alt": "",
+   "recap_ideas": []
   },
   {
    "id": "m-a9",
@@ -1150,11 +1200,14 @@
       "My failure audit: what went wrong and what I will write down.",
       "What I would tell my team in week one.",
       "My place on the scale and my standard."
-     ]
+     ],
+     "worksheet": "worksheets/i-a9-w.pdf",
+     "worksheet_sig": "df40e931372de762"
     }
    ],
    "image": null,
-   "image_alt": ""
+   "image_alt": "",
+   "recap_ideas": []
   },
   {
    "id": "m-a10",
@@ -1251,11 +1304,14 @@
       "My investor type and keywords.",
       "The convention or contact I will approach, and my goal.",
       "What I will say in a first meeting with no numbers."
-     ]
+     ],
+     "worksheet": "worksheets/i-a10-w.pdf",
+     "worksheet_sig": "22f9786198c42b3c"
     }
    ],
    "image": null,
-   "image_alt": ""
+   "image_alt": "",
+   "recap_ideas": []
   },
   {
    "id": "m-a11",
@@ -1352,11 +1408,14 @@
       "My first ally and my last.",
       "The one page I would hand an official.",
       "What I tell a new hire about the risks."
-     ]
+     ],
+     "worksheet": "worksheets/i-a11-w.pdf",
+     "worksheet_sig": "9c8301789813c980"
     }
    ],
    "image": null,
-   "image_alt": ""
+   "image_alt": "",
+   "recap_ideas": []
   },
   {
    "id": "m-a12",
@@ -1471,11 +1530,18 @@
       "The process I will keep control of.",
       "The subject I will push into.",
       "The big company I will approach, and my slight adjustment."
-     ]
+     ],
+     "worksheet": "worksheets/i-a12-w.pdf",
+     "worksheet_sig": "88018862ed9bfaa1"
     }
    ],
    "image": null,
-   "image_alt": ""
+   "image_alt": "",
+   "recap_ideas": [
+    "Keep to the mission. Businesses may be found on the way. Know how long you can wait.",
+    "Control the process that decides your quality. Design the factory, not only the product.",
+    "Find the partner with the expertise. Fit your offer to a big company's need."
+   ]
   },
   {
    "id": "m-a13",
@@ -1572,11 +1638,14 @@
       "Decisions I won't hand to a machine.",
       "What I keep doing myself.",
       "My stance on technology, in two sentences."
-     ]
+     ],
+     "worksheet": "worksheets/i-a13-w.pdf",
+     "worksheet_sig": "11499641c5c64434"
     }
    ],
    "image": null,
-   "image_alt": ""
+   "image_alt": "",
+   "recap_ideas": []
   },
   {
    "id": "m-a14",
@@ -1691,11 +1760,18 @@
       "How I say my work was made.",
       "My position on AI, and when it may change.",
       "What I will keep creating myself."
-     ]
+     ],
+     "worksheet": "worksheets/i-a14-w.pdf",
+     "worksheet_sig": "2492abb8a7eae100"
     }
    ],
    "image": null,
-   "image_alt": ""
+   "image_alt": "",
+   "recap_ideas": [
+    "Ask who is accountable. Check for bias. Build a responsible stance.",
+    "Lead with a position that can evolve. Serve. Do it yourself.",
+    "Guard your creativity. Create fertile ground. Want curiosity more than grades."
+   ]
   },
   {
    "id": "m-a15",
@@ -1810,11 +1886,14 @@
       "The true thing I will say, and how.",
       "My statement and the first step of its process.",
       "The culture I want, and where I am on the spectrum."
-     ]
+     ],
+     "worksheet": "worksheets/i-a15-w.pdf",
+     "worksheet_sig": "7d376cd769cdc27c"
     }
    ],
    "image": null,
-   "image_alt": ""
+   "image_alt": "",
+   "recap_ideas": []
   },
   {
    "id": "m-a16",
@@ -1919,6 +1998,7 @@
      "video": {
       "src": "media/standup-v8-know-your-numbers-narrated-fp2-nophrase.mp4",
       "label": "Your three numbers",
+      "poster": "img/vthumb-v8.jpg",
       "transcript": "Three numbers. Miss one, and an investor can end the meeting. Your burn rate. Your cost to get a customer. Your margin. I know people living in what I call the fantasy world. I have massive margins. Massive how much? Then I look at the industry. Is the market growing or shrinking? Is your piece getting bigger? And before a joint venture I do one thing first. I read their financials. Then I call. Ask like an owner, and people see you differently. You care about their company's health. Write your three numbers. Then write the ones you don't know yet.",
       "captions": "media/standup-v8-know-your-numbers-narrated-fp2-nophrase.en.vtt"
      }
@@ -1935,11 +2015,18 @@
       "My margin and my volume.",
       "My barrier to entry.",
       "My burn rate and my next call."
-     ]
+     ],
+     "worksheet": "worksheets/i-a16-w.pdf",
+     "worksheet_sig": "915489629ca770be"
     }
    ],
    "image": null,
-   "image_alt": ""
+   "image_alt": "",
+   "recap_ideas": [
+    "Know the real cost of winning a customer. Be honest about how long you can wait for payback.",
+    "Put the product first. Know your margin and your path to the customer.",
+    "Know your barrier to entry. Build a brand that protects you."
+   ]
   },
   {
    "id": "m-a17",
@@ -2020,6 +2107,7 @@
      "video": {
       "src": "media/standup-v13-cross-training-narrated-fp2-nophrase.mp4",
       "label": "Cross-training",
+      "poster": "img/vthumb-v13.jpg",
       "transcript": "The narrower your perspective, the fewer advantages you have. I compared two famous athletes. One was raised to try many sports, then chose one. He kept learning from the others. Think of an orchestra. One player knows the violin. The conductor knows what every instrument does, and joins them together. I swam. Coaches once said: swim farther. Then they learned it's about the heart rate. Then that swimming butterfly makes a freestyler better. You don't get better at one stroke without bringing in others. Write your main stroke. Write the other strokes that could build it.",
       "captions": "media/standup-v13-cross-training-narrated-fp2-nophrase.en.vtt"
      }
@@ -2060,11 +2148,14 @@
       "My three gaps and a book for each.",
       "What I am curious about and uncomfortable with.",
       "My magazine."
-     ]
+     ],
+     "worksheet": "worksheets/i-a17-w.pdf",
+     "worksheet_sig": "64da28512a0e21a4"
     }
    ],
    "image": null,
-   "image_alt": ""
+   "image_alt": "",
+   "recap_ideas": []
   },
   {
    "id": "m-a18",
@@ -2179,11 +2270,14 @@
       "The question and the proof I will ask for.",
       "The signs of a giver and a taker for me.",
       "The cost of replacing one person, and my teach-back procedure."
-     ]
+     ],
+     "worksheet": "worksheets/i-a18-w.pdf",
+     "worksheet_sig": "755f1633d07e46e2"
     }
    ],
    "image": null,
-   "image_alt": ""
+   "image_alt": "",
+   "recap_ideas": []
   },
   {
    "id": "m-a19",
@@ -2298,11 +2392,14 @@
       "My ten minutes: state, data, impact.",
       "My committee and my plan.",
       "My endorsement and my media plan."
-     ]
+     ],
+     "worksheet": "worksheets/i-a19-w.pdf",
+     "worksheet_sig": "84c5f841ecce1b1e"
     }
    ],
    "image": null,
-   "image_alt": ""
+   "image_alt": "",
+   "recap_ideas": []
   },
   {
    "id": "m-a20",
@@ -2417,11 +2514,18 @@
       "The people I will give less time.",
       "The line I draw with my team.",
       "The goals my people set for themselves."
-     ]
+     ],
+     "worksheet": "worksheets/i-a20-w.pdf",
+     "worksheet_sig": "0e1566dc5cebb3c8"
     }
    ],
    "image": null,
-   "image_alt": ""
+   "image_alt": "",
+   "recap_ideas": [
+    "Know your energy cycle. Put important things at your peak.",
+    "Take an inventory of who gets your time. Put the important before the urgent. Let people make mistakes.",
+    "Help people be accountable for themselves. Set goals with them. Build a base of long-term people."
+   ]
   },
   {
    "id": "m-a21",
@@ -2536,11 +2640,14 @@
       "Five questions I would ask.",
       "What my gut and the habits tell me.",
       "What I can carry, and what I cannot."
-     ]
+     ],
+     "worksheet": "worksheets/i-a21-w.pdf",
+     "worksheet_sig": "c69fcd935b3b2b9d"
     }
    ],
    "image": null,
-   "image_alt": ""
+   "image_alt": "",
+   "recap_ideas": []
   },
   {
    "id": "m-a22",
@@ -2637,11 +2744,14 @@
       "Where my validation comes from.",
       "One trigger and my sentence for it.",
       "What my public and private lives say about me."
-     ]
+     ],
+     "worksheet": "worksheets/i-a22-w.pdf",
+     "worksheet_sig": "2d078b6a4b377cba"
     }
    ],
    "image": null,
-   "image_alt": ""
+   "image_alt": "",
+   "recap_ideas": []
   },
   {
    "id": "m-a23",
@@ -2738,11 +2848,14 @@
       "The story I tell about myself.",
       "My sounding board.",
       "The questions I ask when a mood arrives."
-     ]
+     ],
+     "worksheet": "worksheets/i-a23-w.pdf",
+     "worksheet_sig": "069afade2b46080d"
     }
    ],
    "image": null,
-   "image_alt": ""
+   "image_alt": "",
+   "recap_ideas": []
   },
   {
    "id": "m-a24",
@@ -2839,11 +2952,14 @@
       "Ten people I will call.",
       "The local I will find for a new market.",
       "How I will be a good guest."
-     ]
+     ],
+     "worksheet": "worksheets/i-a24-w.pdf",
+     "worksheet_sig": "0f440b1b7407a8a1"
     }
    ],
    "image": null,
-   "image_alt": ""
+   "image_alt": "",
+   "recap_ideas": []
   },
   {
    "id": "m-a25",
@@ -2940,11 +3056,18 @@
       "My criteria for a team member's best.",
       "My goal in numbers and my daily input.",
       "The objective I will hand over and to whom."
-     ]
+     ],
+     "worksheet": "worksheets/i-a25-w.pdf",
+     "worksheet_sig": "cbb0dcd4669580c8"
     }
    ],
    "image": null,
-   "image_alt": ""
+   "image_alt": "",
+   "recap_ideas": [
+    "Notice what changes you, even months later. Teach people to find solutions.",
+    "Match your inputs to your goal. Choose the direction before the speed. Use urgency, not exhaustion.",
+    "Give the objective, not the instructions. Delegate as you grow. Decide, even if you may be wrong."
+   ]
   },
   {
    "id": "m-a26",
@@ -3041,11 +3164,14 @@
       "My direction and the custom houses I will stop.",
       "The 'why' I will ask of my product.",
       "My conveyor belt in five steps."
-     ]
+     ],
+     "worksheet": "worksheets/i-a26-w.pdf",
+     "worksheet_sig": "34e8c1cf0f1f449e"
     }
    ],
    "image": null,
-   "image_alt": ""
+   "image_alt": "",
+   "recap_ideas": []
   },
   {
    "id": "m-a27",
@@ -3124,11 +3250,14 @@
       "The decision I will map and its bubbles.",
       "The result each person will own.",
       "The role I will move someone to, and why."
-     ]
+     ],
+     "worksheet": "worksheets/i-a27-w.pdf",
+     "worksheet_sig": "fe6e58d2de95f842"
     }
    ],
    "image": null,
-   "image_alt": ""
+   "image_alt": "",
+   "recap_ideas": []
   },
   {
    "id": "m-a28",
@@ -3208,6 +3337,7 @@
      "video": {
       "src": "media/standup-v9-why-not-narrated-fp3-nophrase.mp4",
       "label": "Ask why not",
+      "poster": "img/vthumb-v9.jpg",
       "transcript": "Delete one sentence from your vocabulary: that can't be done. I point to a founder who doesn't seem to have it. Told something is impossible, he asks: why not? And then he keeps asking. My question for you: are you repeating your goal, with positive emotion, every day? Or does it still feel unfamiliar? A million in six months feels like a threat when it's unfamiliar. After six months of picturing it in detail, it feels possible. We build thought habits the way we build any habit. Specific. Measurable. Repeated. Write one goal. Say it every day this week. Then write what in your week doesn't line up with it.",
       "captions": "media/standup-v9-why-not-narrated-fp3-nophrase.en.vtt"
      }
@@ -3231,11 +3361,18 @@
       "Ten daily steps and the ten I add tomorrow.",
       "The limit I will turn into a question.",
       "What I will write down today."
-     ]
+     ],
+     "worksheet": "worksheets/i-a28-w.pdf",
+     "worksheet_sig": "3a91058ee2fe4fb3"
     }
    ],
    "image": null,
-   "image_alt": ""
+   "image_alt": "",
+   "recap_ideas": [
+    "Visualize a specific way out. Test what you think is likely.",
+    "Repeat the goal in detail. Replace 'that can't be done' with 'why not?'.",
+    "Prepare until it is automatic. Write it down. Keep the minutes and a journal."
+   ]
   },
   {
    "id": "m-builder",
@@ -3358,11 +3495,14 @@
       "One place where I am preserving instead of moving, and one small risk I could take (from The hungry boxer).",
       "One rule I would question, and the question I would ask (from Who came up with that requirement?).",
       "One skill from another field and one problem it could help me solve (from The range)."
-     ]
+     ],
+     "worksheet": "worksheets/i-w.pdf",
+     "worksheet_sig": "5d7244b74ec842a7"
     }
    ],
    "image": null,
-   "image_alt": ""
+   "image_alt": "",
+   "recap_ideas": []
   },
   {
    "id": "m-a30",
@@ -3477,11 +3617,18 @@
       "The bias I will test.",
       "The silo I will break.",
       "My problem as a metaphor."
-     ]
+     ],
+     "worksheet": "worksheets/i-a30-w.pdf",
+     "worksheet_sig": "8718e758231f850c"
     }
    ],
    "image": null,
-   "image_alt": ""
+   "image_alt": "",
+   "recap_ideas": [
+    "Know your own rhythm and schedule your best hour on purpose.",
+    "Rise above bias by testing it. Notice the limits a teacher handed you.",
+    "Use analogies to see new patterns. Lead by asking what problem you are really solving."
+   ]
   },
   {
    "id": "m-a31",
@@ -3578,11 +3725,14 @@
       "My leadership dashboard and the dial to turn.",
       "What drives each person on my team.",
       "My proof of concept and my manual."
-     ]
+     ],
+     "worksheet": "worksheets/i-a31-w.pdf",
+     "worksheet_sig": "5ddb79a255d10b30"
     }
    ],
    "image": null,
-   "image_alt": ""
+   "image_alt": "",
+   "recap_ideas": []
   },
   {
    "id": "m-a32",
@@ -3661,11 +3811,18 @@
       "My habits of thought and the choice I have.",
       "The practice I will use to change one pattern.",
       "The process I will write so the company runs without me."
-     ]
+     ],
+     "worksheet": "worksheets/i-a32-w.pdf",
+     "worksheet_sig": "78e5903f46a8d766"
     }
    ],
    "image": null,
-   "image_alt": ""
+   "image_alt": "",
+   "recap_ideas": [
+    "Know your habits of thought. You have a choice. Your inner state becomes the culture.",
+    "Start with awareness. Choose new thoughts. Show your logical mind what the old pattern costs.",
+    "Build a company that can run without you. Collect the good from the leaders you study."
+   ]
   },
   {
    "id": "m-a33",
@@ -3762,11 +3919,18 @@
       "My first-meeting signs.",
       "How I treat people who can't help me.",
       "My style in one sentence, and the weakness I will share."
-     ]
+     ],
+     "worksheet": "worksheets/i-a33-w.pdf",
+     "worksheet_sig": "e352c1f4cad2c19f"
     }
    ],
    "image": null,
-   "image_alt": ""
+   "image_alt": "",
+   "recap_ideas": [
+    "Take the good from each person. Look for courage and the servant leader. Keep humility.",
+    "Notice how people treat those who can't help them. Acknowledge everyone.",
+    "Know whether you lean soft or hard. Say your style out loud. Share your weaknesses."
+   ]
   },
   {
    "id": "m-a34",
@@ -3881,11 +4045,14 @@
       "The bridge to operations and who is on it.",
       "What the market needs, in its words.",
       "What I will keep investing in."
-     ]
+     ],
+     "worksheet": "worksheets/i-a34-w.pdf",
+     "worksheet_sig": "1ace552abc1ffb30"
     }
    ],
    "image": null,
-   "image_alt": ""
+   "image_alt": "",
+   "recap_ideas": []
   },
   {
    "id": "m-a35",
@@ -3964,11 +4131,18 @@
       "How what I provide could be used, and my condition.",
       "What I will listen for first.",
       "Who can fill in what I cannot see."
-     ]
+     ],
+     "worksheet": "worksheets/i-a35-w.pdf",
+     "worksheet_sig": "579ccd6070aea943"
     }
    ],
    "image": null,
-   "image_alt": ""
+   "image_alt": "",
+   "recap_ideas": [
+    "Think about how what you provide could be used. Ask before you hand it over.",
+    "Listen before you bring your agenda. Remember that information changes as it travels.",
+    "No one sees it all. Seek other perspectives and history before you decide."
+   ]
   },
   {
    "id": "m-a36",
@@ -4047,11 +4221,14 @@
       "The mentor I choose and the values I check.",
       "Where I stand on pipe or editor, and why.",
       "The choice I will hand back to someone."
-     ]
+     ],
+     "worksheet": "worksheets/i-a36-w.pdf",
+     "worksheet_sig": "a72c36efde88581f"
     }
    ],
    "image": null,
-   "image_alt": ""
+   "image_alt": "",
+   "recap_ideas": []
   },
   {
    "id": "m-a37",
@@ -4130,11 +4307,14 @@
       "The line I draw and who decides.",
       "The rules I set for my team and my position on them.",
       "One decision I will make for the whole, not the part."
-     ]
+     ],
+     "worksheet": "worksheets/i-a37-w.pdf",
+     "worksheet_sig": "a3771c7d2a667585"
     }
    ],
    "image": null,
-   "image_alt": ""
+   "image_alt": "",
+   "recap_ideas": []
   },
   {
    "id": "m-a38",
@@ -4249,11 +4429,14 @@
       "Who controls my company, and how that could change.",
       "The short-term pressure I answer to.",
       "The revenue that repeats and the revenue I must win again."
-     ]
+     ],
+     "worksheet": "worksheets/i-a38-w.pdf",
+     "worksheet_sig": "3eb4e02b7eea14ae"
     }
    ],
    "image": null,
-   "image_alt": ""
+   "image_alt": "",
+   "recap_ideas": []
   },
   {
    "id": "m-a39",
@@ -4350,11 +4533,18 @@
       "My stakes and my risk tolerance.",
       "The decision I will analyze myself.",
       "How my revenue model fits my mission."
-     ]
+     ],
+     "worksheet": "worksheets/i-a39-w.pdf",
+     "worksheet_sig": "9668fe50ec0e61e5"
     }
    ],
    "image": null,
-   "image_alt": ""
+   "image_alt": "",
+   "recap_ideas": [
+    "Learn without obligation. Read widely and find the connections. Keep the nuggets in your pocket.",
+    "Ask experts how they got there, not only what to do. The bigger the decision, the more you own it.",
+    "Make sure your revenue model fits your mission. Know what money could skew your integrity."
+   ]
   },
   {
    "id": "m-a40",
@@ -4451,11 +4641,18 @@
       "The decision I will make today.",
       "My standards in black and white.",
       "The ritual I will drop."
-     ]
+     ],
+     "worksheet": "worksheets/i-a40-w.pdf",
+     "worksheet_sig": "accdc5e84eaa01ae"
     }
    ],
    "image": null,
-   "image_alt": ""
+   "image_alt": "",
+   "recap_ideas": [
+    "Know your pressure threshold. Know your patterns. Know when to scale down.",
+    "Set standards, not hopes. Write them down. Decide them with your team.",
+    "Question the rituals you follow. Balance logic and emotion on purpose."
+   ]
   },
   {
    "id": "m-a41",
@@ -4534,11 +4731,14 @@
       "What drives me from inside, and the culture I run.",
       "What I own, and what I will change inside.",
       "How I will tell an excuse from a limit."
-     ]
+     ],
+     "worksheet": "worksheets/i-a41-w.pdf",
+     "worksheet_sig": "fc17ad4f9446ecb3"
     }
    ],
    "image": null,
-   "image_alt": ""
+   "image_alt": "",
+   "recap_ideas": []
   },
   {
    "id": "m-a42",
@@ -4653,11 +4853,18 @@
       "What my team will resist, and my first day.",
       "My interview question and my ad line.",
       "How I build trust before I ask for change."
-     ]
+     ],
+     "worksheet": "worksheets/i-a42-w.pdf",
+     "worksheet_sig": "66f61320569019f7"
     }
    ],
    "image": null,
-   "image_alt": ""
+   "image_alt": "",
+   "recap_ideas": [
+    "Know your key people and why they would stay. Don't let fear be the culture.",
+    "Interview for how people think, not for their resume. Let your ads state your standards.",
+    "Earn trust before you ask for change. Speak to each person's needs. Care and standards can coexist."
+   ]
   },
   {
    "id": "m-a43",
@@ -4736,11 +4943,14 @@
       "The signs of a team player I look for.",
       "The evidence I use to back a leader's decision.",
       "The one little thing I will not let pass."
-     ]
+     ],
+     "worksheet": "worksheets/i-a43-w.pdf",
+     "worksheet_sig": "7a4d3fa106fb64fb"
     }
    ],
    "image": null,
-   "image_alt": ""
+   "image_alt": "",
+   "recap_ideas": []
   },
   {
    "id": "m-a44",
@@ -4819,11 +5029,14 @@
       "The decision that is really mine.",
       "The question I ask to learn candour.",
       "My questioning style and how I will balance it."
-     ]
+     ],
+     "worksheet": "worksheets/i-a44-w.pdf",
+     "worksheet_sig": "4121edff862088ad"
     }
    ],
    "image": null,
-   "image_alt": ""
+   "image_alt": "",
+   "recap_ideas": []
   },
   {
    "id": "m-a45",
@@ -4902,11 +5115,18 @@
       "My crisis pattern and the skills in it.",
       "Where fear points my attention, and what I will do before I decide.",
       "The line I will not cross for money."
-     ]
+     ],
+     "worksheet": "worksheets/i-a45-w.pdf",
+     "worksheet_sig": "f561126dcee66ef4"
     }
    ],
    "image": null,
-   "image_alt": ""
+   "image_alt": "",
+   "recap_ideas": [
+    "Know your crisis pattern. Turn it into skills. Build the habits it depends on.",
+    "Notice where fear puts your attention. Don't decide from fear. Drop an irrational habit.",
+    "Know the values you will not trade for revenue. Watch for desperate decisions."
+   ]
   },
   {
    "id": "m-a46",
@@ -4985,11 +5205,14 @@
       "A hard question and where I stand.",
       "The strongest argument against my view.",
       "A call I will stand behind."
-     ]
+     ],
+     "worksheet": "worksheets/i-a46-w.pdf",
+     "worksheet_sig": "7c683332782e0296"
     }
    ],
    "image": null,
-   "image_alt": ""
+   "image_alt": "",
+   "recap_ideas": []
   },
   {
    "id": "m-a47",
@@ -5068,11 +5291,14 @@
       "My four answers: assets, past assets, strengths, a unique offer.",
       "Who pays me and where it pulls me.",
       "My mission and my direction before speed."
-     ]
+     ],
+     "worksheet": "worksheets/i-a47-w.pdf",
+     "worksheet_sig": "acc9574e4d030b7a"
     }
    ],
    "image": null,
-   "image_alt": ""
+   "image_alt": "",
+   "recap_ideas": []
   },
   {
    "id": "m-a48",
@@ -5151,11 +5377,14 @@
       "A filter and a choice I could use.",
       "The belief that carries me.",
       "An expectation that builds confidence."
-     ]
+     ],
+     "worksheet": "worksheets/i-a48-w.pdf",
+     "worksheet_sig": "3a7f1a320a4fd5fc"
     }
    ],
    "image": null,
-   "image_alt": ""
+   "image_alt": "",
+   "recap_ideas": []
   },
   {
    "id": "m-a49",
@@ -5234,11 +5463,14 @@
       "How I will listen to someone hard to hear.",
       "What I let in and what I keep out.",
       "What I want my voice to become in others."
-     ]
+     ],
+     "worksheet": "worksheets/i-a49-w.pdf",
+     "worksheet_sig": "b4213788f2c711ec"
     }
    ],
    "image": null,
-   "image_alt": ""
+   "image_alt": "",
+   "recap_ideas": []
   },
   {
    "id": "m-a50",
@@ -5325,11 +5557,18 @@
       "My blueprint in five steps.",
       "My first dollar and when it comes.",
       "One conviction I will question, and who may question it."
-     ]
+     ],
+     "worksheet": "worksheets/i-a50-w.pdf",
+     "worksheet_sig": "d97dc051cd568ec3"
     }
    ],
    "image": null,
-   "image_alt": ""
+   "image_alt": "",
+   "recap_ideas": [
+    "Build the blueprint first. Reuse systems. Then bring in people.",
+    "Question your opinions until they are convictions. Do not freeze while you do.",
+    "Stay teachable. Sleep on impulsive calls. Act, because inaction costs more."
+   ]
   }
  ],
  "slots": [],

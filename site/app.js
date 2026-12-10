@@ -31,6 +31,7 @@
     h1.setAttribute('tabindex', '-1'); try { h1.focus({ preventScroll: true }); } catch (e) {}
   }
   var routedOnce = false;
+  function pct(d, n) { var p = Math.round(100 * d / Math.max(1, n)); return (d > 0 && p < 2 ? 2 : p) + '%'; }
   function route() {
     var h = (location.hash || '#home').slice(1), view = h;
     var soonKey = h.indexOf('community') === 0 ? 'community' : h;
@@ -41,7 +42,7 @@
       view = 'soon';
       $('h-soon').textContent = SOON[soonKey][0] + ': coming soon'; $('soon-text').textContent = SOON[soonKey][1];
       var pb = $('soon-preview'); if (pb) pb.href = '#preview-' + soonKey;
-    } else if (h === 'courses' || h === 'progress' || /^(course|module|lesson|done)-/.test(h)) {
+    } else if (h === 'courses' || h === 'progress' || /^(course|module|lesson|done|certificate)-/.test(h)) {
       view = 'courses'; if (window.SUCourses) window.SUCourses.show(h);
     } else if (VIEWS.indexOf(h) < 0) { view = 'home'; }
     var CR = { videos: 'Videos', 'about-jose': 'About Jose', soon: null };
@@ -170,13 +171,14 @@
     }
     if (!storageOK && !$('storage-warn')) { var w = el('div', 'note', 'Your browser is blocking storage, so your progress, notes and answers will not be kept when you close this page.'); w.id = 'storage-warn'; w.style.margin = '0 0 24px'; var hc = $('course-cards'); if (hc && hc.parentNode) hc.parentNode.insertBefore(w, hc); }
     var box = $('course-cards'); if (!box) return; clear(box);
+    if (!$('home-search') && window.SUCourses && window.SUCourses.searchBox && box.parentNode && box.parentNode.parentNode) { var hs = el('div', 'sec'); hs.id = 'home-search'; hs.appendChild(window.SUCourses.searchBox()); box.parentNode.parentNode.insertBefore(hs, box.parentNode); }
     sm.forEach(function (x) {
       var cd = el('div', 'card wide'), bd = el('div', 'body');
       if (x.cover) { var ci = el('img'); ci.src = x.cover; ci.alt = x.coverAlt || ''; ci.loading = 'lazy'; cd.appendChild(ci); }
       bd.appendChild(el('span', 'label', x.label));
       var h = el('h2'); var ha = el('a', null, x.title); ha.href = x.courseHref; h.appendChild(ha); bd.appendChild(h);
       bd.appendChild(el('p', null, x.outcome));
-      var bar = el('div', 'prog'); var bb = el('b'); bb.style.width = Math.round(100 * x.done / Math.max(1, x.n)) + '%'; bar.appendChild(bb); bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-label', x.label + ': ' + x.done + ' of ' + x.n + ' items done'); bar.setAttribute('aria-valuemin', '0'); bar.setAttribute('aria-valuemax', String(x.n)); bar.setAttribute('aria-valuenow', String(x.done)); bd.appendChild(bar);
+      var bar = el('div', 'prog'); var bb = el('b'); bb.style.width = pct(x.done, x.n); bar.appendChild(bb); bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-label', x.label + ': ' + x.done + ' of ' + x.n + ' items done'); bar.setAttribute('aria-valuemin', '0'); bar.setAttribute('aria-valuemax', String(x.n)); bar.setAttribute('aria-valuenow', String(x.done)); bd.appendChild(bar);
       var f = el('div', 'foot'); f.appendChild(el('span', 'ph', x.done + ' of ' + x.n + ' done'));
       var go = el('a', x.started && !x.finished ? 'btn' : 'btn ghost', x.finished ? 'Finished: see summary' : (x.started ? 'Continue' : 'Start the course')); go.href = x.href; f.appendChild(go); bd.appendChild(f);
       cd.appendChild(bd); box.appendChild(cd);
