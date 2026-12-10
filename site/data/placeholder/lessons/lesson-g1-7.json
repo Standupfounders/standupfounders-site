@@ -1,0 +1,119 @@
+{
+ "schema": 1,
+ "id": "lesson-g1-7",
+ "title": "Document What You Create So Others Can See It",
+ "minutes": 9,
+ "kind": "section",
+ "header_line": "From my class slides. Not affiliated with or endorsed by anyone named in the story.",
+ "chapter_note": "",
+ "groups": [
+  {
+   "heading": "",
+   "lines": [
+    {
+     "text": "If someone had to describe your contribution tomorrow, what could they point to?",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    }
+   ]
+  },
+  {
+   "heading": "A contribution journal",
+   "lines": [
+    {
+     "text": "I teach keeping a contribution journal for every significant initiative. Write the date, the problem or opportunity you saw, what you proposed, what you did, who else contributed, what changed, the measurable impact, and the evidence: emails, presentations, records, contracts or reports.",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    }
+   ]
+  },
+  {
+   "heading": "A monthly report",
+   "lines": [
+    {
+     "text": "Write a monthly contribution report: accomplishments and financial impact, strategic initiatives, opportunities in development and supporting evidence.",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    },
+    {
+     "text": "It helps most in pay talks, reviews, promotion talks and conversations about equity.",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    }
+   ]
+  },
+  {
+   "heading": "Three dimensions of value",
+   "lines": [
+    {
+     "text": "Value has three dimensions. Creation is what you contribute. Recognition is whether others understand it. Capture is whether you are fairly paid for it.",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    },
+    {
+     "text": "Creation is a professional capability, recognition is a strategic discipline and capture is a negotiation skill. A person can be very good at creating value and poor at capturing it.",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    },
+    {
+     "text": "When you do not document your contributions, you leave the interpretation of your value entirely in the hands of others.",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    }
+   ]
+  }
+ ],
+ "exercise": {
+  "title": "Five minutes",
+  "saves": true,
+  "steps": [
+   "Write one initiative you took in the last year, with its date.",
+   "Write the problem you saw and what you proposed.",
+   "Write what you did and who else helped.",
+   "Write what changed, with a number if you have one.",
+   "Write the evidence you could show someone."
+  ]
+ },
+ "check": [
+  {
+   "q": "What are the three dimensions of value?",
+   "choices": [
+    "Creation, recognition and capture",
+    "Price, cost and profit",
+    "Time, effort and luck"
+   ],
+   "answer": 0
+  },
+  {
+   "q": "What does capture mean?",
+   "choices": [
+    "Whether you are fairly paid for what you contribute",
+    "Whether you win a pitch",
+    "Whether others like you"
+   ],
+   "answer": 0
+  },
+  {
+   "q": "What happens if you do not document your contributions?",
+   "choices": [
+    "Others interpret your value for you",
+    "Your value grows",
+    "Nothing"
+   ],
+   "answer": 0
+  }
+ ],
+ "recap": "Create value, make it recognized, and capture it. Write it down every month so your value is not left to interpretation.",
+ "quote_log": [
+  {
+   "book": "the book discussed in class"
+  }
+ ]
+}

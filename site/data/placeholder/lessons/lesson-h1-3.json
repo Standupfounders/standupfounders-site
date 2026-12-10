@@ -1,0 +1,119 @@
+{
+ "schema": 1,
+ "id": "lesson-h1-3",
+ "title": "Behavior, Not Claims, Proves Your Values",
+ "minutes": 9,
+ "kind": "section",
+ "header_line": "My own class on personal branding, from my class slides.",
+ "chapter_note": "",
+ "groups": [
+  {
+   "heading": "",
+   "lines": [
+    {
+     "text": "What do people think about you after you have left the room?",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    }
+   ]
+  },
+  {
+   "heading": "Where your brand lives",
+   "lines": [
+    {
+     "text": "I teach that your brand lives in other people's minds, especially after you leave the room. Ask three things: does your purpose come across with the people you meet, what impression do you leave, and what do they think about you when you are gone?",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    }
+   ]
+  },
+  {
+   "heading": "Consistency is proof",
+   "lines": [
+    {
+     "text": "Every company value has a personal equivalent. Integrity becomes keeping your word. Innovation becomes intellectual curiosity. Customer experience becomes how you make people feel. Quality becomes your personal standards. Accountability becomes taking responsibility.",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    },
+    {
+     "text": "Authenticity becomes acting consistently with your beliefs. Leadership becomes inspiring and developing others. Excellence becomes discipline in everyday behavior.",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    },
+    {
+     "text": "A company proves its values through products and service. You prove yours through behavior.",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    }
+   ]
+  },
+  {
+   "heading": "Remember this",
+   "lines": [
+    {
+     "text": "Values are not what you claim to possess. They are what your behavior repeatedly demonstrates. People believe the pattern, not the claim.",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    },
+    {
+     "text": "Which of your stated values would a stranger infer from watching a week of your behavior?",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    }
+   ]
+  }
+ ],
+ "exercise": {
+  "title": "Five minutes",
+  "saves": true,
+  "steps": [
+   "Write the three values you most want to be known for.",
+   "Write the everyday behavior that shows each one.",
+   "Write one place your behavior contradicts a value you claim.",
+   "Write what a colleague would say about you when you are not there.",
+   "Write one behavior you will repeat this week."
+  ]
+ },
+ "check": [
+  {
+   "q": "Where does your brand live, I teach?",
+   "choices": [
+    "In other people's minds, especially after you leave the room",
+    "In your logo",
+    "In your email signature"
+   ],
+   "answer": 0
+  },
+  {
+   "q": "How do you prove your values?",
+   "choices": [
+    "Through behavior",
+    "Through slogans",
+    "Through titles"
+   ],
+   "answer": 0
+  },
+  {
+   "q": "What do people believe?",
+   "choices": [
+    "The pattern, not the claim",
+    "The claim, not the pattern",
+    "Whoever speaks loudest"
+   ],
+   "answer": 0
+  }
+ ],
+ "recap": "Your brand lives in other people's minds. You prove your values by what you do again and again, not by what you claim.",
+ "quote_log": [
+  {
+   "book": "the book discussed in class"
+  }
+ ]
+}

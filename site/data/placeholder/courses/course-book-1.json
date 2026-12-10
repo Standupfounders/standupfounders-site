@@ -4,6 +4,8 @@
  "slug": "book-1",
  "title": "Defining Moments, Risk and Decisions",
  "label": "Course 1",
+ "cover_image": "img/course-cover-1.jpg",
+ "cover_alt": "Oil painting: a founder with a suitcase at a rainy crossroads",
  "header_line": "My analysis of one book on an entrepreneur's life. Not a summary of the book. Not affiliated with or endorsed by the author or publisher.",
  "outcome": "My reading of one book about an entrepreneur's life, in the book's order. We look at the moments that shape a person, how risk is taken, partners and advisors, raising money, and the people around you. Built from my group calls.",
  "season_note": "A suggested run of about 56 weeks. Suggested dates only: nothing locks.",
@@ -5227,7 +5229,7 @@
   }
  ],
  "slots": [],
- "page_text": "Each module is my analysis of a book on an entrepreneur's life. Stand Up is not affiliated with or endorsed by the authors or publishers. The books are the authors' work; I recommend reading them. This is my own commentary, not a summary or replacement for the book. Education, not advice.",
+ "page_text": "Each module is my analysis of a book on an entrepreneur's life. Stand Up is not affiliated with or endorsed by the authors or publishers. The books are the authors' work; I recommend reading them. This is my own commentary, not a summary or replacement for the book.",
  "public_title": "Defining Moments, Risk and Decisions",
  "public_outcome": "My reading of one book about an entrepreneur's life, in the book's order. We look at the moments that shape a person, how risk is taken, partners and advisors, raising money, and the people around you. Built from my group calls."
 }

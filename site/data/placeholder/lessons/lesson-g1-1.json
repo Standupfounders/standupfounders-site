@@ -1,0 +1,125 @@
+{
+ "schema": 1,
+ "id": "lesson-g1-1",
+ "title": "Why Jobs Paid a Flat Fee for One Design",
+ "minutes": 9,
+ "kind": "section",
+ "header_line": "From my class slides. Not affiliated with or endorsed by anyone named in the story.",
+ "chapter_note": "",
+ "groups": [
+  {
+   "heading": "",
+   "lines": [
+    {
+     "text": "Why would a founder pay a famous designer a large fixed fee for one design?",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    }
+   ]
+  },
+  {
+   "heading": "The story",
+   "lines": [
+    {
+     "text": "I tell it in four steps. The designer Paul Rand meets Jobs to hear his vision. The new computer will be a cube.",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    },
+    {
+     "text": "Jobs loves the shape, perfect and simple, so the logo becomes a cube too, tilted at 28 degrees.",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    },
+    {
+     "text": "Jobs asks for a number of options. Rand answers that he does not create options for clients.",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    },
+    {
+     "text": "Jobs admires the stand and takes the gamble on a flat fee of $100,000 for one design.",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    }
+   ]
+  },
+  {
+   "heading": "What Jobs saw in him",
+   "lines": [
+    {
+     "text": "Jobs praised Rand as an artist who stayed true to his craft and still understood the business side. The terms between them were plain. I point out that this was among Jobs's highest praise.",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    }
+   ]
+  },
+  {
+   "heading": "Why he accepts",
+   "lines": [
+    {
+     "text": "I ask why Jobs accepts him. I teach that when you understand your value, you stop letting others define it.",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    },
+    {
+     "text": "What would you say if a client asked you for five options?",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    }
+   ]
+  }
+ ],
+ "exercise": {
+  "title": "Five minutes",
+  "saves": true,
+  "steps": [
+   "Write one thing you do well and easily.",
+   "Write who might pay for it, and why.",
+   "Write the options you usually offer without being asked.",
+   "Write what a clear, single answer from you would look like.",
+   "Write the sentence you would say to a client who wants five choices."
+  ]
+ },
+ "check": [
+  {
+   "q": "What would Rand not give Jobs?",
+   "choices": [
+    "A meeting",
+    "A set of design options",
+    "A bill"
+   ],
+   "answer": 1
+  },
+  {
+   "q": "How was Rand to be paid?",
+   "choices": [
+    "By the hour",
+    "With shares",
+    "A flat fee for one design"
+   ],
+   "answer": 2
+  },
+  {
+   "q": "What do I teach happens when you understand your value?",
+   "choices": [
+    "You stop letting others define it",
+    "You work for free",
+    "You avoid clients"
+   ],
+   "answer": 0
+  }
+ ],
+ "recap": "A clear sense of your value lets you offer one answer and be paid for it, instead of letting others set the terms.",
+ "quote_log": [
+  {
+   "book": "the book discussed in class"
+  }
+ ]
+}

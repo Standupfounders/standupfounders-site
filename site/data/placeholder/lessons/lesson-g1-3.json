@@ -1,0 +1,131 @@
+{
+ "schema": 1,
+ "id": "lesson-g1-3",
+ "title": "A Leader Who Cannot See Value Loses It",
+ "minutes": 9,
+ "kind": "section",
+ "header_line": "From my class slides. Not affiliated with or endorsed by anyone named in the story.",
+ "chapter_note": "",
+ "groups": [
+  {
+   "heading": "",
+   "lines": [
+    {
+     "text": "What happens when a leader cannot see the value of the people around them?",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    }
+   ]
+  },
+  {
+   "heading": "The person who cannot see value",
+   "lines": [
+    {
+     "text": "I describe someone who understands the price of human labor but not the economics of human potential.",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    },
+    {
+     "text": "Exploitation begins when one person understands another's value and deliberately refuses to acknowledge it.",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    },
+    {
+     "text": "When recognition threatens someone's authority, their leadership rests on insecurity rather than competence.",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    },
+    {
+     "text": "The most expensive mistake in business may be failing to recognize the value that already exists inside your own organization.",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    }
+   ]
+  },
+  {
+   "heading": "The test of a leader",
+   "lines": [
+    {
+     "text": "I teach that the deepest psychological test of a leader is whether they can acknowledge, reward and empower someone whose talent does not depend on their authority.",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    }
+   ]
+  },
+  {
+   "heading": "What it costs",
+   "lines": [
+    {
+     "text": "A leader who keeps failing to recognize human value risks a culture of compliance rather than commitment: less initiative, disengagement, lost talent and less innovation.",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    },
+    {
+     "text": "People may keep giving the organization their time while holding back their imagination, enthusiasm and effort.",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    },
+    {
+     "text": "What does a person cost, and what do they contribute? Is someone replaceable just because their seat can be filled? Who benefits when a person creates more value than they are paid for?",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    }
+   ]
+  }
+ ],
+ "exercise": {
+  "title": "Five minutes",
+  "saves": true,
+  "steps": [
+   "Write a time someone failed to see what you contributed.",
+   "Write what it did to your effort.",
+   "Write a person around you whose value you may not have said out loud.",
+   "Write how you could acknowledge it this week.",
+   "Write what you would lose if that person stopped trying."
+  ]
+ },
+ "check": [
+  {
+   "q": "When does exploitation begin, I teach?",
+   "choices": [
+    "When one person knows another's value and refuses to acknowledge it",
+    "When pay is delayed",
+    "When a team is too large"
+   ],
+   "answer": 0
+  },
+  {
+   "q": "What is the deepest test of a leader?",
+   "choices": [
+    "Whether they can acknowledge and empower talent that does not depend on their authority",
+    "Whether they work longest",
+    "Whether they avoid conflict"
+   ],
+   "answer": 0
+  },
+  {
+   "q": "What risk comes with failing to recognize value?",
+   "choices": [
+    "A culture of compliance rather than commitment",
+    "Too much loyalty",
+    "Lower rent"
+   ],
+   "answer": 0
+  }
+ ],
+ "recap": "A leader who cannot acknowledge value they did not create ends up with people who comply but do not commit.",
+ "quote_log": [
+  {
+   "book": "the book discussed in class"
+  }
+ ]
+}

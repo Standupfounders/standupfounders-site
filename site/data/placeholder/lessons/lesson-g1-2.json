@@ -1,0 +1,120 @@
+{
+ "schema": 1,
+ "id": "lesson-g1-2",
+ "title": "Worth Is Not the Same as Economic Value",
+ "minutes": 9,
+ "kind": "section",
+ "header_line": "From my class slides. Not affiliated with or endorsed by anyone named in the story.",
+ "chapter_note": "",
+ "groups": [
+  {
+   "heading": "",
+   "lines": [
+    {
+     "text": "What is the difference between what you are worth and what you can charge?",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    }
+   ]
+  },
+  {
+   "heading": "Price and value",
+   "lines": [
+    {
+     "text": "I teach that there is a deep link between self-worth, how you see your profession and the economic value you create.",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    },
+    {
+     "text": "When you understand the value of your abilities, experience, creativity and time, you become less willing to let others decide what you are worth.",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    },
+    {
+     "text": "Warren Buffett is credited with the line that price is what you pay and value is what you get.",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    }
+   ]
+  },
+  {
+   "heading": "The ultimate distinction",
+   "lines": [
+    {
+     "text": "Your worth as a human being is intrinsic. Your economic value comes from your capacity to create meaningful outcomes for others.",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    },
+    {
+     "text": "I teach: never let the marketplace confuse the two.",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    },
+    {
+     "text": "Human worth is unconditional. Economic value is something you can build, show and negotiate.",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    },
+    {
+     "text": "When someone offers you less, which of the two do you tend to defend?",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    }
+   ]
+  }
+ ],
+ "exercise": {
+  "title": "Five minutes",
+  "saves": true,
+  "steps": [
+   "Write what you do effortlessly that could be very valuable to someone else.",
+   "Write a problem you could solve that people would gladly pay for.",
+   "Write the difference between being paid for your time and being paid for the value you create.",
+   "Write what would make your contribution hard to replace.",
+   "Write one thing you could learn this week that would multiply your options."
+  ]
+ },
+ "check": [
+  {
+   "q": "What do I say is intrinsic?",
+   "choices": [
+    "Your salary",
+    "Your worth as a human being",
+    "Your job title"
+   ],
+   "answer": 1
+  },
+  {
+   "q": "Where does economic value come from, I teach?",
+   "choices": [
+    "Your capacity to create meaningful outcomes for others",
+    "How many hours you sit at a desk",
+    "What the market assumes"
+   ],
+   "answer": 0
+  },
+  {
+   "q": "What can you build, show and negotiate?",
+   "choices": [
+    "Your human worth",
+    "Your economic value",
+    "Your age"
+   ],
+   "answer": 1
+  }
+ ],
+ "recap": "Human worth is unconditional. Economic value is built, shown and negotiated. Do not let the marketplace mix them up.",
+ "quote_log": [
+  {
+   "book": "the book discussed in class"
+  }
+ ]
+}

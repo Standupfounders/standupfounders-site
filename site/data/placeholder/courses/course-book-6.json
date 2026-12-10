@@ -4,6 +4,8 @@
  "slug": "book-6",
  "title": "Neuro-Linguistic Programming: Anchors, States and Decisions",
  "label": "Course 6",
+ "cover_image": "img/course-cover-6.jpg",
+ "cover_alt": "Oil painting: a person resting a hand on a ship's anchor on a lit dock",
  "header_line": "My analysis of one book on neuro-linguistic programming. Not a summary of the book. Not affiliated with or endorsed by the author or publisher.",
  "outcome": "My reading of one book about neuro-linguistic programming, in the order of the 2026 calls. We look at maps and decisions, anchors, signals and meaning, confidence, stress, and calm mirroring. Built from my group calls.",
  "season_note": "A suggested run of about 8 weeks. Suggested dates only: nothing locks.",
@@ -626,7 +628,7 @@
   }
  ],
  "slots": [],
- "page_text": "Each module is my analysis of a book on neuro-linguistic programming. Stand Up is not affiliated with or endorsed by the authors or publishers. The books are the authors' work; I recommend reading them. This is my own commentary, not a summary or replacement for the book. Education, not advice.",
+ "page_text": "Each module is my analysis of a book on neuro-linguistic programming. Stand Up is not affiliated with or endorsed by the authors or publishers. The books are the authors' work; I recommend reading them. This is my own commentary, not a summary or replacement for the book.",
  "public_title": "Neuro-Linguistic Programming: Anchors, States and Decisions",
  "public_outcome": "My reading of one book about neuro-linguistic programming, in the order of the 2026 calls. We look at maps and decisions, anchors, signals and meaning, confidence, stress, and calm mirroring. Built from my group calls."
 }

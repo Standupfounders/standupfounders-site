@@ -1,0 +1,119 @@
+{
+ "schema": 1,
+ "id": "lesson-h1-5",
+ "title": "Voice Makes Every Sentence Feel Deliberate",
+ "minutes": 9,
+ "kind": "section",
+ "header_line": "My own class on personal branding, from my class slides.",
+ "chapter_note": "",
+ "groups": [
+  {
+   "heading": "",
+   "lines": [
+    {
+     "text": "Before your words land, what does your voice already say about you?",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    }
+   ]
+  },
+  {
+   "heading": "Five qualities of voice",
+   "lines": [
+    {
+     "text": "I teach that you should make every sentence feel deliberate. Each quality of voice signals something. Tempo: a measured pace suggests composure and thoughtfulness. Pitch: a comfortable lower register communicates warmth or authority.",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    },
+    {
+     "text": "Pauses: silence creates anticipation and time to reflect. Resonance: a full, relaxed sound feels intimate and reassuring. Intonation: melody carries curiosity, conviction and meaning.",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    }
+   ]
+  },
+  {
+   "heading": "Silence is part of your voice",
+   "lines": [
+    {
+     "text": "The pause gives the question room to exist. Say \"What do you think...\", pause for one second, then \"...makes someone...\", pause briefly, then \"...truly unforgettable?\", and stay silent and let them answer.",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    }
+   ]
+  },
+  {
+   "heading": "A signature voice",
+   "lines": [
+    {
+     "text": "A signature voice is relaxed authority with emotional range: a warm, medium-low register, clear articulation, measured pacing, confident endings, and animation when you are genuinely enthusiastic.",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    },
+    {
+     "text": "Too much softness can make you sound hesitant, too much slowness theatrical, and too much downward inflection monotonous.",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    },
+    {
+     "text": "Read your last message out loud. Where would you pause?",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    }
+   ]
+  }
+ ],
+ "exercise": {
+  "title": "Five minutes",
+  "saves": true,
+  "steps": [
+   "Write the qualities of your voice you notice most.",
+   "Write a question you could ask with a pause in it.",
+   "Record yourself saying it, once with and once without the pause.",
+   "Write what you notice.",
+   "Write the voice you want people to remember."
+  ]
+ },
+ "check": [
+  {
+   "q": "What does silence create, I teach?",
+   "choices": [
+    "Anticipation and time to reflect",
+    "Confusion",
+    "Boredom"
+   ],
+   "answer": 0
+  },
+  {
+   "q": "What does a measured pace suggest?",
+   "choices": [
+    "Composure and thoughtfulness",
+    "Nervousness",
+    "Impatience"
+   ],
+   "answer": 0
+  },
+  {
+   "q": "What do you do after the last word of the question?",
+   "choices": [
+    "Stay silent and let them answer",
+    "Add more words",
+    "Look away"
+   ],
+   "answer": 0
+  }
+ ],
+ "recap": "You are not defined by a job. You are defined by what you represent, where you are going and what you do again and again.",
+ "quote_log": [
+  {
+   "book": "the book discussed in class"
+  }
+ ]
+}

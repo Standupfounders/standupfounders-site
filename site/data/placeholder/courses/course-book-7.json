@@ -1,0 +1,132 @@
+{
+ "schema": 1,
+ "id": "course-book-7",
+ "slug": "book-7",
+ "title": "Know Your Value",
+ "label": "Course 7",
+ "kind": "class_deck",
+ "header_line": "From my class slides. Not affiliated with or endorsed by anyone named in the story.",
+ "outcome": "A short course from my class slides on self-worth, professional identity and economic value. It starts from one story about a designer and a founder, then moves to what to ask for and how to document what you create.",
+ "season_note": "A suggested run of about 2 weeks. Suggested dates only: nothing locks.",
+ "weeks": 2,
+ "modules": [
+  {
+   "id": "m-g1",
+   "title": "Economic Value Is Something You Build and Show",
+   "minutes": 83,
+   "week_from": 1,
+   "week_to": 2,
+   "items": [
+    {
+     "id": "i-g1-lc",
+     "kind": "level_check",
+     "title": "Check your level",
+     "minutes": 5,
+     "idea": "Three quick questions. They suggest where to start. Nothing locks.",
+     "questions": [
+      {
+       "q": "Can you say what you contribute, with evidence?",
+       "item": "i-g1-7",
+       "options": [
+        "No",
+        "Roughly",
+        "Yes"
+       ]
+      },
+      {
+       "q": "Do you let others set your price?",
+       "item": "i-g1-4",
+       "options": [
+        "No",
+        "Roughly",
+        "Yes"
+       ]
+      },
+      {
+       "q": "Do you know the difference between your worth and your economic value?",
+       "item": "i-g1-2",
+       "options": [
+        "No",
+        "Roughly",
+        "Yes"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "i-g1-1",
+     "kind": "section",
+     "title": "Why Jobs Paid a Flat Fee for One Design",
+     "minutes": 9,
+     "idea": "A designer who would not offer options was paid a flat fee for one design.",
+     "lesson": "lesson-g1-1"
+    },
+    {
+     "id": "i-g1-2",
+     "kind": "section",
+     "title": "Worth Is Not the Same as Economic Value",
+     "minutes": 9,
+     "idea": "Your worth is fixed. Your economic value is something you build and show.",
+     "lesson": "lesson-g1-2"
+    },
+    {
+     "id": "i-g1-3",
+     "kind": "section",
+     "title": "A Leader Who Cannot See Value Loses It",
+     "minutes": 9,
+     "idea": "Failing to see the value of people costs a leader their commitment.",
+     "lesson": "lesson-g1-3"
+    },
+    {
+     "id": "i-g1-4",
+     "kind": "section",
+     "title": "Know Your Own Value Before You Negotiate",
+     "minutes": 9,
+     "idea": "If you do not name your own value, others will set your price.",
+     "lesson": "lesson-g1-4"
+    },
+    {
+     "id": "i-g1-5",
+     "kind": "section",
+     "title": "Being Needed Is Not the Same as Being Valued",
+     "minutes": 9,
+     "idea": "Being useful to someone is not the same as being understood by them.",
+     "lesson": "lesson-g1-5"
+    },
+    {
+     "id": "i-g1-6",
+     "kind": "section",
+     "title": "Ask Questions That Surface Your Value",
+     "minutes": 9,
+     "idea": "Calm questions make others explain how they value your contribution.",
+     "lesson": "lesson-g1-6"
+    },
+    {
+     "id": "i-g1-7",
+     "kind": "section",
+     "title": "Document What You Create So Others Can See It",
+     "minutes": 9,
+     "idea": "Write your contributions down, so your value is not left to others to interpret.",
+     "lesson": "lesson-g1-7"
+    },
+    {
+     "id": "i-g1-w",
+     "kind": "workshop",
+     "title": "Workshop: One contribution, on one page",
+     "minutes": 15,
+     "idea": "One initiative, written down with its evidence.",
+     "steps": [
+      "One initiative I took, with its date.",
+      "The measurable result and who else contributed.",
+      "The evidence I could show.",
+      "The question I will ask about my value."
+     ]
+    }
+   ]
+  }
+ ],
+ "slots": [],
+ "page_text": "This course is built from my class slides. Not affiliated with or endorsed by anyone named in the story.",
+ "cover_image": "img/course-cover-7.jpg",
+ "cover_alt": "Oil painting: a designer presenting a single cube logo to a client"
+}

@@ -1,0 +1,120 @@
+{
+ "schema": 1,
+ "id": "lesson-h1-4",
+ "title": "Authority Comes From Walking People Through the Steps",
+ "minutes": 9,
+ "kind": "section",
+ "header_line": "My own class on personal branding, from my class slides.",
+ "chapter_note": "",
+ "groups": [
+  {
+   "heading": "",
+   "lines": [
+    {
+     "text": "What do you do when someone says they cannot see what you see?",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    }
+   ]
+  },
+  {
+   "heading": "Earning belief",
+   "lines": [
+    {
+     "text": "I teach that people trust focus first, and then they ask how. I say that if people perceive laser focus in you, they trust you.",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    },
+    {
+     "text": "There are plenty of dreamers in the world who are entrepreneurs. The question is how you are going to do it.",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    },
+    {
+     "text": "Authority is not claimed. It is built from the outside in: people watch you decide, stay with one thing until it is finished, and show exactly how it gets done.",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    }
+   ]
+  },
+  {
+   "heading": "Take them through the curve",
+   "lines": [
+    {
+     "text": "Authority is leading people, step by step, to what you already see.",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    },
+    {
+     "text": "Start from the experience behind your vision, not the vision itself. Write five short steps a skeptical investor or partner could follow. Read them to one person and ask where they got lost, then fix that step.",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    },
+    {
+     "text": "\"Don't you see it?\" is the entrepreneur's frustration. Walking them there is the entrepreneur's job.",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    },
+    {
+     "text": "Which step in your own plan would a skeptic get lost on first?",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    }
+   ]
+  }
+ ],
+ "exercise": {
+  "title": "Five minutes",
+  "saves": true,
+  "steps": [
+   "Write the experience behind your vision.",
+   "Write five short steps a skeptic could follow.",
+   "Read them to one person and write where they got lost.",
+   "Write how you will fix that step.",
+   "Write one thing you will finish before starting something new."
+  ]
+ },
+ "check": [
+  {
+   "q": "What do people trust first, I teach?",
+   "choices": [
+    "Focus",
+    "Volume",
+    "Speed"
+   ],
+   "answer": 0
+  },
+  {
+   "q": "Where do you start when you explain your vision?",
+   "choices": [
+    "With the experience behind it",
+    "With the price",
+    "With the competition"
+   ],
+   "answer": 0
+  },
+  {
+   "q": "Whose job is it to walk people to what you see?",
+   "choices": [
+    "The entrepreneur's",
+    "The investor's",
+    "The customer's"
+   ],
+   "answer": 0
+  }
+ ],
+ "recap": "Authority is built, not claimed. Show focus, then lead people step by step from your experience to your vision.",
+ "quote_log": [
+  {
+   "book": "the book discussed in class"
+  }
+ ]
+}

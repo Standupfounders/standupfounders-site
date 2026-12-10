@@ -1,0 +1,120 @@
+{
+ "schema": 1,
+ "id": "lesson-g1-4",
+ "title": "Know Your Own Value Before You Negotiate",
+ "minutes": 9,
+ "kind": "section",
+ "header_line": "From my class slides. Not affiliated with or endorsed by anyone named in the story.",
+ "chapter_note": "",
+ "groups": [
+  {
+   "heading": "",
+   "lines": [
+    {
+     "text": "If you do not name your own value, who will?",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    }
+   ]
+  },
+  {
+   "heading": "Start with yourself",
+   "lines": [
+    {
+     "text": "I teach that when you fail to recognize your own value, you give others the authority to set your price.",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    },
+    {
+     "text": "Do not confuse what someone is willing to pay you with what you can contribute. Others failing to see your value is not proof that it is missing.",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    },
+    {
+     "text": "You are not only selling your time. You offer everything you have learned, endured and understood. Pay should reflect the possibilities you create, not only the hours.",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    }
+   ]
+  },
+  {
+   "heading": "Negotiating from freedom",
+   "lines": [
+    {
+     "text": "When you underestimate yourself, you negotiate from need instead of possibility. The moment you stop seeking validation, you negotiate from freedom.",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    },
+    {
+     "text": "Sometimes the most profitable decision is to walk away from people who keep undervaluing you. I teach: do not trade your dignity for financial security.",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    },
+    {
+     "text": "Humility is not denying your value. It is recognizing it without needing to exaggerate it.",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    },
+    {
+     "text": "Where have you accepted an ordinary valuation of yourself while creating extraordinary value for someone else?",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    }
+   ]
+  }
+ ],
+ "exercise": {
+  "title": "Five minutes",
+  "saves": true,
+  "steps": [
+   "Write how you would describe your value in one sentence.",
+   "Write how your decisions would change if you knew the value of your time.",
+   "Write what accepting less than you are capable of costs over the long run.",
+   "Write how you could state your value without arrogance.",
+   "Write one place you could walk away from, or already should have."
+  ]
+ },
+ "check": [
+  {
+   "q": "What do you give others when you fail to recognize your own value?",
+   "choices": [
+    "The authority to set your price",
+    "A discount code",
+    "More time"
+   ],
+   "answer": 0
+  },
+  {
+   "q": "What does underestimating yourself make you negotiate from?",
+   "choices": [
+    "Possibility",
+    "Need instead of possibility",
+    "Strength"
+   ],
+   "answer": 1
+  },
+  {
+   "q": "What is humility, I teach?",
+   "choices": [
+    "Recognizing your value without exaggerating it",
+    "Denying your value",
+    "Staying silent"
+   ],
+   "answer": 0
+  }
+ ],
+ "recap": "Name your value first. Negotiate from possibility, not need, and do not trade your dignity for security.",
+ "quote_log": [
+  {
+   "book": "the book discussed in class"
+  }
+ ]
+}

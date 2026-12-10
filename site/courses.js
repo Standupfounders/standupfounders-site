@@ -176,12 +176,13 @@
 
   /* ---------- pages ---------- */
   function pageCourses() {
-    head('Courses', 'Courses', 'Each course follows one book I taught, in the book\u2019s order. Each lesson is my reading of it: what I agree with, what I add, my stories and my questions.');
+    head('Courses', 'Courses', 'Most courses follow one book I taught, in the book\u2019s order, and two short ones are built from my class slides. Each lesson is my reading of the ideas: what I agree with, what I add, my stories and my questions.');
     var g = el('div', 'cards4'); g.style.marginTop = '28px';
     courses.forEach(function (c) {
       if (PUB) {
         var firstL = lessonItems(c)[0] || null, nL = lessonItems(c).length, cc0 = courseCounts(c);
         var pc = el('div', 'card wide');
+        if (c.cover_image) { var pi = el('img'); pi.src = c.cover_image; pi.alt = c.cover_alt || ''; pi.loading = 'lazy'; pc.appendChild(pi); }
         var pb = el('div', 'body'); pb.appendChild(el('span', 'label', c.label));
         var ph3 = el('h2'); ph3.appendChild(link('#course-' + c.slug, c.title)); pb.appendChild(ph3);
         pb.appendChild(el('p', null, c.outcome));
@@ -194,6 +195,7 @@
         pb.appendChild(pf); pc.appendChild(pb); g.appendChild(pc); return;
       }
       var a = el('a', 'card wide'); a.href = '#course-' + c.slug;
+      if (c.cover_image) { var ai = el('img'); ai.src = c.cover_image; ai.alt = c.cover_alt || ''; ai.loading = 'lazy'; a.appendChild(ai); }
       var b = el('div', 'body'); b.appendChild(el('span', 'label', c.label)); b.appendChild(el('h3', null, c.title));
       b.appendChild(el('p', null, c.outcome));
       var cnt = 0, done = 0; allItems(c).forEach(function (x) { cnt++; var s = state(x.i); if (s === 'done' || s === 'skipped') done++; });

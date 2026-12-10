@@ -1,0 +1,131 @@
+{
+ "schema": 1,
+ "id": "lesson-h1-2",
+ "title": "A Mission Is a Promise and Strategy Is Its Spine",
+ "minutes": 9,
+ "kind": "section",
+ "header_line": "My own class on personal branding, from my class slides.",
+ "chapter_note": "",
+ "groups": [
+  {
+   "heading": "",
+   "lines": [
+    {
+     "text": "Can you say your mission in a way others could repeat?",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    }
+   ]
+  },
+  {
+   "heading": "Mission",
+   "lines": [
+    {
+     "text": "I teach that your mission is your brand. It should be very transparent, repeatable, and a promise when you meet people.",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    },
+    {
+     "text": "The test: does your mission fix a problem? If you cannot name the problem, you are not there yet.",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    }
+   ]
+  },
+  {
+   "heading": "Strategy",
+   "lines": [
+    {
+     "text": "Strategy is the spine: a unique and valuable position, carried out through activities no one else does.",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    },
+    {
+     "text": "It is not operations: job descriptions and daily work carry a strategy but are not one. It is not milestones: a route plan with contingencies is a schedule.",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    },
+    {
+     "text": "The test: could another company truthfully say what you just said? If many could, you have no strategy.",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    },
+    {
+     "text": "I teach that if you do not understand strategy you cannot define a brand for somebody, because strategy is part of the messaging.",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    }
+   ]
+  },
+  {
+   "heading": "A journey, not a job",
+   "lines": [
+    {
+     "text": "Direction communicates three things at once. Purpose: you know why you are doing what you do. Agency: you are steering your own life, not waiting for it to happen. Conviction: you believe in where you are going strongly enough to keep going.",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    },
+    {
+     "text": "Are you building a life around the opportunities that arrive, or creating opportunities around the life you envision?",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    }
+   ]
+  }
+ ],
+ "exercise": {
+  "title": "Five minutes",
+  "saves": true,
+  "steps": [
+   "Write your mission in one sentence.",
+   "Write the problem it fixes.",
+   "Write what another person in your field could not truthfully say.",
+   "Write your purpose, your agency and your conviction in one line each.",
+   "Write whether you are reacting or creating."
+  ]
+ },
+ "check": [
+  {
+   "q": "What should your mission be, I teach?",
+   "choices": [
+    "Transparent, repeatable, and a promise when you meet people",
+    "Long and detailed",
+    "Secret"
+   ],
+   "answer": 0
+  },
+  {
+   "q": "What test shows you have no strategy?",
+   "choices": [
+    "Many other companies could truthfully say the same thing",
+    "Your plan has dates",
+    "Your team is small"
+   ],
+   "answer": 0
+  },
+  {
+   "q": "What three things does direction communicate?",
+   "choices": [
+    "Purpose, agency and conviction",
+    "Price, place and promotion",
+    "Speed, size and style"
+   ],
+   "answer": 0
+  }
+ ],
+ "recap": "Your mission is a repeatable promise. Strategy is a position no one else can truthfully claim. Direction shows purpose, agency and conviction.",
+ "quote_log": [
+  {
+   "book": "the book discussed in class"
+  }
+ ]
+}

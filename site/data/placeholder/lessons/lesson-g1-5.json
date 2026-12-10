@@ -1,0 +1,114 @@
+{
+ "schema": 1,
+ "id": "lesson-g1-5",
+ "title": "Being Needed Is Not the Same as Being Valued",
+ "minutes": 9,
+ "kind": "section",
+ "header_line": "From my class slides. Not affiliated with or endorsed by anyone named in the story.",
+ "chapter_note": "",
+ "groups": [
+  {
+   "heading": "",
+   "lines": [
+    {
+     "text": "Who would stay in your life if you stopped being useful to them?",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    }
+   ]
+  },
+  {
+   "heading": "Needed or loved",
+   "lines": [
+    {
+     "text": "I teach that being needed is not necessarily the same as being loved. Notice whether someone is interested in understanding you or only in having access to you.",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    },
+    {
+     "text": "To be truly valued is to be appreciated beyond your usefulness.",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    },
+    {
+     "text": "Some people mourn your absence not because they miss you, but because they miss who you were for them.",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    }
+   ]
+  },
+  {
+   "heading": "Curiosity",
+   "lines": [
+    {
+     "text": "The most intimate form of affection is the wish to understand another person's inner world. Love without curiosity can become attachment without understanding.",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    },
+    {
+     "text": "When someone truly values you, your growth does not threaten their sense of importance.",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    },
+    {
+     "text": "Do the people closest to you know your inner world, or only the role you play in theirs? When did someone last show real curiosity about what makes you happy?",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    }
+   ]
+  }
+ ],
+ "exercise": {
+  "title": "Five minutes",
+  "saves": true,
+  "steps": [
+   "Write who would remain in your life if you stopped being useful.",
+   "Write who knows your inner world, not only your role.",
+   "Write one person whose growth you celebrate.",
+   "Write what you could ask them this week to show real curiosity.",
+   "Write what you would want someone to ask you."
+  ]
+ },
+ "check": [
+  {
+   "q": "Is being needed always the same as being loved?",
+   "choices": [
+    "No, not necessarily",
+    "Yes, always",
+    "Only at work"
+   ],
+   "answer": 0
+  },
+  {
+   "q": "What is the most intimate form of affection, I teach?",
+   "choices": [
+    "Being useful",
+    "The wish to understand another person's inner world",
+    "Gifts"
+   ],
+   "answer": 1
+  },
+  {
+   "q": "What does someone who truly values you not feel when you grow?",
+   "choices": [
+    "Threatened",
+    "Proud",
+    "Curious"
+   ],
+   "answer": 0
+  }
+ ],
+ "recap": "Being needed is not being valued. Look for the people who are curious about you beyond what you do for them.",
+ "quote_log": [
+  {
+   "book": "the book discussed in class"
+  }
+ ]
+}

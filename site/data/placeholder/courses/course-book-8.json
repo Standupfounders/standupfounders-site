@@ -1,0 +1,118 @@
+{
+ "schema": 1,
+ "id": "course-book-8",
+ "slug": "book-8",
+ "title": "You Are the Brand",
+ "label": "Course 8",
+ "kind": "class_deck",
+ "header_line": "My own class on personal branding, from my class slides.",
+ "outcome": "A short course from my class slides on personal branding in four movements: meaning, direction, proof and voice. It ends with one page that holds your whole brand.",
+ "season_note": "A suggested run of about 2 weeks. Suggested dates only: nothing locks.",
+ "weeks": 2,
+ "modules": [
+  {
+   "id": "m-h1",
+   "title": "Meaning Becomes a Brand Through Behavior and Voice",
+   "minutes": 65,
+   "week_from": 1,
+   "week_to": 2,
+   "items": [
+    {
+     "id": "i-h1-lc",
+     "kind": "level_check",
+     "title": "Check your level",
+     "minutes": 5,
+     "idea": "Three quick questions. They suggest where to start. Nothing locks.",
+     "questions": [
+      {
+       "q": "Can you say what you represent, without naming your job?",
+       "item": "i-h1-1",
+       "options": [
+        "No",
+        "Roughly",
+        "Yes"
+       ]
+      },
+      {
+       "q": "Can you say your mission in a sentence others could repeat?",
+       "item": "i-h1-2",
+       "options": [
+        "No",
+        "Roughly",
+        "Yes"
+       ]
+      },
+      {
+       "q": "Do you know how your voice lands?",
+       "item": "i-h1-5",
+       "options": [
+        "No",
+        "Roughly",
+        "Yes"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "i-h1-1",
+     "kind": "section",
+     "title": "Meaning, Not a Job Title, Is Your Brand",
+     "minutes": 9,
+     "idea": "A brand is what you stand for in other people's minds, not what you sell.",
+     "lesson": "lesson-h1-1"
+    },
+    {
+     "id": "i-h1-2",
+     "kind": "section",
+     "title": "A Mission Is a Promise and Strategy Is Its Spine",
+     "minutes": 9,
+     "idea": "A mission you can repeat, and a position no one else can truthfully claim.",
+     "lesson": "lesson-h1-2"
+    },
+    {
+     "id": "i-h1-3",
+     "kind": "section",
+     "title": "Behavior, Not Claims, Proves Your Values",
+     "minutes": 9,
+     "idea": "People believe the pattern of what you do, not what you claim.",
+     "lesson": "lesson-h1-3"
+    },
+    {
+     "id": "i-h1-4",
+     "kind": "section",
+     "title": "Authority Comes From Walking People Through the Steps",
+     "minutes": 9,
+     "idea": "Show focus first, then show exactly how it gets done.",
+     "lesson": "lesson-h1-4"
+    },
+    {
+     "id": "i-h1-5",
+     "kind": "section",
+     "title": "Voice Makes Every Sentence Feel Deliberate",
+     "minutes": 9,
+     "idea": "Pace, pitch, pauses, resonance and intonation each signal something.",
+     "lesson": "lesson-h1-5"
+    },
+    {
+     "id": "i-h1-w",
+     "kind": "workshop",
+     "title": "Workshop: Your brand on one page",
+     "minutes": 15,
+     "idea": "Six short lines that gather the whole class.",
+     "steps": [
+      "What I represent to the people who meet me.",
+      "My purpose, if my profession disappeared.",
+      "The destination I create opportunities around.",
+      "What I want people to think after I am gone.",
+      "The values my behavior will demonstrate.",
+      "The voice I want people to remember."
+     ]
+    }
+   ]
+  }
+ ],
+ "slots": [],
+ "page_text": "This course is built from my class slides on personal branding.",
+ "cover_image": "img/course-cover-8.jpg",
+ "cover_alt": "Oil painting: a founder walking onto a stage toward an easel"
+}

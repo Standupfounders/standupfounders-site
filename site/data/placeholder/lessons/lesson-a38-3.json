@@ -73,12 +73,6 @@
      "mark": "N",
      "cue": "",
      "kind": "plain"
-    },
-    {
-     "text": "Education, not advice.",
-     "mark": "N",
-     "cue": "",
-     "kind": "plain"
     }
    ]
   }
@@ -123,7 +117,7 @@
    "answer": 0
   }
  ],
- "recap": "Know the three ways control of a company can change. It is education, not financial or legal advice.",
+ "recap": "Know the three ways control of a company can change.",
  "quote_log": [
   {
    "book": "the book discussed in class"

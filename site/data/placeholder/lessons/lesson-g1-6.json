@@ -1,0 +1,118 @@
+{
+ "schema": 1,
+ "id": "lesson-g1-6",
+ "title": "Ask Questions That Surface Your Value",
+ "minutes": 9,
+ "kind": "section",
+ "header_line": "From my class slides. Not affiliated with or endorsed by anyone named in the story.",
+ "chapter_note": "",
+ "groups": [
+  {
+   "heading": "",
+   "lines": [
+    {
+     "text": "What would you ask if you wanted a fair answer, not a fight?",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    }
+   ]
+  },
+  {
+   "heading": "Questions that establish your value",
+   "lines": [
+    {
+     "text": "I teach a set of questions to put to the organization you work in. What do you consider my greatest contribution? How do you quantify the value I bring? Beyond my responsibilities, what additional value do I create? Are you evaluating my position or my actual contribution?",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    }
+   ]
+  },
+  {
+   "heading": "Questions that challenge a view",
+   "lines": [
+    {
+     "text": "What criteria are you using to decide my value? Is your view of my value based on evidence or on assumptions? Are we measuring my contribution, or only the cost of employing me?",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    }
+   ]
+  },
+  {
+   "heading": "Three powerful questions",
+   "lines": [
+    {
+     "text": "Three questions I rate as especially powerful. First: are you evaluating me by what I cost you, or by what I create for you? Second: if I were negotiating on your behalf, knowing everything you know about my contribution, what would you advise me to ask for? Third: what would you consider fair if the roles were reversed?",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    }
+   ]
+  },
+  {
+   "heading": "How to ask",
+   "lines": [
+    {
+     "text": "Ask calmly, without resentment, and leave silence for the answer.",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    },
+    {
+     "text": "You are not asking them to validate your worth as a human being. You are asking them to justify how they value your contribution.",
+     "mark": "N",
+     "cue": "",
+     "kind": "plain"
+    }
+   ]
+  }
+ ],
+ "exercise": {
+  "title": "Five minutes",
+  "saves": true,
+  "steps": [
+   "Choose the one question from this lesson you would use first.",
+   "Write who you would ask, and when.",
+   "Write the evidence you would bring.",
+   "Write how you will stay calm if the answer disappoints you.",
+   "Write what you will do if the answer is silence."
+  ]
+ },
+ "check": [
+  {
+   "q": "How should you ask these questions?",
+   "choices": [
+    "Calmly, and leave silence for the answer",
+    "Quickly, to keep control",
+    "In writing only"
+   ],
+   "answer": 0
+  },
+  {
+   "q": "What are you not asking the other person to do?",
+   "choices": [
+    "Justify their valuation",
+    "Validate your worth as a human being",
+    "Think about it"
+   ],
+   "answer": 1
+  },
+  {
+   "q": "What do I teach is one powerful question?",
+   "choices": [
+    "What would you consider fair if the roles were reversed?",
+    "Why am I paid so little?",
+    "Who else is hiring?"
+   ],
+   "answer": 0
+  }
+ ],
+ "recap": "Ask calmly and leave silence. You are asking others to explain how they value your contribution, not to rate your worth.",
+ "quote_log": [
+  {
+   "book": "the book discussed in class"
+  }
+ ]
+}
