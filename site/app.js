@@ -183,7 +183,19 @@
       var go = el('a', x.started && !x.finished ? 'btn' : 'btn ghost', x.finished ? 'Finished: see summary' : (x.started ? 'Continue' : 'Start the course')); go.href = x.href; f.appendChild(go); bd.appendChild(f);
       cd.appendChild(bd); box.appendChild(cd);
     });
+    renderToday();
     renderStrip();
+  }
+  var todayQs = null, todayTried = false;
+  function renderToday() {
+    var box = $('course-cards'); if (!box || !box.parentNode || !box.parentNode.parentNode || $('today-standup')) return;
+    if (todayQs === null) { if (todayTried) return; todayTried = true; getJSON('daily-questions.json').then(function (a) { todayQs = a; renderToday(); }).catch(function () { todayQs = []; }); return; }
+    if (!todayQs.length) return;
+    var d = new Date(), day = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000), q = todayQs[((day % todayQs.length) + todayQs.length) % todayQs.length];
+    var sec = el('div', 'sec'); sec.id = 'today-standup'; sec.appendChild(el('span', 'label', 'Today\u2019s Stand-Up'));
+    sec.appendChild(el('p', 'today-q', q.t));
+    var go = el('a', 'btn ghost', 'Open the lesson'); go.href = q.h; var gp = el('p'); gp.appendChild(go); sec.appendChild(gp);
+    var host = box.parentNode.parentNode; host.insertBefore(sec, $('home-search') || box.parentNode);
   }
   function renderStrip() {
     var w = $('watch'), list = $('watch-list'); if (!w || !list) return; clear(list);
