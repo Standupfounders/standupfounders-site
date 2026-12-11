@@ -202,7 +202,7 @@
     }
     if (!storageOK && !$('storage-warn')) { var w = el('div', 'note', 'Your browser is blocking storage, so your progress, notes and answers will not be kept when you close this page.'); w.id = 'storage-warn'; w.style.margin = '0 0 24px'; var hc = $('course-cards'); if (hc && hc.parentNode) hc.parentNode.insertBefore(w, hc); }
     var box = $('course-cards'); if (!box) return; clear(box);
-    if (!$('home-search') && window.SUCourses && window.SUCourses.searchBox && box.parentNode && box.parentNode.parentNode) { var hs = el('div', 'sec'); hs.id = 'home-search'; hs.appendChild(window.SUCourses.searchBox()); box.parentNode.parentNode.insertBefore(hs, box.parentNode.nextSibling); }
+    if (!$('home-search') && window.SUCourses && window.SUCourses.searchBox && box.parentNode && box.parentNode.parentNode) { var hs = el('div', 'sec'); hs.id = 'home-search'; hs.appendChild(window.SUCourses.searchBox()); box.parentNode.parentNode.insertBefore(hs, box.parentNode); }
     sm.forEach(function (x) {
       var cd = el('div', 'card wide'), bd = el('div', 'body');
       if (x.cover) { var ci = el('img'); suSetImg(ci, x.cover); ci.alt = x.coverAlt || ''; ci.loading = 'lazy'; cd.appendChild(ci); }
@@ -226,7 +226,7 @@
     var sec = el('div', 'sec'); sec.id = 'today-standup'; sec.appendChild(el('span', 'label', 'Today\u2019s Stand-Up'));
     sec.appendChild(el('p', 'today-q', q.t));
     var go = el('a', 'btn ghost', 'Open the lesson'); go.href = q.h; var gp = el('p'); gp.appendChild(go); sec.appendChild(gp);
-    var host = box.parentNode.parentNode; host.insertBefore(sec, $('home-search') || box.parentNode.nextSibling);
+    var host = box.parentNode.parentNode; host.insertBefore(sec, $('home-search') || box.parentNode);
   }
   function renderStrip() {
     var w = $('watch'), list = $('watch-list'); if (!w || !list) return; clear(list);

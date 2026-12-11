@@ -369,6 +369,12 @@ nav.main a{min-width:44px;justify-content:center}
 .vgroup-head h2 a{display:inline-flex;align-items:center;min-height:44px}
 details>summary{min-height:44px;padding-top:10px;padding-bottom:10px;box-sizing:border-box}
 
+/* batch 9: from 900 px Today's Stand-Up and the search sit side by side under the hero; the markup order is hero, Today's Stand-Up, search, courses, videos */
+@media(min-width:900px){section[data-view="home"].on{display:grid;grid-template-columns:1fr 1fr;column-gap:40px;align-items:start}section[data-view="home"].on>*{grid-column:1/-1}section[data-view="home"].on>#today-standup{grid-column:1}section[data-view="home"].on>#today-standup+#home-search{grid-column:2}#home-search .searchbox{margin-top:0}}
+/* the hero glow reached 40px past the gutter and made the page scroll sideways between about 960 and 1259 px: keep it inside the 16px gutter */
+.hero::before{inset:-60px -16px -60px 20%}
+@media(max-width:560px){.hero .paint img{aspect-ratio:21/9}.hero p.sub{margin-bottom:20px}}
+
 /* phone: the header scrolls away (the lesson gets the screen); the menu is one swipeable row; the footer clears the bottom bar */
 @media(max-width:700px){
   header.top{position:static;-webkit-backdrop-filter:none;backdrop-filter:none;background:transparent;padding-top:14px;padding-bottom:10px;gap:8px}
