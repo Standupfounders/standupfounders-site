@@ -56,11 +56,14 @@
       view = 'soon';
       $('h-soon').textContent = SOON[soonKey][0] + ': coming soon'; $('soon-text').textContent = SOON[soonKey][1];
       var pb = $('soon-preview'); if (pb) pb.href = '#preview-' + soonKey;
-    } else if (h === 'courses' || h === 'progress' || /^(course|module|lesson|done|certificate)-/.test(h)) {
+    } else if (h === 'courses' || h === 'progress' || h === 'plan' || /^(course|module|lesson|done|certificate|plan)-/.test(h)) {
       view = 'courses'; if (window.SUCourses) window.SUCourses.show(h);
     } else if (VIEWS.indexOf(h) < 0) { view = 'home'; }
+    if (view !== 'courses' && window.SUCourses && window.SUCourses.leave) window.SUCourses.leave();   // fix round 2: plan page listeners never outlive the plan page
     var CR = { videos: 'Videos', 'about-jose': 'About Jose', soon: null };
     setPreviewMode(view === 'preview');
+    document.body.classList.toggle('planmode', h === 'plan');   // plan print styles only on #plan
+    document.documentElement.classList.toggle('planmode', h === 'plan');   // fix round 1: html too, so the printed page margins are white
     if (view === 'videos' || view === 'about-jose' || view === 'soon') {
       var sec = document.querySelector('[data-view="' + view + '"]'), cr = sec.querySelector('nav.crumb');
       if (!cr) { cr = document.createElement('nav'); cr.className = 'crumb eyebrow'; cr.setAttribute('aria-label', 'Breadcrumb'); sec.insertBefore(cr, sec.firstChild); }
@@ -72,7 +75,7 @@
     setTimeout(setTitle, 60);
     if (routedOnce) setTimeout(focusHeading, 150);
     routedOnce = true;
-    var navKey = view === 'soon' ? soonKey : (view === 'courses' && h === 'progress' ? 'progress' : view);
+    var navKey = view === 'soon' ? soonKey : (view === 'courses' && (h === 'progress' || h === 'plan' || /^plan-/.test(h)) ? 'progress' : view);
     document.querySelectorAll('nav.main a').forEach(function (a) {
       if (a.getAttribute('href') === '#' + navKey) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
@@ -407,7 +410,9 @@
     ['first-course', 'First course', 'Complete a whole course', function (st) { return FC.some(function (c) { var k = fCount(c, st); return k.n > 0 && k.left === 0 && k.done > 0; }); }],
     ['streak-7', '7-day streak', 'Open a lesson 7 days in a row', function () { return streak() >= 7; }],
     ['lessons-25', '25 lessons', 'Finish 25 lessons', function (st) { return lessonsDone(st) >= 25; }],
-    ['lessons-100', '100 lessons', 'Finish 100 lessons', function (st) { return lessonsDone(st) >= 100; }]
+    ['lessons-100', '100 lessons', 'Finish 100 lessons', function (st) { return lessonsDone(st) >= 100; }],
+    // preview v4: every one of the 8 business plan parts has at least one non-empty answer (stepup.v3.plan, kept by courses.js)
+    ['plan-builder', 'Plan builder', 'Write something in all 8 parts of your business plan', function () { return !!(window.SUCourses && window.SUCourses.planAllStarted && window.SUCourses.planAllStarted()); }]
   ];
   function badgeCheck(st, quiet) {
     var got = [];
@@ -422,6 +427,8 @@
   }
   // after Delete or Import: reload engage data, re-check badges quietly (no toasts for ones already earned), drop any pending pop-ups
   window.addEventListener('su-engage-reset', function () { pendToast = null; var tt = $('toast'); if (tt) tt.classList.remove('on'); var cb = $('celebrate'); if (cb && cb.parentNode) cb.parentNode.removeChild(cb); if (!FC) { E = null; return; } E = eLoad(); var st = flowState(); prevDone = doneSet(st); badgeCheck(st, true); eSave(); });
+  // preview v4: a business plan answer was saved; check badges (one toast at most, held back while a celebration shows)
+  window.addEventListener('su-plan', function () { if (!E || !FC) return; badgeCheck(flowState(), !!$('celebrate')); });
   function engTick() {
     if (!E || !FC) return; var st = flowState(), now = doneSet(st), fresh = Object.keys(now).filter(function (k) { return !prevDone[k]; });
     prevDone = now; if (!fresh.length) { badgeCheck(st, !!$('celebrate')); return; }

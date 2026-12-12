@@ -77,6 +77,69 @@
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
   var EKEY = 'stepup.v2.engage';   // daily goal, daily lesson counts, badge dates (app.js)
   var APPKEY = 'stepup.v1.progress';   // the class-page progress key used by app.js
+
+  /* ---------- "Your business plan" (preview v4) ----------
+     One short page of prompts at the end of each course, applied to the student's own business.
+     Answers live under their own key (stepup.v3.plan = { v: 1, a: { "<slug>:<promptId>": "text" } }),
+     separate from stepup.v1.courses and stepup.v2.engage. Prompt texts are fixed; do not reword. */
+  var PKEY = 'stepup.v3.plan', PLAN_MAX = 1200;
+  var PLAN = [
+    { slug: 'book-1', title: 'Your starting point and your risk', prompts: [
+      { id: 'p1', q: 'Name one moment in your life that shapes how you take risk. How does it show up in the business you want to build?', from: ['m-a1'] },
+      { id: 'p2', q: 'What problem does your business fix, and for whom?', from: ['m-a3'] },
+      { id: 'p3', q: 'What is the biggest risk you are taking? What evidence would turn it from a bold bet into a calculated one?', from: ['m-a8'] },
+      { id: 'p4', q: 'Where is your line: your risk tolerance or your mission? If this fails, what will you write down so the failure becomes tuition?', from: ['m-a9'] }] },
+    { slug: 'book-2', title: 'Your conviction and your line', prompts: [
+      { id: 'p1', q: 'Write a first draft of your mission statement.', from: ['m-b14'] },
+      { id: 'p2', q: 'What is your conviction about this business, and what evidence separates it from fantasy?', from: ['m-b3', 'm-b6'] },
+      { id: 'p3', q: 'What would smart money look like for you, and what money would you turn down?', from: ['m-b2b'] },
+      { id: 'p4', q: 'Who will you hold accountable this month, and how? What are your top three priorities, and what will you say no to?', from: ['m-b9', 'm-b11'] }] },
+    { slug: 'book-3', title: 'Your core habit', prompts: [
+      { id: 'p1', q: 'Which one daily habit does your business need most? Describe the process, not just the goal.', from: ['m-c1'] },
+      { id: 'p2', q: 'What cue will start it, and which habit you already do will you stack it on?', from: ['m-c2'] },
+      { id: 'p3', q: 'Who will watch, and what will it cost you if you skip it?', from: ['m-c13'] },
+      { id: 'p4', q: 'Finish this sentence: I am the kind of founder who ...', from: ['m-c11'] }] },
+    { slug: 'book-4', title: 'How people see you', prompts: [
+      { id: 'p1', q: 'Who do you serve, and what narrow niche do you want to be known for?', from: ['m-d1'] },
+      { id: 'p2', q: 'People form an image of you before they meet you. What three words do you want that image to hold?', from: ['m-d4', 'm-d5'] },
+      { id: 'p3', q: 'What moment in your business would make a customer want to refer you to someone else?', from: ['m-d6'] },
+      { id: 'p4', q: 'What is one asset (a guide, a page, a recorded talk) that could educate people without you in the room?', from: ['m-d14'] }] },
+    { slug: 'book-5', title: 'Your toughest deal', prompts: [
+      { id: 'p1', q: 'Think of the toughest deal ahead of you: a customer, a supplier, a partner or an investor. What is your real aim before any offer arrives?', from: ['m-e3'] },
+      { id: 'p2', q: 'What will you prepare that the other side will not, and which of your assumptions do you need to check?', from: ['m-e5'] },
+      { id: 'p3', q: 'When the talk gets tense, how will you slow down and name what the other person is feeling?', from: ['m-e1', 'm-e2'] },
+      { id: 'p4', q: 'Which of your values will you not trade, even for a good offer?', from: ['m-e9'] }] },
+    { slug: 'book-6', title: 'Your state and your anchors', prompts: [
+      { id: 'p1', q: 'Which state do you need on a hard business day (calm, confident, focused)? Describe it.', from: ['m-f1', 'm-f7'] },
+      { id: 'p2', q: 'Which cue (a word, an object, a place, a gesture) will you attach to that feeling as an anchor?', from: ['m-f3'] },
+      { id: 'p3', q: 'Name one thing in your business you cannot control. What response will you choose?', from: ['m-f4'] },
+      { id: 'p4', q: 'Which words do you want to repeat to yourself and your team until you believe them?', from: ['m-f5'] }] },
+    { slug: 'book-7', title: 'Your value', prompts: [
+      { id: 'p1', q: 'In one sentence, what value does your business create, and for whom?', from: ['m-g1'] },
+      { id: 'p2', q: 'How will you make that value recognized? What can people see that proves it?', from: ['m-g1'] },
+      { id: 'p3', q: 'How will you capture it: what will you ask to be paid, and what will you refuse, even for security?', from: ['m-g1'] },
+      { id: 'p4', q: 'On what day each month will you write down what you contributed?', from: ['m-g1'] }] },
+    { slug: 'book-8', title: 'Your brand on one page', prompts: [
+      { id: 'p1', q: 'What does your business represent? What purpose would remain if your profession disappeared?', from: ['m-h1'] },
+      { id: 'p2', q: 'Where is your business going? Write the direction in one sentence: the problem you fix and what no one else can truthfully claim.', from: ['m-h1'] },
+      { id: 'p3', q: 'What will you do again and again so that people see your values, not just hear them?', from: ['m-h1'] },
+      { id: 'p4', q: 'In one sentence, describe the voice you want people to remember: its pace, its pauses, its tone.', from: ['m-h1'] }] }
+  ];
+  var PLAN_KEYS = {}; PLAN.forEach(function (p) { p.prompts.forEach(function (q) { PLAN_KEYS[p.slug + ':' + q.id] = 1; }); });
+  function planFresh() { return { v: 1, a: {} }; }
+  // strict cleaner, used on load and on import: known keys only, strings only, capped length, empty answers dropped
+  function planClean(o) {
+    var c = planFresh(); if (!o || typeof o !== 'object' || o.v !== 1 || !o.a || typeof o.a !== 'object' || Array.isArray(o.a)) return c;
+    Object.keys(o.a).forEach(function (k) { var v = o.a[k]; if (PLAN_KEYS.hasOwnProperty(k) && typeof v === 'string' && v.trim()) c.a[k] = v.slice(0, PLAN_MAX); });
+    return c;
+  }
+  function planLoad() { try { return planClean(JSON.parse(localStorage.getItem(PKEY) || 'null')); } catch (e) { return planFresh(); } }
+  var P = planLoad();
+  function planSave() { try { localStorage.setItem(PKEY, JSON.stringify(P)); return true; } catch (e) { return false; } }
+  function planGet(slug, id) { return P.a[slug + ':' + id] || ''; }
+  function planPart(slug) { for (var x = 0; x < PLAN.length; x++) if (PLAN[x].slug === slug) return PLAN[x]; return null; }
+  function planAnswered(part) { return part.prompts.filter(function (q) { return !!planGet(part.slug, q.id).trim(); }).length; }
+  function planStarted() { return PLAN.filter(function (p) { return planAnswered(p) > 0; }).length; }
   // Public site: an item is READY when it has a lesson file (or a video). Others show as "Coming soon", greyed, not clickable.
   // Items with no lesson file show "Coming soon" when unbuilt. Level checks and workshops have content but no lesson file;
   // set SOON_INTERACTIVE = false to show them as ready again (one-line switch).
@@ -100,7 +163,7 @@
   }
   function exportProgress() {
     var o = { app: 'Stand Up Founders', exported: new Date().toISOString(), data: {} };
-    [KEY, EKEY].forEach(function (k) { try { var v = localStorage.getItem(k); if (v) o.data[k] = JSON.parse(v); } catch (e) {} });
+    [KEY, EKEY, PKEY].forEach(function (k) { try { var v = localStorage.getItem(k); if (v) o.data[k] = JSON.parse(v); } catch (e) {} });
     var blob = new Blob([JSON.stringify(o, null, 1)], { type: 'application/json' }), a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = 'stand-up-progress.json'; document.body.appendChild(a); a.click();
     setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
@@ -110,7 +173,17 @@
     r.onload = function () {
       try {
         var o = JSON.parse(r.result); if (!o || o.app !== 'Stand Up Founders' || !o.data) throw new Error('not a Stand Up progress file');
-        var n = 0;
+        // fix round 1: a file is accepted if it holds at least one known key (courses progress, engage, plan).
+        // Everything is checked first, so a refused file changes nothing. A key that is absent (or fails its check) is kept as it is in this browser.
+        var cd = o.data[KEY], hasC = !!(cd && cd.schema === 1 && typeof cd === 'object');
+        var e = o.data[EKEY], hasE = !!(e && typeof e === 'object' && e.v === 1);
+        var pd = o.data[PKEY], pj = ''; try { pj = pd ? JSON.stringify(pd) : ''; } catch (x) { pj = ''; }
+        // fix round 2: the plan key counts only if planClean() leaves at least one valid answer (empty a, unknown keys, __proto__ do not count)
+        var pc = (pd && typeof pd === 'object' && pj && pj.length < 200000) ? planClean(pd) : planFresh();
+        var hasP = Object.keys(pc.a).length > 0;
+        if (!hasC && !hasE && !hasP) throw new Error('nothing to import in that file');
+        // fix round 2: collect every value first, then write them all in one try block (below)
+        var cVal = null, eVal = null;
         [KEY].forEach(function (k) {   // only the courses key is imported; the old class-page key is ignored
           var d = o.data[k]; if (!d || d.schema !== 1 || typeof d !== 'object') return;
           if (k === KEY) {   // keep only plain data of the right shape; links must be in-page routes
@@ -126,16 +199,38 @@
             clean.days = {}; if (d.days && typeof d.days === 'object') Object.keys(d.days).slice(0, 800).forEach(function (k) { if (/^\d{4}-\d{2}-\d{2}$/.test(k) && d.days[k]) clean.days[k] = 1; });
             d = clean;
           }
-          localStorage.setItem(k, JSON.stringify(d)); n++;
+          cVal = JSON.stringify(d);
         });
-        var e = o.data[EKEY]; if (n && e && typeof e === 'object' && e.v === 1) {   // engagement data: goal, per-day lesson counts, badge dates
-          var ce = { v: 1, goal: [1, 2, 3].indexOf(e.goal) >= 0 ? e.goal : 1, daily: {}, badges: {}, seen: {}, init: true }, okD = /^\d{4}-\d{2}-\d{2}$/;
+        var n = cVal !== null ? 1 : 0, eRep = false;
+        if (hasE) {   // engagement data: goal, per-day lesson counts, badge dates
+          eRep = true; var ce = { v: 1, goal: [1, 2, 3].indexOf(e.goal) >= 0 ? e.goal : 1, daily: {}, badges: {}, seen: {}, init: true }, okD = /^\d{4}-\d{2}-\d{2}$/;
           if (e.daily && typeof e.daily === 'object') Object.keys(e.daily).slice(-120).forEach(function (k) { var v = +e.daily[k]; if (okD.test(k) && v > 0 && v < 1000) ce.daily[k] = Math.floor(v); });
-          if (e.badges && typeof e.badges === 'object') ['first-lesson', 'first-module', 'first-course', 'streak-7', 'lessons-25', 'lessons-100'].forEach(function (k) { if (okD.test(String(e.badges[k]))) ce.badges[k] = String(e.badges[k]); });
-          localStorage.setItem(EKEY, JSON.stringify(ce));
-        } else if (n) localStorage.removeItem(EKEY);
-        if (!n) throw new Error('no progress found in that file');
-        S = load(); window.dispatchEvent(new Event('su-engage-reset')); toast('Progress imported. It replaced what this browser had.'); render();
+          if (e.badges && typeof e.badges === 'object') ['first-lesson', 'first-module', 'first-course', 'streak-7', 'lessons-25', 'lessons-100', 'plan-builder'].forEach(function (k) { if (okD.test(String(e.badges[k]))) ce.badges[k] = String(e.badges[k]); });
+          eVal = JSON.stringify(ce);
+        } else if (n) { eRep = 'reset'; }   // old behaviour: a file with course progress but no engage data clears it
+        // business plan answers: imported only through the strict cleaner (known keys, strings, 1200 chars, size cap).
+        // Older export files have no plan key, or one with no valid answer: then the answers already in this browser are kept as they are.
+        // fix round 2: all writes in one try block. If any write fails (e.g. storage full), the earlier values are put back and nothing is reported as replaced.
+        var prev = {}, prevP = P, wrote = [];   // wrote: keys actually changed so far; only these are put back
+        [KEY, EKEY, PKEY].forEach(function (k) { prev[k] = localStorage.getItem(k); });
+        try {
+          if (n) { localStorage.setItem(KEY, cVal); wrote.push(KEY); }
+          if (eVal !== null) { localStorage.setItem(EKEY, eVal); wrote.push(EKEY); } else if (eRep === 'reset') { localStorage.removeItem(EKEY); wrote.push(EKEY); }
+          if (hasP) { P = pc; if (!planSave()) throw new Error('this browser could not save it'); wrote.push(PKEY); }
+        } catch (we) {
+          P = prevP; var back = true;
+          wrote.forEach(function (k) { try { if (prev[k] === null) localStorage.removeItem(k); else localStorage.setItem(k, prev[k]); } catch (x) { back = false; } });
+          if (!back) { msg.textContent = 'That file could not be imported (' + (we && we.message || 'storage error') + '), and the earlier data in this browser could not be fully put back.'; toast('That file could not be imported.'); return; }
+          throw (we && we.message ? we : new Error('storage error'));
+        }
+        // confirmation: say plainly what was replaced, reset and kept. The general sentence only when all three were replaced.
+        var rep = [], kept = [];
+        (n ? rep : kept).push('Course progress');
+        (eRep ? rep : kept).push('Daily goal and badges');
+        (hasP ? rep : kept).push('Business plan answers');
+        var tmsg = 'Progress imported. ' + (!kept.length && eRep !== 'reset' ? 'It replaced what this browser had.' : rep.map(function (s) { return s + (s === 'Daily goal and badges' && eRep === 'reset' ? ' reset.' : ' replaced.'); }).concat(kept.map(function (s) { return s + ' kept.'; })).join(' '));
+        msg.textContent = tmsg;
+        S = load(); window.dispatchEvent(new Event('su-engage-reset')); toast(tmsg); render();
       } catch (e) { msg.textContent = 'That file could not be imported (' + e.message + '). Nothing was changed.'; toast('That file could not be imported. Nothing was changed.'); }
     };
     r.onerror = function () { msg.textContent = 'That file could not be read. Nothing was changed.'; };
@@ -153,8 +248,8 @@
     var del = el('button', 'btn ghost', 'Delete all my data on this device'); del.type = 'button'; var armed = false;
     del.addEventListener('click', function () {
       if (!armed) { armed = true; del.textContent = 'Press again to delete everything'; return; }
-      try { [KEY, APPKEY, 'stepup.v1.community', EKEY].forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {}
-      S = fresh(); window.dispatchEvent(new Event('su-engage-reset')); toast('All your progress, notes and answers on this device were deleted.'); render();
+      try { [KEY, APPKEY, 'stepup.v1.community', EKEY, PKEY].forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {}
+      S = fresh(); P = planFresh(); window.dispatchEvent(new Event('su-engage-reset')); toast('All your progress, notes and answers on this device were deleted.'); render();
     });
     row.appendChild(inp); row.appendChild(lb); row.appendChild(del); b.appendChild(row); b.appendChild(msg); return b;
   }
@@ -303,6 +398,7 @@
   function pageCourse(c) {
     head('Course', c.title, c.outcome, [['Courses', '#courses'], [c.label]]);
     root.appendChild(headerLine(c));
+    var pq = planLinkLine(c); if (pq) root.appendChild(pq);
     if (PUB) {
       var cc1 = courseCounts(c), ct = el('div', 'ctas'); ct.style.marginTop = '20px';
       var started1 = cc1.done + cc1.skipped > 0 || (S.last && S.last.course === c.slug), fo1 = firstOpen(c), l1 = lessonItems(c)[0];
@@ -632,7 +728,118 @@
         cb.appendChild(cf); root.appendChild(cb);
       });
     }
+    root.appendChild(planProgress());
     root.appendChild(movePanel());
+  }
+
+  /* ---------- "Your business plan" pages (preview v4) ---------- */
+  function planCourse(slug) { for (var x = 0; x < courses.length; x++) if (courses[x].slug === slug) return courses[x]; return null; }
+  function planNum(part) { return PLAN.indexOf(part) + 1; }
+  // "Draws on: <module titles>" from the loaded course data; null if no module is found
+  function planFrom(part, q) {
+    var c = planCourse(part.slug); if (!c) return null;
+    var t = []; q.from.forEach(function (id) { c.modules.forEach(function (m) { if (m.id === id && m.title) t.push(m.title); }); });
+    return t.length ? t.join('; ') : null;
+  }
+  function planStatus(part) { var n = planAnswered(part); return n ? 'Written · ' + n + ' of ' + part.prompts.length + ' answered' : 'Not started yet'; }
+  // quiet link in the course page header area
+  function planLinkLine(c) {
+    var part = planPart(c.slug); if (!part) return null;
+    var p = el('p', 'muted small planline'); p.appendChild(document.createTextNode('At the end of this course: '));
+    p.appendChild(link('#plan-' + part.slug, 'Your business plan, part ' + planNum(part) + ': ' + part.title)); return p;
+  }
+  // card on the course-finish page (done-<slug>)
+  function planCard(c) {
+    var part = planPart(c.slug); if (!part) return null;
+    var b = el('section', 'box plancard'); b.style.marginTop = '18px'; b.setAttribute('aria-labelledby', 'h-plancard');
+    b.appendChild(el('span', 'label', 'Apply it to your business'));
+    var h = el('h2', 'h3', 'Your business plan, part ' + planNum(part) + ': ' + part.title); h.id = 'h-plancard'; b.appendChild(h);
+    b.appendChild(el('p', null, 'A few questions about your own business, from what this course taught. ' + planStatus(part) + '.'));
+    var ct = el('div', 'ctas'); ct.style.marginTop = '12px'; ct.appendChild(link('#plan-' + part.slug, 'Write it now', 'btn')); b.appendChild(ct);
+    return b;
+  }
+  // "My business plan" section near the end of My progress
+  function planProgress() {
+    var s = el('section', 'planprog'); s.setAttribute('aria-labelledby', 'h-planprog');
+    var h = el('h2', 'h2', 'My business plan'); h.id = 'h-planprog'; s.appendChild(h);
+    s.appendChild(el('p', 'muted small', 'One part at the end of each course. ' + planStarted() + ' of ' + PLAN.length + ' parts started.'));
+    var ul = el('ul', 'planlist');
+    PLAN.forEach(function (part) {
+      var c = planCourse(part.slug), li = el('li'), a = link('#plan-' + part.slug, '');
+      a.appendChild(el('span', 'label', 'Part ' + planNum(part) + (c ? ' · ' + c.label : '')));
+      a.appendChild(el('b', null, c ? c.title : part.title));
+      a.appendChild(el('span', 'muted small', planStatus(part)));
+      li.appendChild(a); ul.appendChild(li);
+    });
+    s.appendChild(ul);
+    var ct = el('div', 'ctas'); ct.style.marginTop = '16px'; ct.appendChild(link('#plan', 'Open my whole plan', 'btn ghost')); s.appendChild(ct);
+    return s;
+  }
+  var planOff = null;   // removes the plan part page's pagehide/visibilitychange listeners; called by render()
+  // one part: plan-<slug>
+  function pagePlanPart(part) {
+    var c = planCourse(part.slug), n = planNum(part);
+    head('Business plan', 'Your business plan, part ' + n + ' of ' + PLAN.length, part.title, [['My progress', '#progress'], ['My business plan', '#plan'], ['Part ' + n]]);
+    var cl = el('p', 'muted planc'); if (c) { cl.appendChild(document.createTextNode(c.label + ': ')); cl.appendChild(link('#course-' + c.slug, c.title)); root.appendChild(cl); }
+    root.appendChild(el('p', 'planintro', 'A few questions about your own business, from what this course taught. Your answers stay in this browser.'));
+    var wrap = el('div', 'planqs'), commits = [];
+    part.prompts.forEach(function (q) {
+      var id = 'plan-' + part.slug + '-' + q.id, box = el('div', 'planq');
+      var lb = el('label', null, q.q); lb.setAttribute('for', id); box.appendChild(lb);
+      var ta = el('textarea'); ta.id = id; ta.maxLength = PLAN_MAX; ta.rows = 4; ta.value = planGet(part.slug, q.id); ta.setAttribute('data-fk', id);
+      var desc = [], fr = planFrom(part, q);
+      if (fr) { var dl = el('p', 'muted small plandraw', 'Draws on: ' + fr); dl.id = id + '-from'; desc.push(dl.id); }
+      var stt = el('p', 'muted small plansaved', ''); stt.id = id + '-saved'; stt.setAttribute('aria-live', 'polite');
+      if (planGet(part.slug, q.id)) stt.textContent = 'Saved in this browser';   // fix round 1: an answer saved earlier shows its status at once (set before the line is in the page, so it is not announced)
+      if (desc.length) ta.setAttribute('aria-describedby', desc.join(' '));
+      var timer = null;
+      function commit() {   // autosave: debounced on input, at once on blur
+        clearTimeout(timer); timer = null;
+        var k = part.slug + ':' + q.id, v = ta.value.slice(0, PLAN_MAX);
+        if ((P.a[k] || '') === v || (!P.a[k] && !v.trim())) return;
+        if (v.trim()) P.a[k] = v; else delete P.a[k];
+        stt.textContent = planSave() ? 'Saved in this browser' : 'Not saved: this browser is blocking storage.';
+        window.dispatchEvent(new Event('su-plan'));
+      }
+      ta.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(commit, 400); });
+      ta.addEventListener('blur', commit);
+      commits.push(commit);
+      box.appendChild(ta); if (fr) box.appendChild(dl); box.appendChild(stt); wrap.appendChild(box);
+    });
+    root.appendChild(wrap);
+    // fix round 1: also save pending text when the page is hidden or left, so keystrokes inside the 400 ms wait are not lost.
+    // render() removes these two listeners before it draws the next page (no leaks, no duplicates).
+    function planFlush() { commits.forEach(function (f) { f(); }); }
+    function planVis() { if (document.visibilityState === 'hidden') planFlush(); }
+    window.addEventListener('pagehide', planFlush); document.addEventListener('visibilitychange', planVis);
+    planOff = function () { window.removeEventListener('pagehide', planFlush); document.removeEventListener('visibilitychange', planVis); };
+    var ct = el('div', 'ctas'); ct.style.marginTop = '24px';
+    ct.appendChild(link('#course-' + part.slug, 'Back to the course', 'btn ghost'));
+    ct.appendChild(link('#plan', 'Next: my business plan', 'btn'));
+    root.appendChild(ct);
+  }
+  // the whole plan: plan (printable; answers are plain text via textContent)
+  function pagePlan() {
+    head('Business plan', 'My business plan', 'All eight parts, in course order. Your answers stay in this browser.', [['My progress', '#progress'], ['My business plan']]);
+    // print-only heading (display:none on screen, so the screen h1 above stays the page's first and only visible h1)
+    var top = el('div', 'printonly plantop'); top.appendChild(el('h1', null, 'Your business plan')); top.appendChild(el('p', null, 'Made on Stand Up Founders')); root.appendChild(top);
+    var sm = el('p', 'plansum', planStarted() + ' of ' + PLAN.length + ' parts started.'); root.appendChild(sm);
+    var tools = el('div', 'ctas plantools'); tools.style.marginTop = '16px';
+    var pb = btn('Print / Save as PDF', '', function () { window.print(); }); pb.setAttribute('data-fk', 'planprint'); tools.appendChild(pb); root.appendChild(tools);
+    root.appendChild(el('p', 'muted small plantools', 'Choose Save as PDF in the print window.'));
+    PLAN.forEach(function (part) {
+      var c = planCourse(part.slug), n = planNum(part), s = el('section', 'planpart'); s.setAttribute('aria-labelledby', 'h-plan-' + part.slug);
+      var h = el('h2', 'h3', 'Part ' + n + ': ' + part.title); h.id = 'h-plan-' + part.slug; s.appendChild(h);
+      if (c) s.appendChild(el('p', 'muted small', c.label + ': ' + c.title));
+      part.prompts.forEach(function (q) {
+        s.appendChild(el('h3', 'planqh', q.q));
+        var v = planGet(part.slug, q.id);
+        if (v.trim()) s.appendChild(el('p', 'planans', v));
+        else s.appendChild(el('p', 'muted small planempty', 'Not answered yet'));
+      });
+      var wl = el('p', 'planedit'); var wa = link('#plan-' + part.slug, planAnswered(part) ? 'Edit this part' : 'Write this part'); wa.setAttribute('aria-label', (planAnswered(part) ? 'Edit' : 'Write') + ' part ' + n + ': ' + part.title); wl.appendChild(wa); s.appendChild(wl);
+      root.appendChild(s);
+    });
   }
   function pageNotFound() {
     head('Not found', 'We could not find that page', 'The link may be old or mistyped. Nothing is lost: your progress is still saved on this device.', [['Courses', '#courses'], ['Not found']]);
@@ -669,6 +876,7 @@
     box.appendChild(el('p', null, cc.done + ' done, ' + cc.skipped + ' skipped, ' + cc.left + ' not started, out of ' + cc.n + ' parts.' + (soonCount(c) ? ' ' + soonCount(c) + ' more are coming soon.' : '')));
     var bar = el('div', 'prog'); var bb = el('b'); bb.style.width = pct(cc.done + cc.skipped, cc.n); bar.appendChild(bb); bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-label', c.label + ': ' + (cc.done + cc.skipped) + ' of ' + cc.n + ' parts done'); bar.setAttribute('aria-valuemin', '0'); bar.setAttribute('aria-valuemax', String(cc.n)); bar.setAttribute('aria-valuenow', String(cc.done + cc.skipped)); box.appendChild(bar);
     root.appendChild(box);
+    var pc = planCard(c); if (pc) root.appendChild(pc);
     if (all && PUB) {
       var cb = el('div', 'box'); cb.style.marginTop = '18px'; cb.appendChild(el('span', 'label', 'Certificate'));
       var cf = el('form', 'inline'); cf.setAttribute('novalidate', '');
@@ -695,9 +903,14 @@
     if (!root) return;
     var ae = document.activeElement, fk = ae && ae.getAttribute ? ae.getAttribute('data-fk') : null, had = !!(ae && root.contains(ae));
     if (forceFk) { fk = forceFk; had = true; forceFk = null; }
+    if (planOff) { planOff(); planOff = null; }
     clear(root);
-    var h = current, f;
+    var h = current, f, pp;
+    document.body.classList.toggle('planmode', h === 'plan');   // the plan print stylesheet applies only on #plan
+    document.documentElement.classList.toggle('planmode', h === 'plan');   // fix round 1: lets print turn the page margins (html) white too
     if (h === 'courses') pageCourses();
+    else if (h === 'plan') pagePlan();
+    else if (/^plan-/.test(h)) { if ((pp = planPart(h.slice(5)))) pagePlanPart(pp); else pageNotFound(); }
     else if (/^review-/.test(h)) pageNotFound();
     else if (h === 'progress') pageProgress();
     else if (/^certificate-/.test(h)) { var cc9 = null; courses.forEach(function (x) { if ('certificate-' + x.slug === h) cc9 = x; }); if (cc9 && PUB && courseCounts(cc9).left === 0 && certState.slug === cc9.slug && certState.name) pageCertificate(cc9); else if (cc9) location.hash = '#done-' + cc9.slug; else pageNotFound(); }
@@ -726,6 +939,7 @@
       if (!ready) ready = boot();
       ready.then(render).catch(function (e) { if (root) { clear(root); root.appendChild(el('p', 'note', (PUB ? 'We could not load the courses. Check your connection and try again.' : 'The courses did not load (' + e.message + ').'))); } });
     },
+    leave: function () { if (planOff) { planOff(); planOff = null; } },   // fix round 2: app.js calls this when the new view is not the courses view
     resume: resume,
     isReady: isReady,
     streak: function () { return streakNow(); },
@@ -735,6 +949,7 @@
     isWatched: isWatched,
     watch: watchTrack,
     searchBox: searchBox,
+    planAllStarted: function () { return planStarted() === PLAN.length; },   // for the "Plan builder" badge (app.js)
     summary: function () { return courses.map(function (c) { var cc = courseCounts(c), fo = firstOpen(c), l1 = lessonItems(c)[0], started = cc.done + cc.skipped > 0 || !!(S.last && S.last.course === c.slug); var rs = resume(); var href = started && cc.left > 0 ? ((S.last && S.last.course === c.slug && rs) ? rs.href : (fo ? itemHref(c, fo.m, fo.i) : '#course-' + c.slug)) : (started ? '#done-' + c.slug : (l1 ? itemHref(c, l1.m, l1.i) : '#course-' + c.slug)); return { slug: c.slug, label: c.label, title: c.title, outcome: c.outcome, n: cc.n, done: cc.done + cc.skipped, left: cc.left, soon: soonCount(c), started: started, finished: started && cc.left === 0, href: href, courseHref: '#course-' + c.slug, cover: c.cover_image || '', coverAlt: c.cover_alt || '' }; }); },
     locate: function (id, isLesson) {
       for (var a = 0; a < courses.length; a++) { var c = courses[a];
