@@ -12,6 +12,7 @@
   var BASE = 'data/' + SET + '/';
   var KEY = 'stepup.v1.courses';
   var courses = [], lessons = {}, root = null, ready = null, current = 'courses', forceFk = null;
+  var showing = false;   // v5: true only while the courses view is the one on screen; set by show(), cleared by leave()
 
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); }
@@ -85,45 +86,45 @@
   var PKEY = 'stepup.v3.plan', PLAN_MAX = 1200;
   var PLAN = [
     { slug: 'book-1', title: 'Your starting point and your risk', prompts: [
-      { id: 'p1', q: 'Name one moment in your life that shapes how you take risk. How does it show up in the business you want to build?', from: ['m-a1'] },
-      { id: 'p2', q: 'What problem does your business fix, and for whom?', from: ['m-a3'] },
-      { id: 'p3', q: 'What is the biggest risk you are taking? What evidence would turn it from a bold bet into a calculated one?', from: ['m-a8'] },
-      { id: 'p4', q: 'Where is your line: your risk tolerance or your mission? If this fails, what will you write down so the failure becomes tuition?', from: ['m-a9'] }] },
-    { slug: 'book-2', title: 'Your conviction and your line', prompts: [
-      { id: 'p1', q: 'Write a first draft of your mission statement.', from: ['m-b14'] },
-      { id: 'p2', q: 'What is your conviction about this business, and what evidence separates it from fantasy?', from: ['m-b3', 'm-b6'] },
-      { id: 'p3', q: 'What would smart money look like for you, and what money would you turn down?', from: ['m-b2b'] },
-      { id: 'p4', q: 'Who will you hold accountable this month, and how? What are your top three priorities, and what will you say no to?', from: ['m-b9', 'm-b11'] }] },
-    { slug: 'book-3', title: 'Your core habit', prompts: [
-      { id: 'p1', q: 'Which one daily habit does your business need most? Describe the process, not just the goal.', from: ['m-c1'] },
-      { id: 'p2', q: 'What cue will start it, and which habit you already do will you stack it on?', from: ['m-c2'] },
-      { id: 'p3', q: 'Who will watch, and what will it cost you if you skip it?', from: ['m-c13'] },
-      { id: 'p4', q: 'Finish this sentence: I am the kind of founder who ...', from: ['m-c11'] }] },
-    { slug: 'book-4', title: 'How people see you', prompts: [
-      { id: 'p1', q: 'Who do you serve, and what narrow niche do you want to be known for?', from: ['m-d1'] },
-      { id: 'p2', q: 'People form an image of you before they meet you. What three words do you want that image to hold?', from: ['m-d4', 'm-d5'] },
-      { id: 'p3', q: 'What moment in your business would make a customer want to refer you to someone else?', from: ['m-d6'] },
-      { id: 'p4', q: 'What is one asset (a guide, a page, a recorded talk) that could educate people without you in the room?', from: ['m-d14'] }] },
-    { slug: 'book-5', title: 'Your toughest deal', prompts: [
-      { id: 'p1', q: 'Think of the toughest deal ahead of you: a customer, a supplier, a partner or an investor. What is your real aim before any offer arrives?', from: ['m-e3'] },
-      { id: 'p2', q: 'What will you prepare that the other side will not, and which of your assumptions do you need to check?', from: ['m-e5'] },
-      { id: 'p3', q: 'When the talk gets tense, how will you slow down and name what the other person is feeling?', from: ['m-e1', 'm-e2'] },
-      { id: 'p4', q: 'Which of your values will you not trade, even for a good offer?', from: ['m-e9'] }] },
-    { slug: 'book-6', title: 'Your state and your anchors', prompts: [
-      { id: 'p1', q: 'Which state do you need on a hard business day (calm, confident, focused)? Describe it.', from: ['m-f1', 'm-f7'] },
-      { id: 'p2', q: 'Which cue (a word, an object, a place, a gesture) will you attach to that feeling as an anchor?', from: ['m-f3'] },
-      { id: 'p3', q: 'Name one thing in your business you cannot control. What response will you choose?', from: ['m-f4'] },
-      { id: 'p4', q: 'Which words do you want to repeat to yourself and your team until you believe them?', from: ['m-f5'] }] },
-    { slug: 'book-7', title: 'Your value', prompts: [
-      { id: 'p1', q: 'In one sentence, what value does your business create, and for whom?', from: ['m-g1'] },
-      { id: 'p2', q: 'How will you make that value recognized? What can people see that proves it?', from: ['m-g1'] },
-      { id: 'p3', q: 'How will you capture it: what will you ask to be paid, and what will you refuse, even for security?', from: ['m-g1'] },
-      { id: 'p4', q: 'On what day each month will you write down what you contributed?', from: ['m-g1'] }] },
-    { slug: 'book-8', title: 'Your brand on one page', prompts: [
-      { id: 'p1', q: 'What does your business represent? What purpose would remain if your profession disappeared?', from: ['m-h1'] },
-      { id: 'p2', q: 'Where is your business going? Write the direction in one sentence: the problem you fix and what no one else can truthfully claim.', from: ['m-h1'] },
-      { id: 'p3', q: 'What will you do again and again so that people see your values, not just hear them?', from: ['m-h1'] },
-      { id: 'p4', q: 'In one sentence, describe the voice you want people to remember: its pace, its pauses, its tone.', from: ['m-h1'] }] }
+      { id: 'p1', q: 'Name one moment in your life that shapes how you take risk. How does it show up in the business you want to build?', from: ['m-a1'], ex: 'The owner watched a relative\'s shop close after one big expansion nobody had tested. Now every big idea gets tried small first.' },
+      { id: 'p2', q: 'What problem does your business fix, and for whom?', from: ['m-a3'], ex: 'People nearby want fresh bread before work, but the closest bakery opens at 9 and sells mostly pre-packed loaves.' },
+      { id: 'p3', q: 'What is the biggest risk you are taking? What evidence would turn it from a bold bet into a calculated one?', from: ['m-a8'], ex: 'Risk: signing a lease for a bigger kitchen. Evidence first: 30 neighbors pre-ordering a month of weekly bread boxes before signing anything.' },
+      { id: 'p4', q: 'Where is your line: your risk tolerance or your mission? If this fails, what will you write down so the failure becomes tuition?', from: ['m-a9'], ex: 'The line is the mission: stay a neighborhood bakery and never chase supermarket deals. If the bigger kitchen fails, write down what the pre-orders and the first three months of sales showed, and what to test smaller next time. That note is the tuition.' }] },
+    { slug: 'book-2', title: 'Your conviction and your line', builds: [{ k: 'book-1:p2', label: 'Part 1, the problem you fix' }, { k: 'book-1:p3', label: 'Part 1, the biggest risk you named' }], prompts: [
+      { id: 'p1', q: 'Write a first draft of your mission statement.', from: ['m-b14'], ex: 'Corner Loaf bakes fresh bread every morning so neighbors start their day with something made nearby.' },
+      { id: 'p2', q: 'What is your conviction about this business, and what evidence separates it from fantasy?', from: ['m-b3', 'm-b6'], ex: 'Conviction: people will pay a little more for bread baked that morning. Evidence: ask 20 customers, work out the cost of each loaf, and compare prices with the shops nearby.' },
+      { id: 'p3', q: 'What would smart money look like for you, and what money would you turn down?', from: ['m-b2b'], ex: 'Smart money: a local flour supplier who offers credit and introduces other cafes. Turned down: a lender who wants a say in the recipes and the menu.' },
+      { id: 'p4', q: 'Who will you hold accountable this month, and how? What are your top three priorities, and what will you say no to?', from: ['m-b9', 'm-b11'], ex: 'The owner will hold the second baker, and themselves, to this month\'s goals, checked together every Friday after closing. Top three: open at 6 every day, reach 30 bread-box pre-orders, train the second baker. Say no to: a catering order that would break the morning routine.' }] },
+    { slug: 'book-3', title: 'Your core habit', builds: [{ k: 'book-2:p1', label: 'Part 2, your mission' }], prompts: [
+      { id: 'p1', q: 'Which one daily habit does your business need most? Describe the process, not just the goal.', from: ['m-c1'], ex: 'A 15-minute close-down each evening: check tomorrow\'s orders, set out the ingredients, and note what sold out.' },
+      { id: 'p2', q: 'What cue will start it, and which habit you already do will you stack it on?', from: ['m-c2'], ex: 'Cue: turning the sign from Open to Closed. Stack it on a habit already done every night: counting the till.' },
+      { id: 'p3', q: 'Who will watch, and what will it cost you if you skip it?', from: ['m-c13'], ex: 'The business partner reads the close-down sheet each morning. If it is skipped, the owner buys the team\'s coffee that day.' },
+      { id: 'p4', q: 'Finish this sentence: I am the kind of founder who ...', from: ['m-c11'], ex: 'I am the kind of founder who gets ready the night before.' }] },
+    { slug: 'book-4', title: 'How people see you', builds: [{ k: 'book-1:p2', label: 'Part 1, the problem you fix' }, { k: 'book-3:p4', label: 'Part 3, the kind of founder you are becoming' }], prompts: [
+      { id: 'p1', q: 'Who do you serve, and what narrow niche do you want to be known for?', from: ['m-d1'], ex: 'Working neighbors within a ten-minute walk, known for sourdough that is fresh before 7 a.m.' },
+      { id: 'p2', q: 'People form an image of you before they meet you. What three words do you want that image to hold?', from: ['m-d4', 'm-d5'], ex: 'Warm, reliable, local.' },
+      { id: 'p3', q: 'What moment in your business would make a customer want to refer you to someone else?', from: ['m-d6'], ex: 'A regular\'s order is ready and labeled with their name before they walk in.' },
+      { id: 'p4', q: 'What is one asset (a guide, a page, a recorded talk) that could educate people without you in the room?', from: ['m-d14'], ex: 'A one-page guide, \'How to keep sourdough fresh for a week\', kept at the counter and on the shop\'s page.' }] },
+    { slug: 'book-5', title: 'Your toughest deal', builds: [{ k: 'book-1:p3', label: 'Part 1, the biggest risk you named' }, { k: 'book-2:p1', label: 'Part 2, your mission' }], prompts: [
+      { id: 'p1', q: 'Think of the toughest deal ahead of you: a customer, a supplier, a partner or an investor. What is your real aim before any offer arrives?', from: ['m-e3'], ex: 'A cafe down the road wants 40 loaves a day at a low price. The real aim: steady weekly orders that do not squeeze the shop\'s own customers, not the biggest order.' },
+      { id: 'p2', q: 'What will you prepare that the other side will not, and which of your assumptions do you need to check?', from: ['m-e5'], ex: 'Prepare the real cost per loaf, the oven\'s daily limit, and what the cafe pays now. Assumption to check: that the cafe wants one supplier.' },
+      { id: 'p3', q: 'When the talk gets tense, how will you slow down and name what the other person is feeling?', from: ['m-e1', 'm-e2'], ex: 'Pause before replying, repeat their last words back, then say: It sounds like you are worried about cost.' },
+      { id: 'p4', q: 'Which of your values will you not trade, even for a good offer?', from: ['m-e9'], ex: 'Will not trade: baking fresh every morning, and never selling day-old bread as fresh.' }] },
+    { slug: 'book-6', title: 'Your state and your anchors', builds: [{ k: 'book-1:p3', label: 'Part 1, the biggest risk you named' }, { k: 'book-3:p1', label: 'Part 3, your core habit' }], prompts: [
+      { id: 'p1', q: 'Which state do you need on a hard business day (calm, confident, focused)? Describe it.', from: ['m-f1', 'm-f7'], ex: 'Calm and focused at 5 a.m. when the first batch is running late: slow breaths, one task at a time, a low and even voice with the team.' },
+      { id: 'p2', q: 'Which cue (a word, an object, a place, a gesture) will you attach to that feeling as an anchor?', from: ['m-f3'], ex: 'The word steady, said while pressing thumb and finger together, practiced on quiet mornings first to see whether it helps.' },
+      { id: 'p3', q: 'Name one thing in your business you cannot control. What response will you choose?', from: ['m-f4'], ex: 'A supplier\'s delivery arrives late. Response: switch to the backup recipe and tell customers plainly.' },
+      { id: 'p4', q: 'Which words do you want to repeat to yourself and your team until you believe them?', from: ['m-f5'], ex: 'We fix it today. Small steps, every morning.' }] },
+    { slug: 'book-7', title: 'Your value', builds: [{ k: 'book-4:p1', label: 'Part 4, who you serve and your niche' }, { k: 'book-2:p1', label: 'Part 2, your mission' }], prompts: [
+      { id: 'p1', q: 'In one sentence, what value does your business create, and for whom?', from: ['m-g1'], ex: 'Corner Loaf gives neighbors fresh bread and a friendly start to the day, so they do not have to hunt for it.' },
+      { id: 'p2', q: 'How will you make that value recognized? What can people see that proves it?', from: ['m-g1'], ex: 'Bake times posted at the counter, a handwritten \'baked at 5:40\' tag on each loaf, and a customer comment board.' },
+      { id: 'p3', q: 'How will you capture it: what will you ask to be paid, and what will you refuse, even for security?', from: ['m-g1'], ex: 'Ask a price that covers ingredients, wages, rent and fair pay for the owner. Refuse to drop below it, even for a guaranteed contract that would keep the ovens busy.' },
+      { id: 'p4', q: 'On what day each month will you write down what you contributed?', from: ['m-g1'], ex: 'The first Monday of each month: write down what was baked, which new regulars came, and what was learned.' }] },
+    { slug: 'book-8', title: 'Your brand on one page', builds: [{ k: 'book-1:p2', label: 'Part 1, the problem you fix' }, { k: 'book-2:p1', label: 'Part 2, your mission' }, { k: 'book-4:p2', label: 'Part 4, the three words you want people to see' }, { k: 'book-7:p1', label: 'Part 7, the value you create' }], prompts: [
+      { id: 'p1', q: 'What does your business represent? What purpose would remain if your profession disappeared?', from: ['m-h1'], ex: 'Corner Loaf stands for care for the neighborhood. If baking disappeared, the purpose would remain: giving people a good start to the day.' },
+      { id: 'p2', q: 'Where is your business going? Write the direction in one sentence: the problem you fix and what no one else can truthfully claim.', from: ['m-h1'], ex: 'Corner Loaf is becoming the street\'s trusted morning stop for people who need fresh bread before work, and it is the only bakery on the street with loaves out of the oven before 7.' },
+      { id: 'p3', q: 'What will you do again and again so that people see your values, not just hear them?', from: ['m-h1'], ex: 'Open on time, bake fresh every day, and remember the regulars\' names.' },
+      { id: 'p4', q: 'In one sentence, describe the voice you want people to remember: its pace, its pauses, its tone.', from: ['m-h1'], ex: 'Unhurried and warm: a slow, friendly pace, a short pause before answering, and plain words.' }] }
   ];
   var PLAN_KEYS = {}; PLAN.forEach(function (p) { p.prompts.forEach(function (q) { PLAN_KEYS[p.slug + ':' + q.id] = 1; }); });
   function planFresh() { return { v: 1, a: {} }; }
@@ -140,6 +141,24 @@
   function planPart(slug) { for (var x = 0; x < PLAN.length; x++) if (PLAN[x].slug === slug) return PLAN[x]; return null; }
   function planAnswered(part) { return part.prompts.filter(function (q) { return !!planGet(part.slug, q.id).trim(); }).length; }
   function planStarted() { return PLAN.filter(function (p) { return planAnswered(p) > 0; }).length; }
+  // v5: "Your plan on one page" (#plan): one key answer per part, keys are "<slug>:<promptId>"
+  var PLAN_ONEPAGE = [
+    { k: 'book-1:p2', label: 'The problem you fix' },
+    { k: 'book-2:p1', label: 'Your mission' },
+    { k: 'book-3:p1', label: 'Your core habit' },
+    { k: 'book-4:p2', label: 'How you want to be seen (three words)' },
+    { k: 'book-5:p1', label: 'Your real aim in a tough deal' },
+    { k: 'book-6:p1', label: 'The state you need on a hard day' },
+    { k: 'book-7:p1', label: 'The value you create' },
+    { k: 'book-8:p4', label: 'Your voice' }
+  ];
+  // v5: shorten a saved answer to about n characters (cut at a word break when one is close), with an ellipsis
+  function planShort(t, n) {
+    t = String(t || '').trim(); if (t.length <= n) return t;
+    var c = t.slice(0, n), sp = c.lastIndexOf(' '); if (sp > n - 40) c = c.slice(0, sp);
+    c = c.replace(/[\uD800-\uDBFF]$/, '');
+    return c.replace(/[\s.,;:]+$/, '') + '…';
+  }
   // Public site: an item is READY when it has a lesson file (or a video). Others show as "Coming soon", greyed, not clickable.
   // Items with no lesson file show "Coming soon" when unbuilt. Level checks and workshops have content but no lesson file;
   // set SOON_INTERACTIVE = false to show them as ready again (one-line switch).
@@ -782,6 +801,15 @@
     head('Business plan', 'Your business plan, part ' + n + ' of ' + PLAN.length, part.title, [['My progress', '#progress'], ['My business plan', '#plan'], ['Part ' + n]]);
     var cl = el('p', 'muted planc'); if (c) { cl.appendChild(document.createTextNode(c.label + ': ')); cl.appendChild(link('#course-' + c.slug, c.title)); root.appendChild(cl); }
     root.appendChild(el('p', 'planintro', 'A few questions about your own business, from what this course taught. Your answers stay in this browser.'));
+    root.appendChild(el('p', 'muted small planexnote', 'The examples come from one made-up business, Corner Loaf, a small neighborhood bakery. It is not a real business.'));   // v5
+    // v5: "From your plan so far": the student's own earlier answers this part builds on (only those that exist; no box if none)
+    var bl = (part.builds || []).filter(function (b) { return !!(P.a[b.k] || '').trim(); });
+    if (bl.length) {
+      var fb = el('section', 'planfrom'); fb.setAttribute('aria-labelledby', 'h-planfrom');
+      var fh = el('h2', 'planfromh', 'From your plan so far'); fh.id = 'h-planfrom'; fb.appendChild(fh);
+      bl.forEach(function (b) { var it = el('div', 'planfromi'); it.appendChild(el('p', 'muted small planfroml', b.label)); it.appendChild(el('p', 'planfroma', planShort(P.a[b.k], 280))); fb.appendChild(it); });
+      root.appendChild(fb);
+    }
     var wrap = el('div', 'planqs'), commits = [];
     part.prompts.forEach(function (q) {
       var id = 'plan-' + part.slug + '-' + q.id, box = el('div', 'planq');
@@ -804,7 +832,12 @@
       ta.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(commit, 400); });
       ta.addEventListener('blur', commit);
       commits.push(commit);
-      box.appendChild(ta); if (fr) box.appendChild(dl); box.appendChild(stt); wrap.appendChild(box);
+      box.appendChild(ta); if (fr) box.appendChild(dl); box.appendChild(stt);
+      if (q.ex) {   // v5: example from the made-up business; native details, collapsed, never put into the textarea or saved
+        var xd = el('details', 'planex'); xd.appendChild(el('summary', null, 'See an example (made-up business)'));
+        xd.appendChild(el('p', 'muted small planext', 'Example (made-up business): ' + q.ex)); box.appendChild(xd);
+      }
+      wrap.appendChild(box);
     });
     root.appendChild(wrap);
     // fix round 1: also save pending text when the page is hidden or left, so keystrokes inside the 400 ms wait are not lost.
@@ -827,6 +860,18 @@
     var tools = el('div', 'ctas plantools'); tools.style.marginTop = '16px';
     var pb = btn('Print / Save as PDF', '', function () { window.print(); }); pb.setAttribute('data-fk', 'planprint'); tools.appendChild(pb); root.appendChild(tools);
     root.appendChild(el('p', 'muted small plantools', 'Choose Save as PDF in the print window.'));
+    // v5: "Your plan on one page": prints as page 1 (break-after: page in the print stylesheet)
+    var op = el('section', 'planone'); op.setAttribute('aria-labelledby', 'h-planone');
+    var oh = el('h2', 'h3', 'Your plan on one page'); oh.id = 'h-planone'; op.appendChild(oh);
+    op.appendChild(el('p', 'muted small planonenote', 'Full answers follow.'));
+    var odl = el('dl', 'planonel');
+    PLAN_ONEPAGE.forEach(function (o) {
+      var slug = o.k.split(':')[0], part = planPart(slug), n = planNum(part), v = (P.a[o.k] || '').trim();
+      var dt = el('dt'); var pa = link('#plan-' + slug, 'Part ' + n, 'muted small planonep'); pa.setAttribute('aria-label', 'Part ' + n + ': ' + part.title); dt.appendChild(pa);
+      dt.appendChild(el('span', 'planonek', o.label)); odl.appendChild(dt);
+      odl.appendChild(v ? el('dd', 'planonea', planShort(v, 240)) : el('dd', 'muted small planempty', 'Not answered yet'));
+    });
+    op.appendChild(odl); root.appendChild(op);
     PLAN.forEach(function (part) {
       var c = planCourse(part.slug), n = planNum(part), s = el('section', 'planpart'); s.setAttribute('aria-labelledby', 'h-plan-' + part.slug);
       var h = el('h2', 'h3', 'Part ' + n + ': ' + part.title); h.id = 'h-plan-' + part.slug; s.appendChild(h);
@@ -901,6 +946,9 @@
   }
   function render() {
     if (!root) return;
+    // v5: a late render (course data or a lesson arriving after the student moved to another view) does nothing:
+    // no page drawn, no pagehide/visibilitychange listeners added, no planmode class set.
+    if (!showing) return;
     var ae = document.activeElement, fk = ae && ae.getAttribute ? ae.getAttribute('data-fk') : null, had = !!(ae && root.contains(ae));
     if (forceFk) { fk = forceFk; had = true; forceFk = null; }
     if (planOff) { planOff(); planOff = null; }
@@ -935,11 +983,11 @@
   }
   window.SUCourses = {
     show: function (h) {
-      current = h; root = document.getElementById('courses-root');
+      current = h; showing = true; root = document.getElementById('courses-root');
       if (!ready) ready = boot();
       ready.then(render).catch(function (e) { if (root) { clear(root); root.appendChild(el('p', 'note', (PUB ? 'We could not load the courses. Check your connection and try again.' : 'The courses did not load (' + e.message + ').'))); } });
     },
-    leave: function () { if (planOff) { planOff(); planOff = null; } },   // fix round 2: app.js calls this when the new view is not the courses view
+    leave: function () { showing = false; if (planOff) { planOff(); planOff = null; } },   // v5: also marks the courses view as not showing, so a late render() does nothing   // fix round 2: app.js calls this when the new view is not the courses view
     resume: resume,
     isReady: isReady,
     streak: function () { return streakNow(); },

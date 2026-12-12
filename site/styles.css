@@ -654,4 +654,34 @@ p.planedit{margin:var(--s2) 0 0}p.planedit a{display:inline-block;padding:10px 0
   body.planmode .planpart{max-width:none;border:0;border-top:1px solid #000;padding:10pt 0 0;margin-top:14pt;break-inside:avoid;page-break-inside:avoid}
   body.planmode p.planans{white-space:pre-wrap;overflow-wrap:anywhere;max-width:none}
   body.planmode .plansum{margin:0}
+  /* v5: the one-page summary prints as page 1, then the 8 full sections start on page 2 */
+  body.planmode .planone{max-width:none;border:0;padding:0;margin:14pt 0 0;break-after:page;page-break-after:always}
+  body.planmode .planonep{display:none!important}
+  body.planmode dl.planonel dt{margin-top:9pt}
+  body.planmode dd.planonea{white-space:pre-wrap;overflow-wrap:anywhere;max-width:none}
 }
+
+/* v5: "From your plan so far" (plan part page), examples per prompt, "Your plan on one page" (#plan). Muted; no gold. */
+.planexnote{margin:var(--s1) 0 0;max-width:60ch}
+.planfrom{margin-top:var(--s3);max-width:760px;border-left:2px solid var(--line-2);padding:var(--s1) 0 var(--s1) var(--s2);min-width:0}
+h2.planfromh{font-family:inherit;font-size:.85rem;font-weight:400;letter-spacing:.06em;text-transform:uppercase;color:var(--grey);margin:0 0 4px}
+.planfromi{margin-top:var(--s1)}
+p.planfroml{margin:0 0 2px}
+p.planfroma{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;max-width:68ch;color:var(--grey)}
+details.planex{margin-top:6px}
+details.planex>summary{cursor:pointer;color:var(--grey);font-size:.9rem;display:list-item;list-style:disclosure-closed inside;min-height:44px;padding:10px 0;box-sizing:border-box}
+details[open].planex>summary{list-style-type:disclosure-open}
+details.planex>summary:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+p.planext{margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;max-width:68ch}
+.planone{border:1px solid var(--line-2);padding:var(--s3);margin-top:var(--s3);max-width:760px;min-width:0}
+.planone .h3{margin-bottom:4px}
+p.planonenote{margin:0}
+dl.planonel{margin:var(--s2) 0 0}
+dl.planonel dt{margin-top:var(--s2);display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px}
+dl.planonel dt:first-child{margin-top:0}
+a.planonep{display:inline-flex;align-items:center;min-height:44px;padding:0 2px}
+span.planonek{font-weight:600;color:var(--cream)}
+dl.planonel dd{margin:2px 0 0}
+dd.planonea{white-space:pre-wrap;overflow-wrap:anywhere;max-width:68ch}
+@media(max-width:560px){.planone{padding:var(--s2)}.planfrom{padding-left:var(--s1)}}
+@media print{.planex,.planexnote,.planfrom{display:none!important}}
