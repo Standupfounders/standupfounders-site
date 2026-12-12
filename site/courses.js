@@ -75,6 +75,7 @@
   var S = load();
   var storageOK = (function () { try { localStorage.setItem('su.t', '1'); localStorage.removeItem('su.t'); return true; } catch (e) { return false; } })();
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+  var EKEY = 'stepup.v2.engage';   // daily goal, daily lesson counts, badge dates (app.js)
   var APPKEY = 'stepup.v1.progress';   // the class-page progress key used by app.js
   // Public site: an item is READY when it has a lesson file (or a video). Others show as "Coming soon", greyed, not clickable.
   // Items with no lesson file show "Coming soon" when unbuilt. Level checks and workshops have content but no lesson file;
@@ -87,11 +88,19 @@
   function around(c, i) { var s = seq(c), k = -1; for (var x = 0; x < s.length; x++) if (s[x].i === i) { k = x; break; } return { prev: s[k - 1] || null, next: s[k + 1] || null }; }
   function courseCounts(c) { var n = 0, d = 0, k = 0; seq(c).forEach(function (x) { n++; var st = state(x.i); if (st === 'done') d++; else if (st === 'skipped') k++; }); return { n: n, done: d, skipped: k, left: n - d - k }; }
   function firstOpen(c) { var s = seq(c); for (var x = 0; x < s.length; x++) { var st = state(s[x].i); if (st !== 'done' && st !== 'skipped') return s[x]; } return s[0] || null; }
+  // same Continue rule as app.js targetIn(): the last-opened item in this course if it is not done, else the next not-done item after it, else the first not-done item
+  function contIn(c) { var s = seq(c), at = -1; function open(x) { var st = state(x.i); return st !== 'done' && st !== 'skipped'; } if (S.last && S.last.course === c.slug) for (var k = 0; k < s.length; k++) if (s[k].i.id === S.last.item) { at = k; break; } if (at >= 0 && open(s[at])) return s[at]; for (var j = at + 1; j < s.length; j++) if (open(s[j])) return s[j]; return firstOpen(c); }
   function lessonItems(c) { return seq(c).filter(function (x) { return x.i.lesson; }); }
   function saveNote() { var p = el('p', 'muted small', storageOK ? 'Your progress is saved on this device, in this browser. Nothing is sent anywhere.' : 'Your browser is blocking storage, so your progress, notes and answers will not be kept when you close this page.'); if (!storageOK) p.className = 'note'; return p; }
+  function stepTick(id, on) {   // keeps the lesson stepper ticks live without a redraw
+    var a = root && root.querySelector('.stepper a[data-jump="' + id + '"]'); if (!a) return;
+    var li = a.parentNode, n = Array.prototype.indexOf.call(li.parentNode.children, li) + 1, lab = a.querySelector('.stept b');
+    li.className = on ? 'ok' : ''; a.querySelector('.stepn').textContent = on ? '\u2713' : String(n);
+    if (on && lab) a.setAttribute('aria-label', lab.textContent + ', done'); else a.removeAttribute('aria-label');
+  }
   function exportProgress() {
     var o = { app: 'Stand Up Founders', exported: new Date().toISOString(), data: {} };
-    [KEY].forEach(function (k) { try { var v = localStorage.getItem(k); if (v) o.data[k] = JSON.parse(v); } catch (e) {} });
+    [KEY, EKEY].forEach(function (k) { try { var v = localStorage.getItem(k); if (v) o.data[k] = JSON.parse(v); } catch (e) {} });
     var blob = new Blob([JSON.stringify(o, null, 1)], { type: 'application/json' }), a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = 'stand-up-progress.json'; document.body.appendChild(a); a.click();
     setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
@@ -119,8 +128,14 @@
           }
           localStorage.setItem(k, JSON.stringify(d)); n++;
         });
+        var e = o.data[EKEY]; if (n && e && typeof e === 'object' && e.v === 1) {   // engagement data: goal, per-day lesson counts, badge dates
+          var ce = { v: 1, goal: [1, 2, 3].indexOf(e.goal) >= 0 ? e.goal : 1, daily: {}, badges: {}, seen: {}, init: true }, okD = /^\d{4}-\d{2}-\d{2}$/;
+          if (e.daily && typeof e.daily === 'object') Object.keys(e.daily).slice(-120).forEach(function (k) { var v = +e.daily[k]; if (okD.test(k) && v > 0 && v < 1000) ce.daily[k] = Math.floor(v); });
+          if (e.badges && typeof e.badges === 'object') ['first-lesson', 'first-module', 'first-course', 'streak-7', 'lessons-25', 'lessons-100'].forEach(function (k) { if (okD.test(String(e.badges[k]))) ce.badges[k] = String(e.badges[k]); });
+          localStorage.setItem(EKEY, JSON.stringify(ce));
+        } else if (n) localStorage.removeItem(EKEY);
         if (!n) throw new Error('no progress found in that file');
-        S = load(); toast('Progress imported. It replaced what this browser had.'); render();
+        S = load(); window.dispatchEvent(new Event('su-engage-reset')); toast('Progress imported. It replaced what this browser had.'); render();
       } catch (e) { msg.textContent = 'That file could not be imported (' + e.message + '). Nothing was changed.'; toast('That file could not be imported. Nothing was changed.'); }
     };
     r.onerror = function () { msg.textContent = 'That file could not be read. Nothing was changed.'; };
@@ -138,8 +153,8 @@
     var del = el('button', 'btn ghost', 'Delete all my data on this device'); del.type = 'button'; var armed = false;
     del.addEventListener('click', function () {
       if (!armed) { armed = true; del.textContent = 'Press again to delete everything'; return; }
-      try { [KEY, APPKEY, 'stepup.v1.community'].forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {}
-      S = fresh(); toast('All your progress, notes and answers on this device were deleted.'); render();
+      try { [KEY, APPKEY, 'stepup.v1.community', EKEY].forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {}
+      S = fresh(); window.dispatchEvent(new Event('su-engage-reset')); toast('All your progress, notes and answers on this device were deleted.'); render();
     });
     row.appendChild(inp); row.appendChild(lb); row.appendChild(del); b.appendChild(row); b.appendChild(msg); return b;
   }
@@ -195,7 +210,7 @@
     root.appendChild(el('h1', 'h1', title));
     if (lede) { var p = el('p', 'lede small', lede); p.style.marginTop = '14px'; root.appendChild(p); }
   }
-  function headerLine(c, lesson) { var n = el('div', 'note'); n.style.marginTop = '18px'; if (!PUB) n.appendChild(el('span', 'ph', 'Course header')); n.appendChild(document.createTextNode((PUB ? '' : ' ') + c.header_line)); if (c.page_text && !lesson) n.appendChild(el('p', 'small muted', PUB ? c.page_text.replace(/Stand Up is not affiliated with or endorsed by the authors or publishers\.\s*/, '') : c.page_text)); return n; }
+  function headerLine(c, lesson) { var n = el('div', lesson ? 'note disclaim' : 'note'); n.style.marginTop = '18px'; if (!PUB) n.appendChild(el('span', 'ph', 'Course header')); n.appendChild(document.createTextNode((PUB ? '' : ' ') + c.header_line)); if (c.page_text && !lesson) n.appendChild(el('p', 'small muted', PUB ? c.page_text.replace(/Stand Up is not affiliated with or endorsed by the authors or publishers\.\s*/, '') : c.page_text)); return n; }
   function badge(s) { var b = el('span', 'badge ' + (s || 'none'), stateLabel(s)); return b; }
   function rhythm(c) {
     var wrap = el('div', 'rhythm'); wrap.setAttribute('role', 'list'); wrap.setAttribute('aria-label', PUB ? 'Suggested weekly rhythm' : 'Suggested twelve-week rhythm');
@@ -262,11 +277,11 @@
         var pb = el('div', 'body'); pb.appendChild(el('span', 'label', c.label));
         var ph3 = el('h2'); ph3.appendChild(link('#course-' + c.slug, c.title)); pb.appendChild(ph3);
         pb.appendChild(el('p', null, c.outcome));
-        var pbar = el('div', 'prog'), pbi = el('b'), pdn = cc0.done + cc0.skipped; pbi.style.width = pct(pdn, cc0.n); pbar.appendChild(pbi); pbar.setAttribute('role', 'progressbar'); pbar.setAttribute('aria-label', c.label + ': ' + pdn + ' of ' + cc0.n + ' items handled'); pbar.setAttribute('aria-valuemin', '0'); pbar.setAttribute('aria-valuemax', String(cc0.n)); pbar.setAttribute('aria-valuenow', String(pdn)); pb.appendChild(pbar);
-        var pf = el('div', 'foot'); pf.appendChild(el('span', 'ph', seq(c).length + ' ready' + (soonCount(c) ? ' \u00b7 ' + soonCount(c) + ' coming soon' : '') + ' \u00b7 ' + c.modules.length + ' modules'));
+        var pbar = el('div', 'prog'), pbi = el('b'), pdn = cc0.done + cc0.skipped; pbi.style.width = pct(pdn, cc0.n); pbar.appendChild(pbi); pbar.setAttribute('role', 'progressbar'); pbar.setAttribute('aria-label', c.label + ': ' + pdn + ' of ' + cc0.n + ' parts done'); pbar.setAttribute('aria-valuemin', '0'); pbar.setAttribute('aria-valuemax', String(cc0.n)); pbar.setAttribute('aria-valuenow', String(pdn)); pb.appendChild(pbar);
+        var pf = el('div', 'foot'); pf.appendChild(el('span', 'ph', seq(c).length + ' parts' + (soonCount(c) ? ' \u00b7 ' + soonCount(c) + ' coming soon' : '') + ' \u00b7 ' + c.modules.length + ' modules'));
         var started = cc0.done + cc0.skipped > 0 || (S.last && S.last.course === c.slug);
-        if (started) pf.appendChild(el('span', 'ph', cc0.done + cc0.skipped + ' of ' + cc0.n + ' done'));
-        if (started && cc0.left > 0) { var fo0 = firstOpen(c), tgt = (S.last && S.last.course === c.slug && resume()) ? resume().href : (fo0 ? itemHref(c, fo0.m, fo0.i) : '#course-' + c.slug); var ca = link(tgt, 'Continue', 'btn'); pf.appendChild(ca); }
+        if (started) pf.appendChild(el('span', 'ph', cc0.done + cc0.skipped + ' of ' + cc0.n + ' parts done'));
+        if (started && cc0.left > 0) { var fo0 = contIn(c), tgt = fo0 ? itemHref(c, fo0.m, fo0.i) : '#course-' + c.slug; var ca = link(tgt, 'Continue', 'btn'); pf.appendChild(ca); }
         else if (started && cc0.left === 0) pf.appendChild(link('#done-' + c.slug, 'Finished: see summary', 'btn ghost'));
         else if (firstL) { var fa = link(itemHref(c, firstL.m, firstL.i), 'Open first lesson', 'btn ghost'); pf.appendChild(fa); }
         pb.appendChild(pf); pc.appendChild(pb); g.appendChild(pc); return;
@@ -276,7 +291,7 @@
       var b = el('div', 'body'); b.appendChild(el('span', 'label', c.label)); b.appendChild(el('h3', null, c.title));
       b.appendChild(el('p', null, c.outcome));
       var cnt = 0, done = 0; allItems(c).forEach(function (x) { cnt++; var s = state(x.i); if (s === 'done' || s === 'skipped') done++; });
-      var f = el('div', 'foot'); f.appendChild(el('span', 'ph', done + ' of ' + cnt + ' items handled')); f.appendChild(el('span', 'ph', c.modules.length + ' modules so far')); b.appendChild(f);
+      var f = el('div', 'foot'); f.appendChild(el('span', 'ph', done + ' of ' + cnt + ' parts done')); f.appendChild(el('span', 'ph', c.modules.length + ' modules so far')); b.appendChild(f);
       a.appendChild(b); g.appendChild(a);
     });
     root.appendChild(g);
@@ -291,7 +306,7 @@
     if (PUB) {
       var cc1 = courseCounts(c), ct = el('div', 'ctas'); ct.style.marginTop = '20px';
       var started1 = cc1.done + cc1.skipped > 0 || (S.last && S.last.course === c.slug), fo1 = firstOpen(c), l1 = lessonItems(c)[0];
-      if (started1 && cc1.left > 0 && fo1) ct.appendChild(link((S.last && S.last.course === c.slug && resume()) ? resume().href : itemHref(c, fo1.m, fo1.i), 'Continue where you left off', 'btn'));
+      if (started1 && cc1.left > 0 && fo1) { var tc1 = contIn(c) || fo1; ct.appendChild(link(itemHref(c, tc1.m, tc1.i), 'Continue where you left off', 'btn')); }
       else if (started1) ct.appendChild(link('#done-' + c.slug, 'Course summary', 'btn'));
       else if (l1) ct.appendChild(link(itemHref(c, l1.m, l1.i), 'Start with lesson 1', 'btn'));
       ct.appendChild(btn('Copy link', 'ghost', function () { copyLink(location.origin + '/course/' + c.slug + '/'); }));
@@ -327,8 +342,8 @@
       var top = el('div', 'modtop'); var a = link('#module-' + c.slug + '-' + m.id, m.title); a.className = 'modname'; top.appendChild(a);
       top.appendChild(el('span', 'ph', 'about ' + m.minutes + ' min')); li.appendChild(top);
       var due = moduleDue(m);
-      li.appendChild(el('p', 'muted small', 'Weeks ' + m.week_from + (m.week_to !== m.week_from ? ' to ' + m.week_to : '') + ' \u00b7 ' + (due ? 'suggested by ' + fmtDate(due) : 'suggested dates appear after you set a start date') + ' \u00b7 ' + cnt.done + ' done, ' + cnt.skipped + ' skipped, ' + cnt.n + (PUB ? ' ready' + (m.items.length > cnt.n ? ', ' + (m.items.length - cnt.n) + ' coming soon' : '') : ' items')));
-      var bar = el('div', 'prog'); var bb = el('b'); bb.style.width = pct(cnt.done + cnt.skipped, cnt.n); bar.appendChild(bb); bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-label', m.title + ': ' + (cnt.done + cnt.skipped) + ' of ' + cnt.n + ' items handled'); bar.setAttribute('aria-valuemin', '0'); bar.setAttribute('aria-valuemax', String(cnt.n)); bar.setAttribute('aria-valuenow', String(cnt.done + cnt.skipped)); li.appendChild(bar);
+      li.appendChild(el('p', 'muted small', 'Weeks ' + m.week_from + (m.week_to !== m.week_from ? ' to ' + m.week_to : '') + ' \u00b7 ' + (due ? 'suggested by ' + fmtDate(due) : 'suggested dates appear after you set a start date') + ' \u00b7 ' + cnt.done + ' done, ' + cnt.skipped + ' skipped, ' + cnt.n + ' parts' + (PUB && m.items.length > cnt.n ? ', ' + (m.items.length - cnt.n) + ' coming soon' : '')));
+      var bar = el('div', 'prog'); var bb = el('b'); bb.style.width = pct(cnt.done + cnt.skipped, cnt.n); bar.appendChild(bb); bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-label', m.title + ': ' + (cnt.done + cnt.skipped) + ' of ' + cnt.n + ' parts done'); bar.setAttribute('aria-valuemin', '0'); bar.setAttribute('aria-valuemax', String(cnt.n)); bar.setAttribute('aria-valuenow', String(cnt.done + cnt.skipped)); li.appendChild(bar);
       return li;
     }
     var curMod = (S.last && S.last.course === c.slug) ? S.last.module : null;
@@ -355,8 +370,8 @@
     var info = el('p', 'muted small', 'Weeks ' + m.week_from + (m.week_to !== m.week_from ? ' to ' + m.week_to : '') + ' \u00b7 ' + (due ? 'suggested by ' + fmtDate(due) : 'no start date set')); info.style.marginTop = '12px'; root.appendChild(info);
     if (S.lc[m.id]) { var sug = el('div', 'note'); sug.style.marginTop = '14px'; sug.appendChild(document.createTextNode('Your last check suggested: ' + S.lc[m.id].text + ' ')); sug.appendChild(link(S.lc[m.id].href, 'Go there')); root.appendChild(sug); }
     m.items.filter(function (x) { return x.video && isReady(x); }).forEach(function (x) { var vb = videoBlock(x.video); vb.style.marginTop = '22px'; var vp = el('p', 'muted small'); vp.style.marginTop = '8px'; vp.appendChild(document.createTextNode('In: ')); vp.appendChild(link(itemHref(c, m, x), x.title)); vb.appendChild(vp); root.appendChild(vb); });
-    var mc = moduleCounts(m); var pl = el('p', 'muted small', mc.done + ' done, ' + mc.skipped + ' skipped, ' + mc.n + ' ready' + (PUB && m.items.length > mc.n ? ', ' + (m.items.length - mc.n) + ' coming soon' : '') + (PUB ? '' : ' items')); pl.style.marginTop = '6px'; root.appendChild(pl);
-    var pb = el('div', 'prog'); var pbb = el('b'); pbb.style.width = pct(mc.done + mc.skipped, mc.n); pb.appendChild(pbb); pb.setAttribute('role', 'progressbar'); pb.setAttribute('aria-label', m.title + ': ' + (mc.done + mc.skipped) + ' of ' + mc.n + ' items handled'); pb.setAttribute('aria-valuemin', '0'); pb.setAttribute('aria-valuemax', String(mc.n)); pb.setAttribute('aria-valuenow', String(mc.done + mc.skipped)); root.appendChild(pb);
+    var mc = moduleCounts(m); var pl = el('p', 'muted small', mc.done + ' done, ' + mc.skipped + ' skipped, ' + mc.n + ' parts' + (PUB && m.items.length > mc.n ? ', ' + (m.items.length - mc.n) + ' coming soon' : '')); pl.style.marginTop = '6px'; root.appendChild(pl);
+    var pb = el('div', 'prog'); var pbb = el('b'); pbb.style.width = pct(mc.done + mc.skipped, mc.n); pb.appendChild(pbb); pb.setAttribute('role', 'progressbar'); pb.setAttribute('aria-label', m.title + ': ' + (mc.done + mc.skipped) + ' of ' + mc.n + ' parts done'); pb.setAttribute('aria-valuemin', '0'); pb.setAttribute('aria-valuemax', String(mc.n)); pb.setAttribute('aria-valuenow', String(mc.done + mc.skipped)); root.appendChild(pb);
     var ol = el('ol', 'items'); ol.style.marginTop = '22px';
     m.items.forEach(function (i, ix) {
       if (!isReady(i)) {
@@ -400,12 +415,18 @@
     var credit = (L.quote_log && L.quote_log[0] && L.quote_log[0].book) || '[title] by [author]';
     if (PUB) {
       var ob = []; ob.push('Read it, about ' + (i.minutes || 9) + ' minutes'); if (L.exercise) ob.push('write for five minutes'); if (L.check && L.check.length) ob.push('check yourself with ' + L.check.length + ' question' + (L.check.length > 1 ? 's' : ''));
-      var op = el('p', 'muted small', 'In this lesson: ' + ob.join(', then ') + '.'); op.style.marginTop = '10px'; root.appendChild(op);
+      var op = el('p', 'muted small sr-only', 'In this lesson: ' + ob.join(', then ') + '.'); root.appendChild(op);
+      var stp = el('ol', 'stepper'); stp.setAttribute('aria-label', 'Lesson steps');
+      var steps = [['sec-read', 'Read', (i.minutes || 9) + ' min', S.items[i.id] === 'done']];
+      if (L.exercise) steps.push(['sec-write', 'Write', '5 min', !!(S.ex['ex-' + L.id] && S.ex['ex-' + L.id].trim())]);
+      if (L.check && L.check.length) steps.push(['sec-check', 'Check', L.check.length + (L.check.length > 1 ? ' questions' : ' question'), !!S.check[L.id]]);
+      steps.forEach(function (x, n) { var li = el('li', x[3] ? 'ok' : ''), a = link('#' + x[0], ''); a.setAttribute('data-jump', x[0]); a.appendChild(el('span', 'stepn', x[3] ? '\u2713' : String(n + 1))); var tx = el('span', 'stept'); tx.appendChild(el('b', null, x[1])); tx.appendChild(el('span', null, x[2])); a.appendChild(tx); if (x[3]) a.setAttribute('aria-label', x[1] + ', done'); li.appendChild(a); stp.appendChild(li); });
+      root.appendChild(stp);
     }
     var pqt = pullText(L);
     if (pqt) { var pq = el('blockquote', 'pullq'); pq.appendChild(el('p', null, pqt)); root.appendChild(pq); }
-    L.groups.forEach(function (g) {
-      var sec = el('section', 'lgroup');
+    L.groups.forEach(function (g, gi) {
+      var sec = el('section', 'lgroup'); if (gi === 0) sec.id = 'sec-read';
       if (g.heading) sec.appendChild(el('h2', 'h2', g.heading));
       g.lines.forEach(function (ln) {
         if (ln.kind === 'quote') {
@@ -419,13 +440,14 @@
       root.appendChild(sec);
     });
     if (L.exercise) {
-      var ex = el('section', 'lgroup box'); ex.appendChild(el('span', 'label', 'Exercise \u00b7 ' + L.exercise.title));
+      var ex = el('section', 'lgroup box'); ex.id = 'sec-write'; ex.appendChild(el('span', 'label', 'Exercise \u00b7 ' + L.exercise.title));
       var ol = el('ol', 'steps'); L.exercise.steps.forEach(function (t) { ol.appendChild(el('li', null, t)); }); ex.appendChild(ol);
       var lab = el('label', null, 'Write here. It is saved only in this browser.'); lab.setAttribute('for', 'ex-' + L.id); ex.appendChild(lab);
       var ta = el('textarea'); ta.id = 'ex-' + L.id; areaSave('ex-' + L.id, ta); ex.appendChild(ta); root.appendChild(ex);
+      ta.addEventListener('input', function () { stepTick('sec-write', !!ta.value.trim()); });
     }
     if (L.check && L.check.length) {
-      var ck = el('form', 'lgroup quiz'); ck.setAttribute('novalidate', ''); ck.appendChild(el('span', 'label', 'Quick check \u00b7 a study aid, not a test'));
+      var ck = el('form', 'lgroup quiz'); ck.id = 'sec-check'; ck.setAttribute('novalidate', ''); ck.appendChild(el('span', 'label', 'Quick check \u00b7 a study aid, not a test'));
       L.check.forEach(function (q, qi) {
         var fs = el('fieldset'); fs.appendChild(el('legend', null, q.q));
         quizOrder(L.id, qi, q.choices).forEach(function (ci) { var ch = q.choices[ci]; var lb = el('label', 'opt'); var r = el('input'); r.type = 'radio'; r.name = 'ck' + qi; r.value = String(ci); lb.appendChild(r); lb.appendChild(el('span', null, ch)); fs.appendChild(lb); });
@@ -434,11 +456,30 @@
       var res = el('p', 'res', ''); res.setAttribute('role', 'status');
       var prev = S.check[L.id]; if (prev) res.textContent = 'Last time: ' + prev.score + ' of ' + prev.of + '.';
       var sb = el('button', 'btn ghost', 'Check my answers'); sb.type = 'submit'; ck.appendChild(sb); ck.appendChild(res);
+      var again = btn('Try again', 'ghost', function () {
+        ck.classList.remove('checked'); ck.querySelectorAll('label.opt').forEach(function (lb) { lb.classList.remove('right', 'wrong', 'answer'); var mk = lb.querySelector('.qmark'); if (mk) lb.removeChild(mk); });
+        ck.querySelectorAll('input[type=radio]').forEach(function (r) { r.checked = false; r.disabled = false; });
+        ck.querySelectorAll('fieldset').forEach(function (fs) { fs.classList.remove('ok', 'no'); });
+        res.textContent = ''; again.hidden = true; sb.hidden = false; var f0 = ck.querySelector('input[type=radio]'); if (f0) f0.focus();
+      });
+      again.hidden = true; ck.appendChild(again);
       ck.addEventListener('submit', function (e) {
         e.preventDefault(); var score = 0, miss = [];
-        L.check.forEach(function (q, qi) { var sel = ck.querySelector('input[name=ck' + qi + ']:checked'); if (sel && +sel.value === q.answer) score++; else miss.push(qi + 1); });
+        L.check.forEach(function (q, qi) {
+          var sel = ck.querySelector('input[name=ck' + qi + ']:checked'), ok = !!(sel && +sel.value === q.answer); if (ok) score++; else miss.push(qi + 1);
+          var fs = ck.querySelectorAll('fieldset')[qi]; fs.classList.add(ok ? 'ok' : 'no');
+          fs.querySelectorAll('label.opt').forEach(function (lb) {
+            var r = lb.querySelector('input'), v = +r.value, mk = null; r.disabled = true;
+            if (v === q.answer) { lb.classList.add(ok ? 'right' : 'answer'); mk = el('span', 'qmark', ok ? '\u2713 Right' : '\u2713 Correct answer'); }
+            else if (r.checked) { lb.classList.add('wrong'); mk = el('span', 'qmark', '\u2717 Not this one'); }
+            if (mk) lb.appendChild(mk);
+          });
+        });
         S.check[L.id] = { score: score, of: L.check.length }; save();
-        res.textContent = 'You got ' + score + ' of ' + L.check.length + '.' + (miss.length ? ' Look again at question ' + miss.join(' and ') + '.' : ' Nicely done.');
+        ck.classList.add('checked'); again.hidden = false; try { again.focus({ preventScroll: true }); } catch (x) {} sb.hidden = true;
+        res.textContent = score + ' of ' + L.check.length + ' right.' + (miss.length ? ' The correct answers are marked.' : ' Nicely done.');
+        stepTick('sec-check', true);
+        window.dispatchEvent(new Event('su-check'));
       });
       root.appendChild(ck);
     }
@@ -511,7 +552,7 @@
     if (!S.items[i.id]) { S.items[i.id] = 'open'; }
     S.last = { course: c.slug, module: m.id, item: i.id, ts: Date.now() }; touchDay(); save();
     var mr = readyItems(m), pos = mr.indexOf(i) + 1;
-    if (PUB && pos > 0) { var pp = el('p', 'muted small position', 'Part ' + pos + ' of ' + mr.length + ' in ' + m.title); pp.style.marginTop = '8px'; root.appendChild(pp); }
+    if (PUB && pos > 0 && !window.SU_WHEREBAR) { var pp = el('p', 'muted small position', 'Part ' + pos + ' of ' + mr.length + ' in ' + m.title); pp.style.marginTop = '8px'; root.appendChild(pp); }
     var bar = controls(c, m, i); bar.style.marginTop = '20px'; root.appendChild(bar);
     if (PUB && i.lesson) bar.appendChild(btn('Copy link', 'ghost', function () { copyLink(location.origin + '/lesson/' + i.lesson + '/'); }));
     if (!storageOK) root.appendChild(saveNote());
@@ -552,7 +593,7 @@
     var sm = window.SUCourses.summary(), any = sm.some(function (x) { return x.done > 0 || x.started; });
     if (!any) { var em = el('div', 'box'); em.style.marginTop = '24px'; em.appendChild(el('p', null, 'You have not started yet. Start with lesson 1 and your progress will show here.')); var l1 = lessonItems(courses[0])[0]; if (l1) { var a0 = link(itemHref(courses[0], l1.m, l1.i), 'Start with lesson 1', 'btn'); a0.style.marginTop = '8px'; em.appendChild(a0); } root.appendChild(em); }
     var tot = 0, dn = 0; sm.forEach(function (x) { tot += x.n; dn += x.done; });
-    if (any) { var ov = el('p', 'lede small', dn + ' of ' + tot + ' items done across all courses.'); ov.style.marginTop = '18px'; root.appendChild(ov); }
+    if (any) { var ov = el('p', 'lede small', dn + ' of ' + tot + ' parts done across all courses.'); ov.style.marginTop = '18px'; root.appendChild(ov); }
     if (any) {
       var lessonsDone = 0; courses.forEach(function (c0) { c0.modules.forEach(function (m0) { m0.items.forEach(function (i0) { if (i0.lesson && state(i0) === 'done') lessonsDone++; }); }); });
       var nDays = Object.keys(S.days || {}).length, stk = streakNow();
@@ -568,9 +609,9 @@
       if (c.cover_image) { var pi = el('img'); suSetImg(pi, c.cover_image); pi.alt = c.cover_alt || ''; pi.loading = 'lazy'; cd.appendChild(pi); }
       var bd = el('div', 'body'); bd.appendChild(el('span', 'label', x.label));
       var h = el('h2'); h.appendChild(link(x.courseHref, x.title)); bd.appendChild(h);
-      var bar = el('div', 'prog'); var bb = el('b'); bb.style.width = pct(x.done, x.n); bar.appendChild(bb); bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-label', x.label + ': ' + x.done + ' of ' + x.n + ' items done'); bar.setAttribute('aria-valuemin', '0'); bar.setAttribute('aria-valuemax', String(x.n)); bar.setAttribute('aria-valuenow', String(x.done)); bd.appendChild(bar);
-      bd.appendChild(el('p', null, x.done + ' of ' + x.n + ' done'));
-      var f = el('div', 'foot'), fo = lessonItems(c).filter(function (z) { var st = state(z.i); return st !== 'done' && st !== 'skipped'; })[0] || firstOpen(c);   // the next lesson still open; any open item if no lesson is left
+      var bar = el('div', 'prog'); var bb = el('b'); bb.style.width = pct(x.done, x.n); bar.appendChild(bb); bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-label', x.label + ': ' + x.done + ' of ' + x.n + ' parts done'); bar.setAttribute('aria-valuemin', '0'); bar.setAttribute('aria-valuemax', String(x.n)); bar.setAttribute('aria-valuenow', String(x.done)); bd.appendChild(bar);
+      bd.appendChild(el('p', null, x.done + ' of ' + x.n + ' parts done'));
+      var f = el('div', 'foot'), fo = (x.started || x.done > 0 ? contIn(c) : null) || lessonItems(c).filter(function (z) { var st = state(z.i); return st !== 'done' && st !== 'skipped'; })[0] || firstOpen(c);   // the next lesson still open; any open item if no lesson is left
       if (x.finished) f.appendChild(link(x.href, 'Finished: see summary', 'btn ghost'));
       else if (fo) f.appendChild(link(itemHref(c, fo.m, fo.i), 'Next up: ' + fo.i.title, 'btn'));
       else f.appendChild(link(x.href, 'Continue', 'btn'));
@@ -595,7 +636,8 @@
   }
   function pageNotFound() {
     head('Not found', 'We could not find that page', 'The link may be old or mistyped. Nothing is lost: your progress is still saved on this device.', [['Courses', '#courses'], ['Not found']]);
-    var r = resume(); var ctas = el('div', 'ctas'); ctas.style.marginTop = '24px';
+    var fh = window.SUFlow && window.SUFlow.contHref ? window.SUFlow.contHref() : null, r = fh ? { href: fh } : null; if (!r && S.last) { var lc = null; courses.forEach(function (c0) { if (c0.slug === S.last.course) lc = c0; }); var tn = lc ? contIn(lc) : null; if (tn) { var st0 = state(tn.i); if (st0 !== 'done' && st0 !== 'skipped') r = { href: itemHref(lc, tn.m, tn.i) }; } if (!r) r = resume(); }   // same rule as the Home Continue
+    var ctas = el('div', 'ctas'); ctas.style.marginTop = '24px';
     if (r) ctas.appendChild(link(r.href, 'Continue where you left off', 'btn'));
     ctas.appendChild(link('#courses', 'All courses', r ? 'btn ghost' : 'btn')); root.appendChild(ctas);
   }
@@ -620,12 +662,12 @@
   }
   function pageComplete(c) {
     var cc = courseCounts(c), idx = courses.indexOf(c), nextC = courses[idx + 1] || null, all = cc.left === 0;
-    head('Course', all ? 'You finished ' + c.label : c.label + ': ' + cc.left + ' item' + (cc.left === 1 ? '' : 's') + ' to go',
-      all ? 'You worked through every item that is open in this course. Well done. Nothing here is graded; what counts is what you do with it.' : 'You have handled ' + (cc.done + cc.skipped) + ' of ' + cc.n + ' items. Pick up where you stopped, or open any item you skipped.',
+    head('Course', all ? 'You finished ' + c.label : c.label + ': ' + cc.left + ' part' + (cc.left === 1 ? '' : 's') + ' to go',
+      all ? 'You worked through every part that is open in this course. Well done. Nothing here is graded; what counts is what you do with it.' : 'You have handled ' + (cc.done + cc.skipped) + ' of ' + cc.n + ' parts. Pick up where you stopped, or open any part you skipped.',
       [['Courses', '#courses'], [c.label, '#course-' + c.slug], ['Finish']]);
     var box = el('div', 'box'); box.style.marginTop = '24px'; box.appendChild(el('span', 'label', 'Your course'));
-    box.appendChild(el('p', null, cc.done + ' done, ' + cc.skipped + ' skipped, ' + cc.left + ' not started, out of ' + cc.n + ' ready items.' + (soonCount(c) ? ' ' + soonCount(c) + ' more are coming soon.' : '')));
-    var bar = el('div', 'prog'); var bb = el('b'); bb.style.width = pct(cc.done + cc.skipped, cc.n); bar.appendChild(bb); bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-label', c.label + ': ' + (cc.done + cc.skipped) + ' of ' + cc.n + ' items handled'); bar.setAttribute('aria-valuemin', '0'); bar.setAttribute('aria-valuemax', String(cc.n)); bar.setAttribute('aria-valuenow', String(cc.done + cc.skipped)); box.appendChild(bar);
+    box.appendChild(el('p', null, cc.done + ' done, ' + cc.skipped + ' skipped, ' + cc.left + ' not started, out of ' + cc.n + ' parts.' + (soonCount(c) ? ' ' + soonCount(c) + ' more are coming soon.' : '')));
+    var bar = el('div', 'prog'); var bb = el('b'); bb.style.width = pct(cc.done + cc.skipped, cc.n); bar.appendChild(bb); bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-label', c.label + ': ' + (cc.done + cc.skipped) + ' of ' + cc.n + ' parts done'); bar.setAttribute('aria-valuemin', '0'); bar.setAttribute('aria-valuemax', String(cc.n)); bar.setAttribute('aria-valuenow', String(cc.done + cc.skipped)); box.appendChild(bar);
     root.appendChild(box);
     if (all && PUB) {
       var cb = el('div', 'box'); cb.style.marginTop = '18px'; cb.appendChild(el('span', 'label', 'Certificate'));
@@ -638,7 +680,7 @@
     }
     var skipped = seq(c).filter(function (x) { return state(x.i) === 'skipped'; });
     if (skipped.length) {
-      var h2 = el('h2', 'h2', 'Skipped items'); h2.style.cssText = 'font-size:1.4rem;margin:30px 0 8px'; root.appendChild(h2);
+      var h2 = el('h2', 'h2', 'Skipped parts'); h2.style.cssText = 'font-size:1.4rem;margin:30px 0 8px'; root.appendChild(h2);
       var ul = el('ul', 'list'); skipped.slice(0, 40).forEach(function (x) { var li = el('li'); li.appendChild(link(itemHref(c, x.m, x.i), x.i.title)); li.appendChild(document.createTextNode(' \u00b7 ' + x.m.title)); ul.appendChild(li); }); root.appendChild(ul);
       if (skipped.length > 40) root.appendChild(el('p', 'muted small', 'and ' + (skipped.length - 40) + ' more.'));
     }
@@ -685,6 +727,11 @@
       ready.then(render).catch(function (e) { if (root) { clear(root); root.appendChild(el('p', 'note', (PUB ? 'We could not load the courses. Check your connection and try again.' : 'The courses did not load (' + e.message + ').'))); } });
     },
     resume: resume,
+    isReady: isReady,
+    streak: function () { return streakNow(); },
+    daysShown: function () { return Object.keys(S.days || {}).length; },
+    last: function () { return S.last ? { course: S.last.course, module: S.last.module, item: S.last.item } : null; },
+    checks: function () { return S.check || {}; },
     isWatched: isWatched,
     watch: watchTrack,
     searchBox: searchBox,
