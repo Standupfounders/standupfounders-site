@@ -710,3 +710,6 @@ body.su-loopview .navmenu .lp-theme-menu:hover{color:var(--cream)}
 .lp-optlock .lp-unpicked .lp-optread{color:var(--ink-2)}
 .lp-ink .lp-optlock .lp-unpicked .lp-optread{color:var(--grey)}
 #loop-root .lp-optlock .lp-unpicked legend{color:var(--ink-2)}
+
+/* Reid bdceb02 should-fix 4: keep focused fields clear of the pinned phone action row */
+@media (max-width:560px){html{scroll-padding-bottom:96px}}

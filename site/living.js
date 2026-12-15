@@ -367,7 +367,7 @@
       else q.appendChild(el('p', 'lp-q', 'It’s ' + longDate(t) + '. How did “' + shortFor(due.r) + '” go?'));
       q.appendChild(el('p', 'lp-src', due.late <= 0 ? 'Today is the day you set to look back. Two minutes is enough, and “I didn’t do it” is a fine answer.' : 'You set ' + longDate(due.r.data.reviewOn) + ' to look back. It is not too late, and “I didn’t do it” is a fine answer.'));
       qact = el('div', 'lp-actions'); q.appendChild(qact); qact.appendChild(lookBackLink(due));
-      qact.appendChild(button('Not today', 'lp-link lp-band-skip', function () { var k = due.key; ST.notToday[t] = (ST.notToday[t] || []).concat([k]); persist(); show(cur); bandFocus(); toast('Set aside for today. It can come back tomorrow.', function () { ST.notToday[t] = (ST.notToday[t] || []).filter(function (x) { return x !== k; }); persist(); show(cur); bandFocus(); }); }));
+      qact.appendChild(button('Not today', 'lp-link lp-band-skip', function () { var k = due.key; ST.notToday[t] = (ST.notToday[t] || []).concat([k]); persist(); show(cur); bandFocus(); toast('Set aside for today. It can come back tomorrow.', function () { ST.notToday[t] = (ST.notToday[t] || []).filter(function (x) { return x !== k; }); persist(); if (cur === '#today') { show(cur); bandFocus(); } }); }));   // only redraw if the student is still on Today
     } else {
       q = part('lp-question', 'Today’s question'); head.appendChild(q);
       qh = el('p', 'lp-q', ' '); q.appendChild(qh); qsrc = el('p', 'lp-src'); q.appendChild(qsrc);
@@ -1193,7 +1193,8 @@
     }
     if (h.indexOf('field-') === 0) return pageField(h.slice(6));
   }
-  function leave() { if (saveTimer) persist(); cur = null; lastRoom = null; document.body.classList.remove('su-loopview'); navDue(); }
+  function leave() { if (saveTimer) persist(); var tst = $('lp-undo'); if (tst) tst.classList.remove('on'); cur = null;   // an Undo must not outlive the room it belongs to
+   lastRoom = null; document.body.classList.remove('su-loopview'); navDue(); }
   navHint(); footLink(); themeToggle(); navDue();   // the same header (hint, menu, due dot) and one-row footer on lesson pages as in the school
   window.SULoop = { key: LKEY, handles: handles, show: show, leave: leave, navKey: navKey, applyPanel: applyPanel, clean: clean, reload: function () { ST = loadStore(); }, core: Core };
 })();
