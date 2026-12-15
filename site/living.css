@@ -493,3 +493,120 @@ body.su-loopview footer.end .lp-foot-priv{display:inline-flex;align-items:center
 .lp-opts.lp-optlock>button{display:none}
 .lp-opts.lp-optlock .lp-option .lp-link{display:none}
 .lp-lockhint{margin:0 0 14px}
+
+/* ===================== v4: design fix round 4 (Vivian's round-3 review, 15 Dec 2026) ===================== */
+/* 1. Journal typography: no widows; a kept principle's ledger row carries its words */
+.lp-ptext{text-wrap:balance}
+.lp-entry>a,.lp-excerpt,a.lp-thread-t,.lp-why,.lp-commit-q,.lp-echo-c,.lp-rail .lp-q-rail{text-wrap:pretty}
+.lp-pline{font-family:var(--serif);font-size:1.15rem;line-height:1.4;margin:4px 0 0;max-width:60ch;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lp-pprint{margin-top:6px}
+/* 2. Decision Room: the chosen option at full ink, the others quiet; the look-back step echoes the choice */
+.lp-optlock .lp-option input:disabled,.lp-optlock .lp-option textarea:disabled{color:var(--ink);-webkit-text-fill-color:var(--ink);opacity:1;background:transparent;border-color:var(--lp-rule);resize:none}
+.lp-ink .lp-optlock .lp-option input:disabled,.lp-ink .lp-optlock .lp-option textarea:disabled{color:var(--cream);-webkit-text-fill-color:var(--cream)}
+#loop-root .lp-optlock .lp-option label{color:var(--ink-2)}
+.lp-chlock .lp-opt{cursor:default}
+.lp-chlock .lp-opt:has(input:not(:checked)){opacity:.55}
+#loop-root .lp-chlock input[type=radio]{-webkit-appearance:none;appearance:none;color:inherit;border:1.5px solid currentColor;border-radius:50%;background:transparent;opacity:1;cursor:default}
+#loop-root .lp-chlock input[type=radio]:checked{background:radial-gradient(circle,currentColor 0 4px,transparent 4.6px)}
+#loop-root .lp-chlock input:checked+span{font-weight:600}
+.lp-echo{border-top:1px solid var(--lp-rule);border-bottom:1px solid var(--lp-rule);padding:14px 0 16px;margin:0 0 20px}
+.lp-echo-k{font:600 .86rem var(--sans);color:var(--metal-t);margin:0 0 4px}
+.lp-ink .lp-echo-k{color:var(--amber)}
+.lp-echo-c{font-family:var(--serif);font-size:clamp(1.35rem,2.4vw,1.7rem);line-height:1.3;margin:0}
+.lp-stage .lp-review{max-width:none}
+/* 14. the commit moment: the look-back date as a stamp (a thin metal frame) */
+.lp-stamp{display:inline-block;position:relative;padding:2px 10px;margin:4px 0 0;border:1px solid var(--metal)}
+.lp-commit-dl .lp-stamp{margin:0;padding:1px 9px}
+/* 3. the lesson page joins the school: the same header, More hint and one-row footer */
+body.inlesson{overflow-x:clip}
+body.inlesson header.top{background:#0b0f1a;-webkit-backdrop-filter:none;backdrop-filter:none;isolation:isolate;border-bottom-color:transparent}
+body.inlesson header.top::before{content:"";position:absolute;top:0;bottom:0;left:calc(50% - 50vw);right:calc(50% - 50vw);background:#0b0f1a;border-bottom:1px solid rgba(241,235,224,.12);z-index:-1;pointer-events:none}
+@media (max-width:700px){body.inlesson header.top{position:relative;background:#0b0f1a}}
+body.inlesson footer.end{display:flex;justify-content:space-between;align-items:center;flex-wrap:nowrap;gap:16px;min-height:72px;padding:0;margin-top:56px;font-size:.82rem}
+body.inlesson footer.end .privacy{display:none}
+body.inlesson footer.end .lp-foot-priv{display:inline-flex;align-items:center;min-height:44px;color:var(--grey);text-underline-offset:4px}
+@media (max-width:700px){body.inlesson footer.end{padding-bottom:env(safe-area-inset-bottom,0px)}}
+body.inlesson #courses-root .badge{text-transform:none;letter-spacing:.01em;font-size:.82rem}
+body.inlesson #courses-root blockquote.pullq{max-width:none}
+body.inlesson #courses-root blockquote.pullq p{max-width:24ch;text-wrap:pretty}
+/* 4. return visit */
+.lp-band .lp-q{text-wrap:balance}
+.lp-threads .lp-thread-q,.lp-moredue .lp-thread-q{flex-basis:100%;font-size:.94rem;line-height:1.4;color:var(--ink-2)}
+.lp-ink .lp-thread-q{color:var(--grey)}
+.lp-moredue a.lp-thread-t{font-size:1.08rem}
+/* 5. Case finish */
+.lp-fiction{border:0;border-left:1px solid var(--metal);padding:2px 0 2px 14px}
+.lp-band .lp-fiction{border:0;border-left:1px solid #d9a066}
+.lp-outcome .lp-panel>p{max-width:none}
+.lp-rel{list-style:none;padding:0;margin:4px 0 0}
+.lp-rel li{padding:10px 0;border-top:1px solid var(--lp-rule)}
+.lp-rel li:first-child{border-top:0;padding-top:2px}
+a.lp-rel-t{display:inline-block;font-family:var(--serif);font-size:1.1rem;line-height:1.35;text-underline-offset:4px}
+.lp-rel-m{display:block;font-size:.9rem;line-height:1.45;color:var(--ink-2);margin-top:2px}
+.lp-ink .lp-rel-m{color:var(--grey)}
+/* 6. Field finish: the 988 line sits under the actions at the full measure */
+.lp-sheet .lp-safety{max-width:none;margin-top:22px}
+/* 8. Practice: open work before the support note on phones; one rule width; doors that know you */
+@media (max-width:860px){.lp-pfoot-side{order:0}}
+.lp-pfoot .lp-privacy{max-width:none}
+.lp-dstate{font:600 .9rem/1.35 var(--sans);color:var(--sage);margin:0 0 2px;max-width:none}
+.lp-ink .lp-dstate{color:#9cc3b8}
+/* 10. navigation: the caret right after "More"; the hint set like the nav items */
+.navmore>summary::after{content:none}
+.navmore-caret{margin-left:5px;font-size:.8em}
+.navmore-hint{font-weight:inherit;color:inherit;margin-left:10px}
+@media (min-width:1180px){body.inlesson .navmore-hint{display:inline}}
+/* 11. About: each value on one continuous rule */
+@media (min-width:860px){.ab-values{column-gap:0;align-items:start}.ab-values dd{padding-left:40px}}
+/* 12. the Book of principles (print only) */
+.lp-pbook{display:none}
+@media print{
+ body.lp-print-p #loop-root>:not(.lp-pbook){display:none!important}
+ body.lp-print-p,body.lp-print-p::before,body.lp-print-p .wrap,body.lp-print-p [data-view="loop"]{background:#F5F1E8!important;box-shadow:none!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ body.lp-print-p .lp-pbook{display:block!important;max-width:6.2in;margin:0 auto;color:#172027;font-family:var(--serif)}
+ .lp-pbook-art{display:block;width:2.2in;margin:0 0 .3in;border:1px solid #d6ccbb}
+ .lp-pbook-art img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;object-position:70% 50%}
+ .lp-pbook-k{font:600 10pt var(--sans);color:#7A5536;margin:0 0 6pt}
+ .lp-pbook-h{font-size:30pt;font-weight:300;line-height:1.1;margin:0 0 .3in}
+ .lp-pbook-list{list-style:none;counter-reset:bp;padding:0;margin:0;border-bottom:1px solid #996F48}
+ .lp-pbook-list li{counter-increment:bp;position:relative;padding:16pt 0 14pt 32pt;border-top:1px solid #996F48;break-inside:avoid}
+ .lp-pbook-list li::before{content:counter(bp);position:absolute;left:0;top:21pt;font:600 11pt var(--sans);color:#3F6158}
+ .lp-pbook-t{font-size:1.6rem;line-height:1.3;margin:0 0 6pt;text-wrap:balance}
+ .lp-pbook-m{font:400 10pt/1.4 var(--sans);color:#46505a;margin:0}
+ .lp-pbook-f{margin-top:.4in;font:400 9pt var(--sans);color:#46505a}
+}
+/* 9. one motion signature: the first rule of each room draws in from the left (600 ms); dates fade up; all of it only when motion is allowed */
+.lp-ink .lp-move,.lp-ink .lp-stage .lp-block,.lp-ink .lp-principles,.lp-ink .lp-outcome .lp-panel{border-top-color:var(--cream)}
+@media (prefers-reduced-motion:no-preference){
+ #loop-root .lp-move,#loop-root .lp-stage .lp-block,#loop-root .lp-principles,#loop-root .lp-outcome .lp-panel,#loop-root .lp-commit{position:relative;border-top-color:transparent}
+ #loop-root .lp-move::before,#loop-root .lp-stage .lp-block::before,#loop-root .lp-principles::before,#loop-root .lp-outcome .lp-panel::before,#loop-root .lp-commit::before{content:"";position:absolute;left:0;right:0;top:-2px;height:2px;background:currentColor;transform-origin:left center;animation:lp-draw .6s cubic-bezier(.2,.7,.2,1) both;pointer-events:none}
+ #loop-root .lp-commit::before{left:-1px;right:-1px;top:-1px}
+ .lp-status.lp-moment{animation:lp-fade .2s ease-out both}
+ .lp-stamp-in{border-color:transparent}
+ .lp-stamp-in::before,.lp-stamp-in::after{content:"";position:absolute;inset:-1px;pointer-events:none}
+ .lp-stamp-in::before{border-top:1px solid var(--metal);border-bottom:1px solid var(--metal);transform-origin:left center;animation:lp-draw .5s .15s cubic-bezier(.2,.7,.2,1) both}
+ .lp-stamp-in::after{border-left:1px solid var(--metal);border-right:1px solid var(--metal);transform-origin:center top;animation:lp-drawy .35s .5s cubic-bezier(.2,.7,.2,1) both}
+ .lp-stamp-in .lp-stamp-d{display:inline-block;animation:lp-rise .45s .3s cubic-bezier(.2,.7,.2,1) both}
+ .lp-commit-dl .lp-stamp,.lp-echo{animation:lp-fade .2s ease-out both}
+ header.top nav.main>a{background:linear-gradient(var(--grey),var(--grey)) left bottom/0 1px no-repeat;transition:background-size .6s cubic-bezier(.2,.7,.2,1),color .2s}
+ header.top nav.main>a[aria-current="page"]{background-size:100% 1px;border-bottom-color:transparent}
+}
+@keyframes lp-draw{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes lp-drawy{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+/* v4 follow-ups found in Quill's own captures */
+body.su-loopview header.top::before,body.inlesson header.top::before{bottom:-1px}   /* no short dark rule under the header when it is stuck mid-page */
+body.inlesson header.top{position:relative}
+.lp-opts>.lp-lockhint{grid-column:1/-1}
+.lp-stamp{font:600 1rem/1.4 var(--sans);color:var(--metal-t);letter-spacing:.005em;vertical-align:.1em}
+.lp-ink .lp-stamp{color:var(--amber)}
+.lp-status .lp-stamp{margin-left:2px}
+.lp-main>.lp-live{margin-top:24px}
+.lp-dayrow{grid-template-columns:120px minmax(0,1fr)}
+@media (max-width:560px){.lp-dayrow{grid-template-columns:minmax(0,1fr)}}
+.lp-pline{max-width:min(60ch,100%)}
+.lp-read,.lp-scene .lp-lead{text-wrap:pretty}
+.lp-ink details.lp-setup>summary .lp-sub,.lp-ink .lp-export>summary .lp-sub{color:var(--grey)}
+
+/* Reid nits, round 4 */
+.lp-undo:not(.on){transition:opacity .2s,transform .2s,visibility 0s linear .25s}
+.lp-band .lp-band-skip{color:inherit;opacity:.85}

@@ -139,6 +139,9 @@
   function todayS() { return ymd(new Date()); }
   function nowISO() { return new Date().toISOString(); }
   function niceDate(s, withDay) { if (!s || !DATE.test(s.slice(0, 10))) return ''; var p = s.slice(0, 10).split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]); return d.toLocaleDateString('en-US', withDay ? { weekday: 'long', month: 'long', day: 'numeric' } : { month: 'short', day: 'numeric', year: 'numeric' }); }
+  /* one date format in prose: "Tuesday, December 22" (year only when it is not this year); the month and day never split across lines */
+  function longDate(s) { if (!s || !DATE.test(s.slice(0, 10))) return ''; var p = s.slice(0, 10).split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]), o = { weekday: 'long', month: 'long', day: 'numeric' }; if (+p[0] !== new Date().getFullYear()) o.year = 'numeric'; return d.toLocaleDateString('en-US', o).replace(/([A-Za-z]+) (\d{1,2})\b/, '$1\u00a0$2'); }
+  function localDay(iso) { var d = iso ? new Date(iso) : null; return d && !isNaN(d.getTime()) ? ymd(d) : ''; }
   var fetched = {};
   function getJSON(p) { if (!fetched[p]) fetched[p] = fetch(p).then(function (r) { if (!r.ok) throw new Error(p + ' ' + r.status); return r.json(); }); fetched[p].catch(function () { delete fetched[p]; }); return fetched[p]; }
 
@@ -247,6 +250,7 @@
     return m[r.state] || r.state;
   }
   var TYPEWORD = { decision: 'Decision', 'case': 'Practice', experiment: 'Experiment', principle: 'Principle', reflection: 'Reflection' };
+  var ROOM = { decision: 'Decision Room', 'case': 'Case Theatre', experiment: 'Field Studio' };
   function hrefFor(r) { return r.type === 'decision' ? '#decide-' + r.id : r.type === 'experiment' ? '#field-' + r.id : r.type === 'case' ? '#case-stuck-colleague-' + r.id : '#journal'; }
 
   /* ---------- artwork: the paintings come into the rooms where students work ---------- */
@@ -272,14 +276,18 @@
     if (!tg) { tg = button('', 'lp-theme', function () { ST.prefs.theme = ST.prefs.theme === 'ink' ? 'paper' : 'ink'; persist(); applyTheme(); themeToggle(); }); tg.id = 'lp-theme-tg'; nav.appendChild(tg); }
     /* a second copy lives in the More menu; on very narrow screens (320) it replaces the nav toggle so the nav stays one row */
     var menu = document.querySelector('header.top .navmenu'), tg2 = $('lp-theme-tg2');
-    var sm = document.querySelector('header.top .navmore>summary'); if (sm && !sm.querySelector('.navmore-hint')) sm.appendChild(el('span', 'navmore-hint', '\u00b7 Jose, videos, your progress'));
     if (menu && !tg2) { tg2 = button('', 'lp-theme lp-theme-menu', function () { tg.click(); }); tg2.id = 'lp-theme-tg2'; menu.appendChild(tg2); }
     var ink = ST.prefs.theme === 'ink';
     tg.textContent = ink ? 'Ink' : 'Paper'; tg.setAttribute('aria-pressed', ink ? 'true' : 'false');
     tg.setAttribute('aria-label', 'Reading colours: ' + (ink ? 'ink, dark' : 'paper, light') + '. Press to switch.');
     if (tg2) { tg2.textContent = 'Reading colours: ' + (ink ? 'ink' : 'paper'); tg2.setAttribute('aria-pressed', ink ? 'true' : 'false'); }
   }
-  /* loop view footer: one row, with a short link in place of the long privacy paragraph (the page already carries the note) */
+  /* the More summary: the caret sits right after "More"; the hint is set like the nav items (shown on wide screens only) */
+  function navHint() {
+    var sm = document.querySelector('header.top .navmore>summary'); if (!sm || sm.querySelector('.navmore-hint')) return;
+    var c = el('span', 'navmore-caret', '\u25be'); c.setAttribute('aria-hidden', 'true'); sm.appendChild(c); sm.appendChild(el('span', 'navmore-hint', 'Jose, videos, your progress'));
+  }
+  /* loop and lesson footer: one row, with a short link in place of the long privacy paragraph (the page already carries the note) */
   function footLink() {
     var f = document.querySelector('footer.end'); if (!f || f.querySelector('.lp-foot-priv')) return;
     f.appendChild(link('#progress', 'Private by design', 'lp-foot-priv'));
@@ -312,38 +320,39 @@
     return null;
   }
   /* a look-back that is due today or earlier: the return visit becomes the hero of Today */
-  function shortFor(r) {
-    var d = r.data, t = '';
-    if (r.type === 'decision' && d.choice !== undefined && d.choice !== '' && d.options && d.options[+d.choice]) t = d.options[+d.choice].text || '';
+  function picked(r) { var d = r.data; return r.type === 'decision' && (r.state === 'chosen' || r.state === 'reviewed') && d.choice !== undefined && d.choice !== '' && d.options && d.options[+d.choice] ? d.options[+d.choice].text || '' : ''; }
+  function shortFor(r, n) {
+    var d = r.data, t = r.state === 'chosen' ? picked(r) : ''; n = n || 44;   // a deferred decision is asked about by its question, never a leaning option   // short enough for the hero question on a phone
     if (r.type === 'experiment') t = d.action || '';
     t = (t || d.question || r.title || '').replace(/\s+/g, ' ').trim().replace(/[.?!:;,\s]+$/, '');
-    if (t.length > 58) { t = t.slice(0, 57); var sp = t.lastIndexOf(' '); if (sp > 30) t = t.slice(0, sp); t = t.replace(/[.?!:;,\s]+$/, '') + '…'; }
+    if (t.length > n) { t = t.slice(0, n - 1); var sp = t.lastIndexOf(' '); if (sp > n / 2) t = t.slice(0, sp); t = t.replace(/[.?!:;,\s]+$/, '') + '…'; }
     return t || 'it';
   }
-  function dueLook(t) {
-    var top = recommend(ST, { today: t }).filter(function (x) { return x.kind === 'observe' || x.kind === 'review'; })[0];
-    if (!top) return null;
-    var r = find(top.key.slice(4)); if (!r) return null;
-    return { key: top.key, r: r, href: hrefFor(r), late: dayNum(t) - dayNum(r.data.reviewOn) };
+  /* every look-back that is due today or earlier, oldest first: the oldest is the hero, the rest are listed in the rail */
+  function dueLooks(t) {
+    return recommend(ST, { today: t }).filter(function (x) { return x.kind === 'observe' || x.kind === 'review'; }).map(function (x) {
+      var r = find(x.key.slice(4)); return r ? { key: x.key, r: r, href: hrefFor(r), late: dayNum(t) - dayNum(r.data.reviewOn) } : null;
+    }).filter(Boolean).sort(function (a, b) { var x = a.r.data.reviewOn, y = b.r.data.reviewOn, u = a.r.updated || '', v = b.r.updated || ''; return x < y ? -1 : x > y ? 1 : u < v ? -1 : u > v ? 1 : a.r.id < b.r.id ? -1 : 1; });
   }
   var JUMP = null;   // a record to open straight at its look-back step
-  function lookBackLink(due, cls) {
-    var a = link(due.href, 'Look back', cls || 'btn');
+  function lookBackLink(due, cls, text) {
+    var a = link(due.href, text || 'Look back', cls || 'btn');
     a.addEventListener('click', function () { JUMP = due.r.id; if (due.r.type === 'decision') STEP[due.r.id] = 6; });
     return a;
   }
   function pageToday() {
-    var t = todayS(), due = dueLook(t);
-    frame('Today · ' + niceDate(t, true), 'Today', null, { docTitle: 'Today', art: 'today', tall: true });
+    var t = todayS(), dues = dueLooks(t), due = dues[0] || null;
+    frame(due ? 'Today' : 'Today · ' + niceDate(t, true), 'Today', null, { docTitle: 'Today', art: 'today', tall: true });   // on a return visit the H1 says the date, so the eyebrow does not
     var h1 = rootEl.querySelector('h1'); h1.classList.add('lp-sr-title');
     var head = rootEl.querySelector('.lp-band .lp-head');
     // the band: a look-back that is due, or else today's question (published daily questions, each tied to its lesson)
     var q, qh, qsrc, qact;
     if (due) {
       q = part('lp-question lp-return', due.r.type === 'decision' ? 'Look back on a decision' : 'Look back on an experiment'); head.appendChild(q);
-      q.appendChild(el('p', 'lp-q', 'It’s ' + niceDate(t, true) + '. How did “' + shortFor(due.r) + '” go?'));
-      q.appendChild(el('p', 'lp-src', due.late <= 0 ? 'Today is the day you set to look back. Two minutes is enough, and “I didn’t do it” is a fine answer.' : 'You set ' + niceDate(due.r.data.reviewOn, true) + ' to look back. It is not too late, and “I didn’t do it” is a fine answer.'));
+      q.appendChild(el('p', 'lp-q', due.r.type === 'decision' && due.r.state === 'deferred' ? 'It’s ' + longDate(t) + '. Time to look back on “' + shortFor(due.r) + '”.' : 'It’s ' + longDate(t) + '. How did “' + shortFor(due.r) + '” go?'));
+      q.appendChild(el('p', 'lp-src', due.late <= 0 ? 'Today is the day you set to look back. Two minutes is enough, and “I didn’t do it” is a fine answer.' : 'You set ' + longDate(due.r.data.reviewOn) + ' to look back. It is not too late, and “I didn’t do it” is a fine answer.'));
       qact = el('div', 'lp-actions'); q.appendChild(qact); qact.appendChild(lookBackLink(due));
+      qact.appendChild(button('Not today', 'lp-link lp-band-skip', function () { ST.notToday[t] = (ST.notToday[t] || []).concat([due.key]); persist(); show(cur); }));
     } else {
       q = part('lp-question', 'Today’s question'); head.appendChild(q);
       qh = el('p', 'lp-q', ' '); q.appendChild(qh); qsrc = el('p', 'lp-src'); q.appendChild(qsrc);
@@ -371,20 +380,31 @@
     fi.addEventListener('input', function () { ST.prefs.focus = fi.value.slice(0, 200); clearTimeout(focusTimer); focusTimer = setTimeout(function () { focusTimer = null; persist(); nextMove(); }, 500); });
     fw.appendChild(fi); row.appendChild(fw);
     var alt = el('div', 'lp-alts'); alt.id = 'lp-alts'; setup.appendChild(alt);
-    nextMove(due ? due.key : null);
+    nextMove(dues.map(function (x) { return x.key; }));   // look-backs shown in the band and the rail are not repeated in the card
+    var md = null;
+    if (dues.length > 1) {
+      md = part('lp-moredue', (dues.length - 1) + ' more to look back on'); var mul = el('ul', 'lp-list');
+      dues.slice(1).forEach(function (x) { var li = el('li'); li.appendChild(lookBackLink(x, 'lp-thread-t', shortFor(x.r))); li.appendChild(el('span', 'lp-meta', ROOM[x.r.type] + ' · ' + (x.late <= 0 ? 'due today' : 'due since ' + longDate(x.r.data.reviewOn)))); mul.appendChild(li); });
+      md.appendChild(mul);
+    }
 
     // open threads (main column, under the card) or, when nothing is open, a quiet note in the rail
     var open = openRecords(ST), om;
     if (open.length) {
       om = part('lp-onmind lp-threads', 'Open threads'); var ul = el('ul', 'lp-list');
-      open.slice(0, 6).forEach(function (r) { var li = el('li'); li.appendChild(link(hrefFor(r), shortT(r, 90), 'lp-thread-t')); var meta = TYPEWORD[r.type] + ' · ' + stateWords(r) + (r.data.reviewOn && ['chosen', 'deferred', 'planned', 'started'].indexOf(r.state) >= 0 ? ' · look back ' + (r.data.reviewOn <= t ? 'now' : 'on ' + niceDate(r.data.reviewOn)) : ' · ' + niceDate(r.updated)); li.appendChild(el('span', 'lp-meta', meta)); ul.appendChild(li); });
+      open.slice(0, 6).forEach(function (r) {
+        var li = el('li'), tt = shortFor(r), q = (r.data.question || '').replace(/\s+/g, ' ').trim();   // the same short title as the hero; the question under it
+        li.appendChild(link(hrefFor(r), tt === 'it' ? shortT(r, 90) : tt, 'lp-thread-t'));
+        if (q && tt !== 'it' && q.replace(/[.?!:;,\s]+$/, '') !== tt) li.appendChild(el('span', 'lp-thread-q', q.length > 110 ? q.slice(0, 109) + '…' : q));
+        var meta = TYPEWORD[r.type] + ' · ' + stateWords(r) + (r.data.reviewOn && ['chosen', 'deferred', 'planned', 'started'].indexOf(r.state) >= 0 ? ' · look back ' + (r.data.reviewOn <= t ? 'now' : 'on ' + longDate(r.data.reviewOn)) : ' · ' + niceDate(r.updated)); li.appendChild(el('span', 'lp-meta', meta)); ul.appendChild(li);
+      });
       om.appendChild(ul);
     } else { om = part('lp-onmind', 'On your mind'); om.appendChild(el('p', 'lp-empty', 'Nothing open. When you think through a decision, rehearse a scene or plan a small experiment, it waits here until you close it, by acting, by changing your mind, or by deciding not to.')); }
 
     // your thread
     var th = part('lp-thread', 'Your thread');
     var lastEntry = ST.records.filter(function (r) { return r.type === 'reflection' || r.type === 'principle' || (r.type === 'experiment' && r.data.happened); })[0];
-    if (!lastEntry) th.appendChild(el('p', 'lp-empty', 'Your thread begins with your first entry. It stays private: nothing here is shared or sent.'));
+    if (!lastEntry) th.appendChild(el('p', 'lp-empty', (open.length ? 'Your thread fills as you finish things.' : 'Your thread begins with your first entry.') + ' It stays private: nothing here is shared or sent.'));
     else { var txt = lastEntry.type === 'experiment' ? lastEntry.data.happened : (lastEntry.data.text || ''); th.appendChild(el('p', 'lp-meta', TYPEWORD[lastEntry.type] + ' · ' + niceDate(lastEntry.updated))); th.appendChild(el('p', 'lp-excerpt', txt.length > 220 ? txt.slice(0, 219) + '…' : txt)); th.appendChild(link(lastEntry.type === 'experiment' ? hrefFor(lastEntry) : '#journal', 'Revisit it', 'lp-link')); }
 
     // from the lessons (label above the quote) + live status (truthful)
@@ -398,30 +418,31 @@
 
     var grid = el('div', 'lp-today'), main = el('div', 'lp-main'), rail = el('aside', 'lp-rail'); rail.setAttribute('aria-label', 'Your work and the lessons');
     [nm, setup].concat(open.length ? [om] : []).forEach(function (n) { main.appendChild(n); });
-    (dq ? [dq] : []).concat(open.length ? [] : [om]).concat([th, fc, lv]).forEach(function (n) { rail.appendChild(n); });
+    (md ? [md] : []).concat(dq ? [dq] : []).concat(open.length ? [] : [om]).concat([th, fc]).concat(open.length ? [lv] : []).forEach(function (n) { rail.appendChild(n); });
     grid.appendChild(main); grid.appendChild(rail); rootEl.appendChild(grid);
     privacyLine(main);
+    if (!open.length) main.appendChild(lv);   // nothing open: the main column ends with the rail, no dead block
   }
-  var todayQ = null, tuneOpen = false, skipKey = null;
+  var todayQ = null, tuneOpen = false, skipKeys = [];
   var lessonCache = {};
   function lessonTitle(href) {
     return getJSON('search-index.json').then(function (ix) { if (lessonCache[href]) return lessonCache[href]; for (var i = 0; i < ix.length; i++) if (ix[i].h === href) { lessonCache[href] = { title: ix[i].t, course: ix[i].c, module: ix[i].m, opening: (function (x0) { var qi = x0.indexOf('?'); return qi > 0 ? x0.slice(0, qi + 1) : ''; })(String(ix[i].x || '')) }; return lessonCache[href]; } return null; }).catch(function () { return null; });
   }
   function nextMove(skip) {
     var box = $('lp-next'); if (!box) return;
-    if (skip !== undefined) skipKey = skip;   // the look-back already shown in the band is not repeated here
+    if (skip !== undefined) skipKeys = skip || [];   // look-backs already shown in the band and the rail are not repeated here
     var t = todayS(), focus = (ST.prefs.focus || '').trim();
     var p = focus ? getJSON('search-index.json').then(function (ix) { return { hit: matchLessons(ix, focus, 1)[0] || null, first: ix[0] ? { href: ix[0].h, title: ix[0].t } : null }; }).catch(function () { return { hit: null, first: null }; })
       : getJSON('search-index.json').then(function (ix) { return { hit: null, first: ix[0] ? { href: ix[0].h, title: ix[0].t } : null }; }).catch(function () { return { hit: null, first: null }; });
     p.then(function (m) {
       var list = recommend(ST, { today: t, resume: resumeInfo(), focusHit: m.hit, caseTried: ST.records.some(function (r) { return r.type === 'case'; }), first: m.first });
-      if (skipKey) list = list.filter(function (x) { return x.key !== skipKey; });
+      if (skipKeys.length) list = list.filter(function (x) { return skipKeys.indexOf(x.key) < 0; });
       while (box.childNodes.length > 1) box.removeChild(box.lastChild);
       var alt = $('lp-alts'); clear(alt);
       var top = list[0];
-      if (!top) { box.appendChild(el('p', 'lp-empty', 'You have set everything aside for today. That is fine. Tomorrow starts fresh, or choose something yourself:')); var c0 = el('div', 'lp-actions'); c0.appendChild(button('Bring back what I set aside', skipKey ? 'btn ghost' : 'btn', function () { delete ST.notToday[t]; persist(); nextMove(); })); c0.appendChild(link('#courses', 'Open the Library', 'btn ghost')); c0.appendChild(link('#practice', 'Open Practice', 'btn ghost')); box.appendChild(c0); return; }
+      if (!top) { box.appendChild(el('p', 'lp-empty', 'You have set everything aside for today. That is fine. Tomorrow starts fresh, or choose something yourself:')); var c0 = el('div', 'lp-actions'); c0.appendChild(button('Bring back what I set aside', skipKeys.length ? 'btn ghost' : 'btn', function () { delete ST.notToday[t]; persist(); nextMove(); })); c0.appendChild(link('#courses', 'Open the Library', 'btn ghost')); c0.appendChild(link('#practice', 'Open Practice', 'btn ghost')); box.appendChild(c0); return; }
       var card = el('div', 'lp-move'); card.appendChild(el('h2', 'lp-h2', top.title)); card.appendChild(el('p', 'lp-why', top.why)); card.appendChild(el('p', 'lp-meta', 'About ' + top.minutes + ' minute' + (top.minutes === 1 ? '' : 's') + '. Why this? It is ranked from your settings below and your open work, by fixed rules in this browser.'));
-      var act = el('div', 'lp-actions'); act.appendChild(link(top.href, 'Start', skipKey ? 'btn ghost' : 'btn'));
+      var act = el('div', 'lp-actions'); act.appendChild(link(top.href, 'Start', skipKeys.length ? 'btn ghost' : 'btn'));
       act.appendChild(button('Not today', 'lp-link', function () { var k = top.key; ST.notToday[t] = (ST.notToday[t] || []).concat([k]); Object.keys(ST.notToday).forEach(function (d) { if (d < addDays(t, -7)) delete ST.notToday[d]; }); persist(); nextMove(); toast('Set aside for today. It can come back tomorrow.', function () { ST.notToday[t] = (ST.notToday[t] || []).filter(function (x) { return x !== k; }); persist(); nextMove(); }); }));
       card.appendChild(act); box.appendChild(card);
       if (!alt) return;
@@ -466,13 +487,23 @@
      ['#case-stuck-colleague', 'Case Theatre', 'Rehearse a fictional scene.', 'The stuck colleague: a short, clearly fictional scene to practice a judgment call. Every approach protects something and risks something.', 'About 10 minutes'],
      ['#field-new', 'Field Studio', 'Plan a small real-world experiment.', 'One question, one small safe action, a date to look back. You can always choose not to do it.', 'About 5 minutes to plan']].forEach(function (d) {
       var a = el('a', 'lp-door'); a.href = d[0]; var dp = picture(d[0] === '#decide-new' ? 'decision' : d[0] === '#field-new' ? 'field' : 'case', 'lp-door-art', true); if (dp) { dp.querySelector('img').alt = ''; a.appendChild(dp); } a.appendChild(el('span', 'label', d[1]));
-      var h2 = el('h2', 'lp-h2'), bits = d[2].split('real-world'); h2.appendChild(tn(bits[0])); if (bits.length > 1) { h2.appendChild(el('span', 'lp-nowrap', 'real-world')); h2.appendChild(tn(bits[1])); } a.appendChild(h2); a.appendChild(el('p', null, d[3])); a.appendChild(el('span', 'lp-meta', d[4])); g.appendChild(a);
+      var h2 = el('h2', 'lp-h2'), bits = d[2].split('real-world'); h2.appendChild(tn(bits[0])); if (bits.length > 1) { h2.appendChild(el('span', 'lp-nowrap', 'real-world')); h2.appendChild(tn(bits[1])); } a.appendChild(h2);
+      a.appendChild(el('p', 'lp-dstate', doorState(d[0] === '#decide-new' ? 'decision' : d[0] === '#field-new' ? 'experiment' : 'case'))); a.appendChild(el('p', null, d[3])); a.appendChild(el('span', 'lp-meta', d[4])); g.appendChild(a);
     });
     /* below the doors, on the same grid: open work under doors 1 and 2, the safety note under door 3 */
     var pf = el('div', 'lp-pfoot'); rootEl.appendChild(pf); var pl = el('div', 'lp-pfoot-main'), pr = el('div', 'lp-pfoot-side'); pf.appendChild(pl); pf.appendChild(pr);
-    var open = openRecords(ST); if (open.length) { var s = part('lp-onmind', 'Open in Practice'); var ul = el('ul', 'lp-list'); open.forEach(function (r) { var li = el('li'); li.appendChild(el('span', 'lp-kind', TYPEWORD[r.type])); li.appendChild(link(hrefFor(r), shortT(r, 90))); li.appendChild(el('span', 'lp-meta', stateWords(r))); ul.appendChild(li); }); s.appendChild(ul); pl.appendChild(s); }
+    var open = openRecords(ST); if (open.length) { var s = part('lp-onmind', 'Open in Practice'); var ul = el('ul', 'lp-list'); open.forEach(function (r) { var li = el('li'); li.appendChild(el('span', 'lp-kind', ROOM[r.type])); li.appendChild(link(hrefFor(r), shortT(r, 90))); li.appendChild(el('span', 'lp-meta', stateWords(r))); ul.appendChild(li); }); s.appendChild(ul); pl.appendChild(s); }
     var n = part('lp-note'); n.appendChild(el('p', 'lp-hint', 'Practice here is general thinking support. For legal, medical, money or safety decisions, use it to prepare questions for a qualified person, not to replace one.')); safetyNote(n); pr.appendChild(n);
     privacyLine(pl);
+  }
+
+  /* each door says where you are in that room: a look-back, work under way, or nothing open */
+  function doorState(type) {
+    var t = todayS(), rs = openRecords(ST).filter(function (r) { return r.type === type; }); if (!rs.length) return 'Nothing open';
+    var look = rs.filter(function (r) { return r.data.reviewOn && (r.type === 'decision' ? r.state === 'chosen' || r.state === 'deferred' : r.state === 'planned' || r.state === 'started'); }).sort(function (a, b) { return a.data.reviewOn < b.data.reviewOn ? -1 : a.data.reviewOn > b.data.reviewOn ? 1 : 0; });
+    var more = rs.length - 1, tail = more ? ' \u00b7 ' + more + ' more open' : '';
+    if (look.length) return (look[0].data.reviewOn <= t ? 'Look back due now' : 'Look back due ' + longDate(look[0].data.reviewOn)) + tail;
+    return 'Under way: ' + shortFor(rs[0], 40) + tail;
   }
 
   /* ---------- Decision Room ---------- */
@@ -558,12 +589,14 @@
       clear(chWrap); markPicked();
       var list = r.data.options.map(function (o, i) { return [String(i), o.text || 'Option ' + (i + 1)]; });
       chWrap.appendChild(radios('Which option are you leaning toward?', 'dr-ch-' + r.id, list, r.data.choice || '', function (v) { r.data.choice = v; touch(r); persist(); markPicked(); }));
-      if (r.state === 'chosen') chWrap.querySelectorAll('input[type=radio]').forEach(function (x) { x.disabled = true; });
+      if (r.state === 'chosen') { chWrap.querySelector('fieldset').classList.add('lp-chlock'); chWrap.querySelectorAll('input[type=radio]').forEach(function (x) { x.disabled = true; }); }
       var dw = el('div', 'lp-field'); var dl = el('label', null, 'When will you look back on it?'); dl.setAttribute('for', 'dr-date'); dw.appendChild(dl);
       var di = el('input'); di.type = 'date'; di.id = 'dr-date'; di.value = r.data.reviewOn || addDays(todayS(), 7); di.min = todayS(); di.addEventListener('change', function () { if (DATE.test(di.value)) { r.data.reviewOn = di.value; touch(r); persist(); } }); dw.appendChild(di); chWrap.appendChild(dw);
       chWrap.appendChild(field('Your next step (optional)', null, 'input', r, 'next'));
       var err = errorBox(); chWrap.appendChild(err);
-      var st = el('p', 'lp-status' + (r.state === 'chosen' || r.state === 'deferred' ? ' lp-moment' : '')); st.setAttribute('role', 'status'); st.textContent = statusLine(); chWrap.appendChild(st);
+      var st = el('p', 'lp-status' + (r.state === 'chosen' || r.state === 'deferred' ? ' lp-moment' : '')); st.setAttribute('role', 'status'); st.textContent = statusLine();
+      if (r.state === 'chosen' || r.state === 'deferred') { st.textContent = r.state === 'chosen' ? 'Chosen: ' + chosenText() + '. ' : 'Deferred. '; st.appendChild(stamp('Look back on ' + longDate(r.data.reviewOn), JUST === r.id)); if (JUST === r.id) { st.classList.add('lp-just'); JUST = null; } }
+      chWrap.appendChild(st);
       var act = el('div', 'lp-actions'); chWrap.appendChild(act);
       function go(to, need) {
         if (!(r.data.question || '').trim()) { sayError(err, 'Write what you are deciding first (step 1).'); return; }
@@ -572,6 +605,7 @@
         if (r.state === to) return;
         if (!canMove('decision', r.state, to)) { if (canMove('decision', r.state, 'reopened')) move(r, 'reopened'); }
         if (!move(r, to)) { sayError(err, 'That step is not available from here.'); return; }
+        if (to === 'chosen' || to === 'deferred') JUST = r.id;   // the commit moment plays once, when it happens
         err.hidden = true; drawChoice(); drawReview(); railState(); var s2 = chWrap.querySelector('.lp-status'); s2.setAttribute('tabindex', '-1'); s2.focus();
       }
       if (['draft', 'considered', 'reopened', 'deferred'].indexOf(r.state) >= 0) {
@@ -586,10 +620,10 @@
         nx.appendChild(a2); chWrap.appendChild(nx);
       }
     }
+    function chosenText() { return r.data.choice !== undefined && r.data.choice !== '' && r.data.options[+r.data.choice] ? (r.data.options[+r.data.choice].text || 'Option ' + (+r.data.choice + 1)) : ''; }
     function statusLine() {
-      var c = r.data.choice !== undefined && r.data.choice !== '' && r.data.options[+r.data.choice] ? (r.data.options[+r.data.choice].text || 'Option ' + (+r.data.choice + 1)) : '';
-      if (r.state === 'chosen') return 'Chosen: ' + c + '. Look back on ' + niceDate(r.data.reviewOn) + '.';
-      if (r.state === 'deferred') return 'Deferred. Look back on ' + niceDate(r.data.reviewOn) + '.';
+      if (r.state === 'chosen') return 'Chosen: ' + chosenText() + '. Look back on ' + longDate(r.data.reviewOn) + '.';
+      if (r.state === 'deferred') return 'Deferred. Look back on ' + longDate(r.data.reviewOn) + '.';
       if (r.state === 'abandoned') return 'Set aside. It stays in your Journal; you can reopen it.';
       if (r.state === 'reviewed') return 'Reviewed. You can reopen it if things change.';
       return 'Not decided yet. Take your time.';
@@ -599,6 +633,10 @@
     function drawReview() {
       clear(b6); var hh = el('h2', 'lp-h3'); hh.appendChild(el('span', 'lp-n', '6')); hh.appendChild(tn('Look back')); b6.appendChild(hh);
       if (['chosen', 'deferred', 'reviewed'].indexOf(r.state) < 0) { b6.appendChild(el('p', 'lp-hint', 'After you choose or defer, come back here on your look-back date to compare what you expected with what happened.')); return; }
+      /* the echo: what you chose, and when, before what you expected */
+      var hs = r.history || [], when = '', ch = chosenText(), wasChosen = false;
+      for (var hi = hs.length - 1; hi >= 0; hi--) { if (hs[hi].s === 'chosen' || hs[hi].s === 'deferred') { when = localDay(hs[hi].at); wasChosen = hs[hi].s === 'chosen'; break; } }
+      if (when && (ch || !wasChosen)) { var ec = el('div', 'lp-echo'); ec.appendChild(el('p', 'lp-echo-k', wasChosen ? 'On ' + longDate(when) + ', you chose' : 'On ' + longDate(when) + ', you deferred this decision')); if (wasChosen) ec.appendChild(el('p', 'lp-echo-c', ch)); b6.appendChild(ec); }
       if (r.data.prediction) { var pv = el('div', 'lp-compare'); pv.appendChild(el('span', 'label', 'You expected')); pv.appendChild(el('p', null, r.data.prediction)); b6.appendChild(pv); }
       b6.appendChild(radios('How did it turn out?', 'dr-cmp-' + r.id, [['as', 'About as I expected'], ['diff', 'Differently'], ['unknown', 'Too early to tell'], ['noact', 'I didn\u2019t act'], ['changed', 'I changed my mind']], r.data.compare || '', function (v) { r.data.compare = v; touch(r); persist(); }));
       b6.appendChild(field('What actually happened?', null, 'textarea', r, 'actual'));
@@ -643,7 +681,9 @@
     foot.appendChild(deleteBtn(r));
     privacyLine(stage);
   }
-  var STEP = {};
+  var STEP = {}, JUST = null;   // JUST: a record whose commit (chosen, deferred or planned) has just happened, so its date stamps in once
+  /* the look-back date as a stamp: a thin metal frame; it draws in once, right after the promise is made (only when motion is allowed) */
+  function stamp(text, fresh) { var s = el('span', 'lp-stamp' + (fresh ? ' lp-stamp-in' : '')); s.appendChild(el('span', 'lp-stamp-d', text)); return s; }
   function deleteBtn(r) {
     var armed = false, b = button('Delete', 'lp-link lp-danger', function () {
       if (!armed) { armed = true; b.textContent = 'Press again to delete'; setTimeout(function () { armed = false; b.textContent = 'Delete'; }, 5000); return; }
@@ -699,7 +739,7 @@
     var ownW = el('div', 'lp-field'); ownW.hidden = true; var ol = el('label', null, 'Your response'); ol.setAttribute('for', 'case-own'); ownW.appendChild(ol); own = el('textarea'); own.id = 'case-own'; own.rows = 3; own.maxLength = MAXS; ownW.appendChild(own); pick.appendChild(ownW);
     var err = errorBox(); pick.appendChild(err);
     var out = el('div', 'lp-outcome'); out.setAttribute('aria-live', 'polite');
-    pick.appendChild(button('See what this approach does', 'btn', function () {
+    var seeBtn = button('See what this approach does', 'btn', function () {
       if (!picked) { sayError(err, 'Choose one approach, or write your own.'); return; }
       if (picked === 'own' && !own.value.trim()) { sayError(err, 'Write your response first.'); own.focus(); return; }
       err.hidden = true;
@@ -708,14 +748,15 @@
       r.data.attempts = (r.data.attempts || []).concat([{ choice: picked === 'own' ? 'own' : picked, own: picked === 'own' ? own.value.slice(0, MAXS) : '', missing: '', at: nowISO() }]).slice(-12);
       if (r.state !== 'started') { if (canMove('case', r.state, 'started')) move(r, 'started'); }
       touch(r); persist(); fs.classList.add('lp-decided'); drawOutcome();
-    }));
+    }); pick.appendChild(seeBtn);
     pick.appendChild(out);
     function drawOutcome() {
-      clear(out); var a = r.data.attempts[r.data.attempts.length - 1], c = CASE.choices.filter(function (x) { return x.id === a.choice; })[0];
+      clear(out); seeBtn.className = 'btn ghost';   // one filled action at a time: once the outcome shows, the next step leads
+      var a = r.data.attempts[r.data.attempts.length - 1], c = CASE.choices.filter(function (x) { return x.id === a.choice; })[0];
       var box = el('div', 'lp-panel'); out.appendChild(box);
       box.appendChild(el('h2', 'lp-h3', 'What this approach does'));
       if (c) { [['Protects', c.protects], ['Puts at risk', c.risks], ['Still unknown', c.unknown]].forEach(function (x) { var p = el('p'); p.appendChild(el('b', null, x[0] + ': ')); p.appendChild(tn(x[1])); box.appendChild(p); }); }
-      else { box.appendChild(el('p', 'lp-meta', 'You wrote:')); box.appendChild(el('blockquote', 'lp-quote lp-own', a.own || '')); var oq = el('ol', 'lp-prompts'); ['What does it protect?', 'What does it put at risk?', 'What do you still not know?'].forEach(function (x) { oq.appendChild(el('li', null, x)); }); box.appendChild(el('p', null, 'Ask of your response what the other approaches were asked:')); box.appendChild(oq); }
+      else { box.appendChild(el('p', 'lp-meta', 'You wrote:')); box.appendChild(el('blockquote', 'lp-quote lp-own', a.own || '')); var oq = el('ol', 'lp-prompts'); ['What does it protect?', 'What does it put at risk?', 'What do you still not know?'].forEach(function (x) { oq.appendChild(el('li', null, x)); }); box.appendChild(el('p', null, 'Ask your response the same three questions:')); box.appendChild(oq); }
       box.appendChild(el('p', 'lp-hint', 'There is no single right answer in this scene. These are plausible effects, not predictions about a real person.'));
       var mw = el('div', 'lp-field'); var ml = el('label', null, 'What information is missing before you could be sure?'); ml.setAttribute('for', 'case-miss'); mw.appendChild(ml); var mt = el('textarea'); mt.id = 'case-miss'; mt.rows = 2; mt.value = a.missing || ''; mt.addEventListener('input', function () { a.missing = mt.value.slice(0, MAXS); touch(r); soon(); }); mw.appendChild(mt); box.appendChild(mw);
       var rb = el('div', 'lp-rubric lp-sentences'); rb.appendChild(el('h2', 'lp-h3', 'Self-check'));
@@ -724,10 +765,10 @@
       CASE.rubric.forEach(function (k) { var row = el('div', 'lp-srow'); rb.appendChild(row); row.appendChild(radios(k[1] + ': ' + k[2], 'rb-' + k[0], [['0', 'Not yet'], ['1', 'Partly'], ['2', 'Clearly']], r.data.rubric[k[0]] || '', function (v) { r.data.rubric[k[0]] = v; touch(r); persist(); }, 'lp-seg')); });
       box.appendChild(rb);
       var db = el('div', 'lp-debrief'); db.appendChild(el('h2', 'lp-h3', 'Related teaching'));
-      CASE.related.forEach(function (x) { var p = el('p'); p.appendChild(link(x.h, x.t)); p.appendChild(el('span', 'lp-meta', ' ' + x.c + '. The lesson opens with: \u201c' + x.q + '\u201d')); db.appendChild(p); });
+      var rl = el('ul', 'lp-rel'); CASE.related.forEach(function (x) { var li = el('li'); li.appendChild(link(x.h, x.t, 'lp-rel-t')); li.appendChild(el('span', 'lp-rel-m', x.c + ' \u00b7 opens with \u201c' + x.q + '\u201d')); rl.appendChild(li); }); db.appendChild(rl);
       box.appendChild(db);
       var act = el('div', 'lp-actions'); box.appendChild(act);
-      act.appendChild(button('Try another approach', 'lp-link', function () { picked = ''; fs.classList.remove('lp-decided'); fs.querySelectorAll('input').forEach(function (i) { i.checked = false; }); own.value = ''; ownW.hidden = true; clear(out); fs.querySelector('input').focus(); }));
+      act.appendChild(button('Try another approach', 'lp-link', function () { picked = ''; seeBtn.className = 'btn'; fs.classList.remove('lp-decided'); fs.querySelectorAll('input').forEach(function (i) { i.checked = false; }); own.value = ''; ownW.hidden = true; clear(out); fs.querySelector('input').focus(); }));
       act.appendChild(link('#field-from-' + r.id, 'Plan a real version of this', 'btn'));
       act.appendChild(button('Finish for now', 'lp-link', function () { if (r.state === 'started' || r.state === 'saved') move(r, 'completed'); if (r.state === 'completed') move(r, 'debriefed'); toast('Saved to your Journal.'); location.hash = '#today'; }));
       var h = box.querySelector('h2'); h.setAttribute('tabindex', '-1'); h.focus();
@@ -758,21 +799,26 @@
     r.data.bounds = r.data.bounds || [false, false, false, false];
     BOUNDS.forEach(function (b, i) { var lb = el('label', 'lp-check'), c = el('input'); c.type = 'checkbox'; c.checked = !!r.data.bounds[i]; c.addEventListener('change', function () { r.data.bounds[i] = c.checked; touch(r); persist(); }); lb.appendChild(c); lb.appendChild(el('span', null, b)); bfs.appendChild(lb); });
     sheet.appendChild(bfs);
-    sheet.appendChild(el('p', 'lp-hint', 'If any box can\u2019t be ticked, change the plan or choose not to do it. Both are good outcomes.')); safetyNote(sheet);
+    sheet.appendChild(el('p', 'lp-hint', 'If any box can\u2019t be ticked, change the plan or choose not to do it. Both are good outcomes.'));
     var err = errorBox(); sheet.appendChild(err);
     var st = el('p', 'lp-status'); st.setAttribute('role', 'status'); sheet.appendChild(st);
     var act = el('div', 'lp-actions'); sheet.appendChild(act);
     var declineW = el('div', 'lp-decline'); declineW.hidden = true; sheet.appendChild(declineW);
+    safetyNote(sheet);   // under the actions, at the full column measure, so the card leads straight to what you do next
     var obs = el('section', 'lp-part lp-observe'); rootEl.appendChild(obs);
     var recOpen = null;   // the "Record what happened" fold: shut while the look-back is in the future, open on or after the date
     function isDue() { return !!r.data.reviewOn && r.data.reviewOn <= todayS(); }
-    function headTitle() { h1.textContent = r.state === 'planned' ? 'Planned for ' + niceDate(r.data.reviewOn, true) + '.' : r.state === 'started' ? 'Under way. Look back on ' + niceDate(r.data.reviewOn, true) + '.' : (r.data.question ? shortT(r, 90) : 'A small experiment'); }
+    function headTitle() { h1.textContent = r.state === 'planned' ? 'Planned for ' + longDate(r.data.reviewOn) + '.' : r.state === 'started' ? 'Under way. Look back on ' + longDate(r.data.reviewOn) + '.' : (r.data.question ? shortT(r, 90) : 'A small experiment'); }
     function drawCard() {
       clear(card); card.hidden = r.state === 'draft'; if (card.hidden) return;
       card.appendChild(el('span', 'label', r.state === 'declined' ? 'An experiment you chose not to run' : 'Your experiment'));
       card.appendChild(el('p', 'lp-commit-q', r.data.question || 'A small experiment'));
       var dl = el('dl', 'lp-commit-dl');
-      [['The one small thing', r.data.action], ['You expect', r.data.prediction], ['Time', r.data.minutes ? (r.data.minutes === '60' ? 'About an hour' : 'About ' + r.data.minutes + ' minutes') : ''], ['Look back on', niceDate(r.data.reviewOn, true)]].forEach(function (x) { if (!x[1]) return; dl.appendChild(el('dt', null, x[0])); dl.appendChild(el('dd', null, x[1])); });
+      var fresh = JUST === r.id; if (fresh) JUST = null; card.classList.toggle('lp-just', fresh);
+      [['The one small thing', r.data.action], ['You expect', r.data.prediction], ['Time', r.data.minutes ? (r.data.minutes === '60' ? 'About an hour' : 'About ' + r.data.minutes + ' minutes') : ''], ['Look back on', longDate(r.data.reviewOn)]].forEach(function (x) {
+        if (!x[1]) return; dl.appendChild(el('dt', null, x[0]));
+        if (x[0] === 'Look back on' && (r.state === 'planned' || r.state === 'started')) { var dd = el('dd'); dd.appendChild(stamp(x[1], fresh)); dl.appendChild(dd); } else dl.appendChild(el('dd', null, x[1]));
+      });
       card.appendChild(dl);
       if (r.state === 'planned' || r.state === 'started') {
         var ca = el('div', 'lp-commit-actions');
@@ -783,14 +829,14 @@
       }
     }
     function drawState() {
-      var words = { draft: 'Not planned yet.', planned: 'Planned. Look back on ' + niceDate(r.data.reviewOn) + '.', started: 'Under way.', observed: 'Observed. One last step: what will you take from it?', stopped: 'Stopped. That is a result too.', declined: 'You chose not to do this. It is saved, and you can reopen it.', reflected: 'Closed. It is in your Journal.' };
+      var words = { draft: 'Not planned yet.', planned: 'Planned. Look back on ' + longDate(r.data.reviewOn) + '.', started: 'Under way.', observed: 'Observed. One last step: what will you take from it?', stopped: 'Stopped. That is a result too.', declined: 'You chose not to do this. It is saved, and you can reopen it.', reflected: 'Closed. It is in your Journal.' };
       st.textContent = words[r.state] || ''; st.classList.toggle('lp-vh', r.state === 'planned' || r.state === 'started');   // the card and the title already say it; screen readers still hear it
       clear(act); sheet.classList.toggle('lp-locked', r.state !== 'draft'); drawCard(); headTitle();
       if (r.state === 'draft') {
         act.appendChild(button('Plan it', 'btn', function () {
           if (!(r.data.question || '').trim() || !(r.data.action || '').trim()) { sayError(err, 'Write the question and the one small thing you\u2019ll do.'); return; }
           if (r.data.bounds.some(function (b) { return !b; })) { sayError(err, 'Tick all four boundaries first, or change the plan so they hold.'); return; }
-          err.hidden = true; move(r, 'planned'); drawState(); drawObserve(); st.setAttribute('tabindex', '-1'); st.focus();
+          err.hidden = true; move(r, 'planned'); JUST = r.id; drawState(); drawObserve(); st.setAttribute('tabindex', '-1'); st.focus();
         }));
       }
       if (r.state === 'planned') act.appendChild(button('I\u2019m doing it now', isDue() ? 'btn ghost' : 'btn', function () { move(r, 'started'); recOpen = true; drawState(); drawObserve(); }));
@@ -807,7 +853,7 @@
       var pend = r.state === 'planned' || r.state === 'started', box = obs;
       if (pend) {
         var dt = el('details', 'lp-setup lp-record'); if (recOpen === null) recOpen = isDue() || r.state === 'started'; dt.open = recOpen; dt.addEventListener('toggle', function () { recOpen = dt.open; });
-        var sm = el('summary', null, 'Record what happened'); sm.appendChild(el('span', 'lp-sub', isDue() ? 'It\u2019s time to look back. Two minutes is enough.' : 'From ' + niceDate(r.data.reviewOn, true) + ', or as soon as you\u2019ve tried it.')); dt.appendChild(sm); obs.appendChild(dt); box = dt;
+        var sm = el('summary', null, 'Record what happened'); sm.appendChild(el('span', 'lp-sub', isDue() ? 'It\u2019s time to look back. Two minutes is enough.' : 'From ' + longDate(r.data.reviewOn) + ', or as soon as you\u2019ve tried it.')); dt.appendChild(sm); obs.appendChild(dt); box = dt;
       } else obs.appendChild(el('span', 'label', 'What happened'));
       box.appendChild(field('What actually happened?', 'In your own words. No names needed.', 'textarea', r, 'happened'));
       box.appendChild(field('Anything unexpected?', null, 'textarea', r, 'surprise', { rows: 2 }));
@@ -852,6 +898,7 @@
       var ps = part('lp-principles', null, 'Principles I keep'); var pl = el('ol', 'lp-plist');
       kept.forEach(function (r) { var li = el('li'); li.id = 'lp-p-' + r.id; li.setAttribute('data-id', r.id); li.setAttribute('tabindex', '-1'); drawPrinciple(li, r); pl.appendChild(li); });
       ps.appendChild(pl);
+      var pp = el('div', 'lp-actions lp-small lp-pprint'); pp.appendChild(button('Print my principles', 'lp-link', printPrinciples)); ps.appendChild(pp);
     }
     var bar = el('div', 'lp-jbar'); rootEl.appendChild(bar);
     var sw = el('div', 'lp-field lp-search'); var sl = el('label', null, 'Search your journal'); sl.setAttribute('for', 'j-q'); sw.appendChild(sl); var sq = el('input'); sq.type = 'search'; sq.id = 'j-q'; sq.value = jQuery; sw.appendChild(sq); bar.appendChild(sw);
@@ -881,6 +928,7 @@
         if (x.w) { li.appendChild(el('span', 'lp-kind', 'Lesson writing')); li.appendChild(link(x.w.href, x.w.title + (x.w.course ? ' (' + x.w.course + ')' : ''))); li.appendChild(el('p', 'lp-excerpt', x.w.text.length > 240 ? x.w.text.slice(0, 239) + '\u2026' : x.w.text)); ul.appendChild(li); return; }
         var r = x.r; li.appendChild(el('span', 'lp-kind', TYPEWORD[r.type] + ' \u00b7 ' + stateWords(r)));
         if (r.type === 'principle' && kept.indexOf(r) >= 0) {
+          li.appendChild(el('p', 'lp-pline', r.data.text || r.title));   // its words in one serif line, so the row is not hollow
           var up = button('Kept as a principle \u2191', 'lp-link lp-up', function () { var tgt = $('lp-p-' + r.id); if (tgt) { tgt.scrollIntoView({ block: 'center' }); tgt.focus({ preventScroll: true }); } });
           up.setAttribute('aria-label', 'Kept as a principle: ' + shortT(r, 80) + '. Go to it at the top of the Journal.'); li.appendChild(up);
         } else if (r.type === 'reflection' || r.type === 'principle') {
@@ -920,6 +968,7 @@
       var armed = false, eb = button('Empty Recently deleted', 'lp-link lp-danger', function () { if (!armed) { armed = true; eb.textContent = 'Press again to empty it for good'; return; } ST.trash = []; persist(); show(cur); toast('Emptied.'); }); d.appendChild(eb);
       rootEl.appendChild(d);
     }
+    if (kept.length) rootEl.appendChild(principleBook(kept));
     var ex = el('details', 'lp-part lp-export'); var exs = el('summary', null, 'Keep a copy'); exs.appendChild(el('span', 'lp-sub', 'Download, back up, import or print')); ex.appendChild(exs); rootEl.appendChild(ex);
     if (ST.records.length > 1800) { ex.open = true; ex.appendChild(el('p', 'lp-error', 'Your journal holds ' + ST.records.length + ' entries. This browser keeps up to 2,000. Download a copy now, then archive or delete old entries.')); }
     ex.appendChild(el('p', 'lp-hint', 'Downloads stay on your device. They hold your private notes, so keep them somewhere safe.'));
@@ -934,6 +983,31 @@
     a.appendChild(link('#progress', 'Import a backup', 'lp-link'));
     a.appendChild(button('Print', 'lp-link', function () { window.print(); }));
     privacyLine();
+  }
+
+  /* the Book of principles: a printed page with only the principles, each with where it came from and when it was kept */
+  function principleBook(kept) {
+    var b = el('section', 'lp-pbook'); b.setAttribute('aria-hidden', 'true');
+    var art = picture('journal', 'lp-pbook-art', true); if (art) { art.querySelector('img').alt = ''; b.appendChild(art); }
+    b.appendChild(el('p', 'lp-pbook-k', 'Stand Up Founders \u00b7 my Journal'));
+    b.appendChild(el('p', 'lp-pbook-h', 'Principles I keep'));
+    var ol = el('ol', 'lp-pbook-list');
+    kept.forEach(function (r) {
+      var li = el('li'); li.appendChild(el('p', 'lp-pbook-t', r.data.text || r.title));
+      var o = r.data.fromId ? find(r.data.fromId) : null, bits = [];
+      if (r.source && r.source.title) bits.push('From \u201c' + r.source.title + '\u201d' + (r.source.course ? ' (' + r.source.course + ')' : ''));
+      else if (o) bits.push('From ' + (o.type === 'experiment' ? 'an experiment' : o.type === 'decision' ? 'a decision' : 'a practice scene'));
+      bits.push('kept on ' + longDate(localDay(r.updated) || r.updated));
+      var m = bits.join(', '); li.appendChild(el('p', 'lp-pbook-m', m.charAt(0).toUpperCase() + m.slice(1) + '.')); ol.appendChild(li);
+    });
+    b.appendChild(ol);
+    b.appendChild(el('p', 'lp-pbook-f', 'Printed on ' + longDate(todayS()) + '. These are my own words, kept only in my browser.'));
+    return b;
+  }
+  function printPrinciples() {
+    var body = document.body; body.classList.add('lp-print-p');
+    function off() { body.classList.remove('lp-print-p'); window.removeEventListener('afterprint', off); }
+    window.addEventListener('afterprint', off); window.print();
   }
 
   /* ---------- About Standup (public copy as supplied by the owner's directive, ABOUT-STANDUP-COPY.md) ---------- */
@@ -1005,7 +1079,7 @@
   /* ---------- the bridge from a lesson into practice (called by courses.js) ---------- */
   function applyPanel(info) {
     var b = el('aside', 'lp-apply'); b.setAttribute('aria-label', 'Put this lesson to work');
-    var art = picture('decision', 'lp-apply-art'); if (art) { art.querySelector('img').alt = ''; b.appendChild(art); }
+    var art = picture('decision', 'lp-apply-art', true); if (art) { art.querySelector('img').alt = ''; b.appendChild(art); }
     var body = el('div', 'lp-apply-body'); b.appendChild(body);
     body.appendChild(el('span', 'label', 'Put this lesson to work'));
     body.appendChild(el('h2', 'lp-apply-h', 'Where will you use this, this week?'));
@@ -1027,7 +1101,7 @@
   function show(hash) {
     var h = hash.charAt(0) === '#' ? hash.slice(1) : hash; cur = '#' + h;
     sec = document.querySelector('[data-view="loop"]'); rootEl = $('loop-root'); if (!rootEl) return;
-    applyTheme(); sec.classList.toggle('lp-aboutmode', h === 'about'); document.body.classList.add('su-loopview'); themeToggle(); footLink();
+    applyTheme(); sec.classList.toggle('lp-aboutmode', h === 'about'); document.body.classList.add('su-loopview'); document.body.classList.remove('lp-print-p'); themeToggle(); navHint(); footLink();
     var before = ST.records.length; ST.records = ST.records.filter(function (r) { return !((r.type === 'decision' || r.type === 'experiment') && r.v === 1 && r.state === FIRST[r.type] && cur !== hrefFor(r)); }); if (ST.records.length !== before) persist();   // untouched blank drafts are not kept
     if (h === 'today') return pageToday();
     if (h === 'practice') return pagePractice();
@@ -1053,5 +1127,6 @@
     if (h.indexOf('field-') === 0) return pageField(h.slice(6));
   }
   function leave() { if (saveTimer) persist(); cur = null; document.body.classList.remove('su-loopview'); }
+  navHint(); footLink();   // the same header hint and one-row footer on lesson pages as in the school
   window.SULoop = { key: LKEY, handles: handles, show: show, leave: leave, navKey: navKey, applyPanel: applyPanel, clean: clean, reload: function () { ST = loadStore(); }, core: Core };
 })();
