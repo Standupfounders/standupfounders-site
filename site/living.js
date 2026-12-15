@@ -153,7 +153,15 @@
     savedEl.classList.toggle('lp-bad', !lastSaveOK);
   }
   window.addEventListener('pagehide', function () { if (saveTimer) persist(); });
-  window.addEventListener('storage', function (e) { if (e.key === LKEY) { ST = loadStore(); } });
+  window.addEventListener('storage', function (e) {
+    if (e.key !== LKEY) return;
+    var pending = !!saveTimer, mine = ST, next = loadStore();
+    if (pending) { clearTimeout(saveTimer); saveTimer = null; mine.records.forEach(function (r) { var i = -1; next.records.forEach(function (x, j) { if (x.id === r.id) i = j; }); if (i < 0) { if (!next.trash.some(function (x) { return x.id === r.id; })) next.records.unshift(r); } else if ((r.updated || '') > (next.records[i].updated || '')) next.records[i] = r; }); }
+    ST = next; if (pending) persist();
+    var a = document.activeElement, fid = a && a.id, pos = a && typeof a.selectionStart === 'number' ? a.selectionStart : null;
+    if (cur) show(cur);
+    if (fid) { var n = document.getElementById(fid); if (n) { try { n.focus({ preventScroll: true }); if (pos !== null && n.setSelectionRange) n.setSelectionRange(pos, pos); } catch (x) {} } }
+  });
   window.addEventListener('su-loop-reload', function () { ST = loadStore(); if (cur) show(cur); });
 
   function find(id) { for (var i = 0; i < ST.records.length; i++) if (ST.records[i].id === id) return ST.records[i]; return null; }
@@ -218,7 +226,7 @@
     clear(rootEl); savedEl = null;
     var head = el('header', 'lp-head');
     var eb = el('div', 'lp-eyebrow'); eb.appendChild(el('span', 'label', label));
-    var tg = button(ST.prefs.theme === 'ink' ? 'Reading: ink' : 'Reading: paper', 'lp-theme', function () { ST.prefs.theme = ST.prefs.theme === 'ink' ? 'paper' : 'ink'; persist(); applyTheme(); tg.textContent = ST.prefs.theme === 'ink' ? 'Reading: ink' : 'Reading: paper'; tg.setAttribute('aria-pressed', ST.prefs.theme === 'ink' ? 'true' : 'false'); });
+    var tg = button(ST.prefs.theme === 'ink' ? 'Reading: ink' : 'Reading: paper', 'lp-theme', function () { ST.prefs.theme = ST.prefs.theme === 'ink' ? 'paper' : 'ink'; persist(); applyTheme(); tg.textContent = ST.prefs.theme === 'ink' ? 'Reading: ink' : 'Reading: paper'; tg.setAttribute('aria-label', 'Reading colours: ' + (ST.prefs.theme === 'ink' ? 'ink (dark)' : 'paper (light)') + '. Press to switch.'); tg.setAttribute('aria-pressed', ST.prefs.theme === 'ink' ? 'true' : 'false'); });
     tg.setAttribute('aria-pressed', ST.prefs.theme === 'ink' ? 'true' : 'false'); tg.setAttribute('aria-label', 'Reading colours: ' + (ST.prefs.theme === 'ink' ? 'ink (dark)' : 'paper (light)') + '. Press to switch.');
     if (!opts.noTheme) eb.appendChild(tg);
     head.appendChild(eb);
@@ -404,7 +412,7 @@
           c.addEventListener('input', function () { o[f[0]] = c.value.slice(0, 1000); touch(r); soon(); if (f[0] === 'text') drawChoice(); });
           c.addEventListener('change', persist); w.appendChild(c); fs.appendChild(w);
         });
-        if (r.data.options.length > 1) fs.appendChild(button('Remove option ' + (i + 1), 'lp-link', function () { var old = r.data.options.slice(); r.data.options.splice(i, 1); if (r.data.choice === String(i)) r.data.choice = ''; touch(r); persist(); drawOptions(); drawChoice(); toast('Option removed.', function () { r.data.options = old; persist(); drawOptions(); drawChoice(); }); }));
+        if (r.data.options.length > 1) fs.appendChild(button('Remove option ' + (i + 1), 'lp-link', function () { var old = r.data.options.slice(), oldChoice = r.data.choice; r.data.options.splice(i, 1); if (r.data.choice === String(i)) r.data.choice = ''; else if (r.data.choice !== '' && +r.data.choice > i) r.data.choice = String(+r.data.choice - 1); touch(r); persist(); drawOptions(); drawChoice(); toast('Option removed.', function () { r.data.options = old; r.data.choice = oldChoice; persist(); drawOptions(); drawChoice(); }); }));
         optWrap.appendChild(fs);
       });
       if (r.data.options.length < 8) optWrap.appendChild(button('Add an option', 'btn ghost', function () { r.data.options.push({ text: '', protects: '', risks: '' }); touch(r); persist(); drawOptions(); drawChoice(); var ins = optWrap.querySelectorAll('input'); if (ins.length) ins[ins.length - 1].focus(); }));
@@ -494,7 +502,7 @@
   function deleteBtn(r) {
     var armed = false, b = button('Delete', 'lp-link lp-danger', function () {
       if (!armed) { armed = true; b.textContent = 'Press again to delete'; setTimeout(function () { armed = false; b.textContent = 'Delete'; }, 5000); return; }
-      removeRec(r); location.hash = '#journal'; setTimeout(function () { toast('Deleted. It is in Recently deleted in your Journal.', function () { restoreRec(r.id); show(cur); }); }, 50);
+      removeRec(r); b.disabled = true; if (cur === '#journal') show('#journal'); else location.hash = '#journal'; setTimeout(function () { toast('Deleted. It is in Recently deleted in your Journal.', function () { restoreRec(r.id); show(cur); }); }, 50);
     });
     return b;
   }
@@ -675,7 +683,7 @@
     var qt = null; sq.addEventListener('input', function () { clearTimeout(qt); qt = setTimeout(function () { jQuery = sq.value; draw(); }, 200); });
     function draw() {
       clear(listW); var q = jQuery.trim().toLowerCase();
-      var items = ST.records.map(function (r) { return { r: r, at: r.updated, type: r.type, text: [r.title, JSON.stringify(r.data)].join(' ') }; });
+      var items = ST.records.map(function (r) { return { r: r, at: r.updated, type: r.type, text: [r.title].concat(Object.keys(r.data).map(function (k) { var v = r.data[k]; return Array.isArray(v) ? v.map(function (o) { return o && typeof o === 'object' ? Object.keys(o).map(function (q) { return o[q]; }).join(' ') : o; }).join(' ') : (v && typeof v === 'object' ? Object.keys(v).map(function (q) { return v[q]; }).join(' ') : v); })).join(' ') }; });
       lessonWriting().forEach(function (w) { items.push({ w: w, at: '', type: 'lesson', text: w.title + ' ' + w.text }); });
       items = items.filter(function (x) { return (jFilter === 'all' || x.type === jFilter) && (!q || x.text.toLowerCase().indexOf(q) >= 0); });
       items.sort(function (a, b) { return a.at < b.at ? 1 : a.at > b.at ? -1 : 0; });
@@ -710,7 +718,7 @@
     function editInline(li, r) {
       clear(li); var w = el('div', 'lp-field'); var l = el('label', null, 'Edit ' + TYPEWORD[r.type].toLowerCase()); l.setAttribute('for', 'ed-' + r.id); w.appendChild(l); var t = el('textarea'); t.id = 'ed-' + r.id; t.rows = 4; t.value = r.data.text || ''; w.appendChild(t); li.appendChild(w);
       var a = el('div', 'lp-actions lp-small'); li.appendChild(a);
-      a.appendChild(button('Save', 'btn', function () { var v = t.value.trim(); if (!v) return; r.data.text = v; r.title = v.slice(0, 300); touch(r); if (r.type === 'principle' && canMove('principle', r.state, 'revised')) { r.state = 'revised'; r.history.push({ s: 'revised', at: r.updated }); } persist(); draw(); toast('Saved.'); }));
+      a.appendChild(button('Save', 'btn', function () { var v = t.value.trim(); if (!v) { toast('Nothing to save: the text is empty. Use Delete to remove it.'); t.focus(); return; } r.data.text = v; r.title = v.slice(0, 300); touch(r); if (r.type === 'principle' && canMove('principle', r.state, 'revised')) { r.state = 'revised'; r.history.push({ s: 'revised', at: r.updated }); } persist(); draw(); toast('Saved.'); }));
       a.appendChild(button('Cancel', 'btn ghost', function () { draw(); })); t.focus();
     }
     draw();

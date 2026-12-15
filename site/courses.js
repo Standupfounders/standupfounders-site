@@ -272,7 +272,8 @@
     var del = el('button', 'btn ghost', 'Delete all my data on this device'); del.type = 'button'; var armed = false;
     del.addEventListener('click', function () {
       if (!armed) { armed = true; del.textContent = 'Press again to delete everything'; return; }
-      try { [KEY, APPKEY, 'stepup.v1.community', EKEY, PKEY, LKEY].forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {}
+      try { [KEY, APPKEY, 'stepup.v1.community', EKEY, PKEY, LKEY, LKEY + '.unreadable'].forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {}
+      try { sessionStorage.removeItem('lp-reflect-draft'); } catch (e) {}
       window.dispatchEvent(new Event('su-loop-reload'));
       S = fresh(); P = planFresh(); window.dispatchEvent(new Event('su-engage-reset')); toast('All your progress, notes and answers on this device were deleted.'); render();
     });
