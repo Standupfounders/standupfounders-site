@@ -196,7 +196,7 @@
 /* ===================== v2: "a modern institute" (fix round after creative review, 15 Dec 2026) ===================== */
 /* canvas */
 #loop-root{max-width:1120px}
-#loop-root>:not(.lp-band):not(.lp-today):not(.lp-doors):not(.lp-dr){max-width:720px;margin-left:auto;margin-right:auto}
+#loop-root>:not(.lp-band):not(.lp-today):not(.lp-doors):not(.lp-dr):not(.lp-pfoot){max-width:720px;margin-left:auto;margin-right:auto}
 .lp-hasband>.lp-head{max-width:720px}
 body.su-loopview{overflow-x:clip}
 .lp-h2,.lp-q,.lp-h1,.lp-commit-q{text-wrap:balance}
@@ -293,7 +293,6 @@ details.lp-setup[open]{padding-bottom:24px}
 .lp-scene .lp-lead{font-size:clamp(1.45rem,2.4vw,1.8rem);line-height:1.4;font-weight:300}
 .lp-own{white-space:pre-wrap}
 .lp-prompts{font-family:var(--serif);font-size:1.2rem;line-height:1.6;padding-left:1.3em}
-.lp-sentences .lp-radios{display:block}
 .lp-sentences .lp-radios legend{font-family:var(--serif);font-weight:400;font-size:1.12rem;margin-bottom:6px}
 .lp-sentences .lp-seg .lp-opt span,.lp-sentences .lp-opt span{min-height:40px}
 #loop-root .lp-sentences .lp-opt input:checked+span{background:transparent;color:inherit;border-color:var(--ink);box-shadow:inset 0 -3px 0 var(--metal)}
@@ -304,7 +303,7 @@ details.lp-setup[open]{padding-bottom:24px}
 .lp-commit-dl{display:grid;grid-template-columns:170px 1fr;gap:10px 18px;margin:0}
 .lp-commit-dl dt{font-weight:600;color:var(--ink-2)}
 .lp-commit-dl dd{margin:0;font-family:var(--serif);font-size:1.12rem}
-.lp-sheet.lp-locked>.lp-field,.lp-sheet.lp-locked>fieldset,.lp-sheet.lp-locked>.lp-hint,.lp-sheet.lp-locked>.label,.lp-sheet.lp-locked>.lp-safety{display:none}
+.lp-sheet.lp-locked>.lp-field,.lp-sheet.lp-locked>fieldset,.lp-sheet.lp-locked>.lp-hint,.lp-sheet.lp-locked>.label{display:none}
 .lp-sheet.lp-locked{border-top:0;padding-top:0}
 @media (max-width:560px){.lp-commit{padding:22px 18px}.lp-commit-dl{grid-template-columns:1fr;gap:2px}.lp-commit-dl dd{margin-bottom:10px}}
 /* Journal as a book */
@@ -355,3 +354,142 @@ details.lp-export>summary::-webkit-details-marker{display:none}
 @media (min-width:1100px){.ab-jose{margin-left:-120px;margin-right:-120px}}
 
 #loop-root.lp-hasband{padding-top:0}
+
+/* ===================== v3: design fix round 3 (Vivian's round-2 review, 15 Dec 2026) ===================== */
+/* 1. Case self-check: one row per sentence, chips inline; the outcome is part of the page, not a box */
+.lp-rubric .lp-radios{margin-bottom:0}
+.lp-sentences>.lp-hint{margin:0 0 16px}
+.lp-sentences .lp-srow{padding:14px 0;border-top:1px solid var(--lp-rule)}
+.lp-sentences .lp-srow .lp-radios{margin:0}
+.lp-outcome .lp-panel,.lp-ink .lp-outcome .lp-panel{border:0;background:transparent;padding:26px 0 0;border-top:2px solid var(--ink);margin-top:30px}
+#loop-root textarea{width:100%}
+/* 2. the sticky header runs edge to edge over paper (same trick as the band, without clipping the More menu) */
+body.su-loopview header.top{isolation:isolate;border-bottom-color:transparent}
+body.su-loopview header.top::before{content:"";position:absolute;top:0;bottom:0;left:calc(50% - 50vw);right:calc(50% - 50vw);background:#0b0f1a;border-bottom:1px solid rgba(241,235,224,.12);z-index:-1;pointer-events:none}
+@media (max-width:700px){body.su-loopview header.top{position:relative;background:#0b0f1a}}
+/* 3. headings and status lines that get focus by script are not controls: no ring (every control keeps its ring) */
+#loop-root [tabindex="-1"]:focus{outline:none}
+/* 4. one left edge per screen */
+#loop-root .lp-field{max-width:none}
+#loop-root .lp-field input:not([type=radio]):not([type=checkbox]):not([type=date]),#loop-root textarea{width:100%;max-width:none}
+#loop-root .lp-field input[type=date]{width:100%;max-width:280px}
+.lp-dr{justify-content:start}
+.lp-stage .lp-foot{margin-top:40px}
+.lp-stage .lp-privacy{max-width:none}
+.lp-pfoot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 28px;margin-top:40px;align-items:start}
+.lp-pfoot-main{grid-column:span 2}
+.lp-pfoot .lp-part{max-width:none}
+.lp-pfoot-main .lp-privacy:first-child{margin-top:0;padding-top:28px}
+.lp-pfoot .lp-note .lp-safety{margin-top:12px}
+@media (max-width:860px){.lp-pfoot{grid-template-columns:1fr}.lp-pfoot-main{grid-column:auto}.lp-pfoot-side{order:-1}}
+@media (min-width:1100px){.lp-col1 .lp-band .lp-head{margin-left:calc((100% - 720px) / 2)}.lp-col1 .lp-band-art{left:50%}}
+.lp-steps a.lp-now.lp-done::before{content:attr(data-n);background:transparent;color:inherit;border-color:currentColor}
+/* 5. Field Studio: actions on the card, the record form folded until the date */
+.lp-vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;margin:0!important;padding:0!important}
+.lp-commit-actions{display:flex;flex-wrap:wrap;gap:0 22px;margin-top:22px;padding-top:8px;border-top:1px solid var(--lp-rule)}
+.lp-observe:empty{display:none}
+.lp-observe>details.lp-record>summary{padding-top:0}
+.lp-observe>details.lp-record[open]>summary{margin-bottom:4px}
+/* 6. Today */
+.lp-today .lp-list li:last-child{border-bottom:0}
+.lp-move .lp-actions{gap:12px 22px}
+.lp-alts{margin-top:24px;border-top:1px solid var(--lp-rule);padding-top:16px}
+.lp-alts>.label{display:block}
+.lp-alts .lp-list{margin-top:2px}
+.lp-threads .lp-list li{gap:2px 12px}
+a.lp-thread-t{font-family:var(--serif);font-size:1.15rem;line-height:1.35;text-underline-offset:4px;text-decoration-color:transparent;transition:text-decoration-color .15s}
+a.lp-thread-t:hover,a.lp-thread-t:focus-visible{text-decoration-color:currentColor}
+.lp-main .lp-privacy{max-width:none}
+.lp-band .lp-return .lp-q{font-size:clamp(2.1rem,4.4vw,3.7rem);max-width:19ch}
+.lp-band .lp-return .lp-src{max-width:52ch}
+.lp-rail .lp-q-rail{font-size:1.35rem;line-height:1.3;max-width:none;margin:2px 0 6px}
+.lp-rail .lp-actions.lp-small{margin-top:4px}
+/* 7. the lesson page joins the school: sentence case, one primary while the panel shows, a painting and a quiet rise */
+body.inlesson #courses-root .btn{font:600 .95rem var(--sans);text-transform:none;letter-spacing:.005em}
+body.inlesson #courses-root .label{text-transform:none;letter-spacing:.01em;font-size:.86rem}
+body.inlesson .bottombar .bb{font:600 .88rem var(--sans);text-transform:none;letter-spacing:.005em}
+body.inlesson #courses-root:has(.lp-apply) .stepnav a[data-fk="next"]{background:transparent;color:var(--cream);border-color:var(--grey)}
+.lp-apply{display:grid;grid-template-columns:168px minmax(0,1fr);gap:28px;align-items:center}
+.lp-apply-art{display:block;aspect-ratio:4/3;overflow:hidden;background:#1a1f2b}
+.lp-apply-art img{display:block;width:100%;height:100%;object-fit:cover;object-position:72% 50%}
+.lp-apply .ctas{margin-top:14px}
+@media (max-width:560px){.lp-apply{grid-template-columns:1fr;gap:18px;padding:22px 20px}.lp-apply-art{aspect-ratio:16/9}}
+/* 8. Journal as a book */
+.lp-jbar{display:block;margin-bottom:8px}
+.lp-jbar .lp-search{width:100%}
+.lp-jbar .lp-filter{margin-top:14px}
+.lp-dayrow{display:grid;grid-template-columns:120px minmax(0,1fr);gap:0 24px;border-top:1px solid var(--lp-rule);margin-top:10px}
+.lp-dayrow .lp-day,.lp-ink .lp-dayrow .lp-day{margin:0;padding:15px 0 0;border-top:0;font:400 .85rem/1.4 var(--sans);color:var(--ink-2)}
+.lp-ink .lp-dayrow .lp-day{color:#b9b2a5}
+.lp-dayrow .lp-entry:first-child{border-top:0}
+.lp-up{padding:4px 0;min-height:44px}
+.lp-plist{counter-reset:pp}
+.lp-plist li{counter-increment:pp;position:relative;padding-left:32px}
+.lp-plist li::before{content:counter(pp);position:absolute;left:0;top:23px;font:600 .9rem var(--sans);color:var(--sage)}
+.lp-ink .lp-plist li::before{color:#9cc3b8}
+.lp-plist li:focus{background:rgba(153,111,72,.09)}
+details.lp-revisit>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;min-height:44px;font:600 .9rem var(--sans);text-decoration:underline;text-underline-offset:4px}
+details.lp-revisit>summary::-webkit-details-marker{display:none}
+details.lp-revisit .lp-actions{margin-top:0;gap:0 20px}
+@media (max-width:560px){.lp-dayrow{grid-template-columns:1fr}.lp-dayrow .lp-day{padding-top:14px}.lp-filter{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}.lp-filter::-webkit-scrollbar{display:none}.lp-filter .lp-opt{flex:none}}
+/* 9. mobile */
+.lp-theme-menu{display:none!important}
+@media (max-width:360px){
+ body.su-loopview nav.main>.lp-theme{display:none}
+ body.su-loopview .navmenu .lp-theme-menu{display:flex!important;justify-content:flex-start;border:0;padding:10px 0;margin:0;min-height:44px;font:600 .95rem var(--sans);color:inherit;text-align:left}
+ body.su-loopview .navmenu .lp-theme-menu::before{margin:0 8px 0 0}
+ header.top nav.main{gap:2px 10px}
+}
+.lp-stepbar{display:none}
+@media (max-width:860px){
+ .lp-steps ol{display:none}
+ .lp-stepbar{display:block;margin:0 0 4px}
+ .lp-steptext{font-weight:600;font-size:.98rem;margin:0 0 8px}
+ .lp-segs{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+ .lp-segs span{height:4px;background:var(--lp-rule)}
+ .lp-segs .lp-seg-done{background:var(--sage)}
+ .lp-segs .lp-seg-now{background:var(--metal)}
+ .lp-dr{margin-top:20px}
+ .lp-allbtn{min-height:40px;padding:6px 0}
+}
+.lp-door-art{background:#1a1f2b}
+/* 10. navigation + footer */
+.navmore-hint{display:none;font-weight:400;color:var(--grey)}
+@media (min-width:1180px){body.su-loopview .navmore-hint{display:inline;margin-left:6px}}
+.lp-foot-priv{display:none}
+body.su-loopview footer.end{display:flex;justify-content:space-between;align-items:center;flex-wrap:nowrap;gap:16px;min-height:72px;padding:0;margin-top:0}
+body.su-loopview footer.end .privacy{display:none}
+body.su-loopview footer.end .lp-foot-priv{display:inline-flex;align-items:center;min-height:44px;color:var(--grey);text-underline-offset:4px}
+@media (max-width:700px){body.su-loopview footer.end{padding-bottom:env(safe-area-inset-bottom,0px)}}
+/* 11. About: each value on one ruled row */
+.ab-values dt,.ab-values dd{margin:0;padding:18px 0;border-top:1px solid var(--lp-rule)}
+@media (min-width:860px){.ab-values{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);align-items:baseline}}
+@media (max-width:859px){.ab-values dd{border-top:0;padding-top:2px}}
+/* 12. Practice typography */
+.lp-door .lp-h2{min-height:2.3em;hyphens:manual;text-wrap:balance}
+.lp-nowrap{white-space:nowrap}
+@media (max-width:860px){.lp-door .lp-h2{min-height:0}}
+/* 13. Case Theatre staging */
+.lp-plate{font-family:var(--serif);font-style:italic;font-size:1.05rem;color:var(--metal-t);margin:0 0 10px}
+.lp-cards.lp-decided .lp-opt{opacity:.55}
+.lp-cards.lp-decided .lp-opt:has(input:checked){opacity:1;border-color:var(--ink);box-shadow:inset 3px 0 0 var(--metal)}
+/* motion, only when the reader allows it */
+@media (prefers-reduced-motion:no-preference){
+ header.top nav.main a{transition:border-color .2s,color .2s}
+ .lp-scene .lp-read{animation:lp-rise .6s cubic-bezier(.2,.7,.2,1) both}
+ .lp-scene .lp-read:nth-child(2){animation-delay:.14s}
+ .lp-scene .lp-read:nth-child(3){animation-delay:.28s}
+ .lp-cards .lp-opt{transition:opacity .35s,transform .35s cubic-bezier(.2,.7,.2,1),box-shadow .35s}
+ .lp-cards.lp-decided .lp-opt:has(input:checked){transform:translateY(-3px);box-shadow:inset 3px 0 0 var(--metal),0 10px 24px rgba(11,15,26,.14)}
+ .lp-apply.lp-in{animation:lp-lift .7s cubic-bezier(.2,.7,.2,1) both}
+ .lp-apply.lp-in .lp-apply-art img{animation:lp-fade 1s ease-out both}
+}
+@keyframes lp-lift{from{transform:translateY(14px)}to{transform:none}}
+@media print{.lp-commit-actions,.lp-record,.lp-stepbar,.lp-revisit,.lp-up{display:none!important}}
+.lp-actions a.lp-link{display:inline-flex;align-items:center}
+
+/* Reid regression fixes (round 3) */
+.lp-undo:not(.on){visibility:hidden}
+.lp-opts.lp-optlock>button{display:none}
+.lp-opts.lp-optlock .lp-option .lp-link{display:none}
+.lp-lockhint{margin:0 0 14px}
