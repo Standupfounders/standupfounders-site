@@ -712,4 +712,116 @@ body.su-loopview .navmenu .lp-theme-menu:hover{color:var(--cream)}
 #loop-root .lp-optlock .lp-unpicked legend{color:var(--ink-2)}
 
 /* Reid bdceb02 should-fix 4: keep focused fields clear of the pinned phone action row */
-@media (max-width:560px){html{scroll-padding-bottom:96px}}
+@media (max-width:560px){html{scroll-padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))}}   /* room for a wrapped two-button step bar and the iPhone home bar */
+
+/* ===================== v6: design round 6 (Vivian's round-5 review, 15 Dec 2026) ===================== */
+/* 1. nav: the due dot on the top-right corner of the word "Today" at every width; the reading-colors switch set like the menu links, after a divider */
+header.top nav.main a.lp-hasdue{position:static}
+.lp-navtxt{position:relative;display:inline-block}
+.lp-navdot{top:-1px;right:-8px;margin-top:0}
+@media (max-width:560px){.lp-navdot{top:0;right:-6px;margin-top:0;width:5px;height:5px}}
+body.su-loopview .navmenu a,body.su-loopview .navmenu .lp-theme-menu{font:600 .95rem/1.4 var(--sans);letter-spacing:.01em;color:var(--grey)}
+body.su-loopview .navmenu .lp-theme-menu{border-top:1px solid var(--rule);margin-top:6px;padding:14px 0 10px;width:100%}
+body.su-loopview .navmenu .lp-theme-menu::before{content:none}
+body.su-loopview .navmenu .lp-theme-menu:hover,body.su-loopview .navmenu a:hover{color:var(--cream)}
+/* 2. lesson panel: "Or start something new:" on its own line, the two links together below it; phones: quiz labels beside their radio, footer buttons full width */
+.lp-apply .lp-apply-alt{display:block;margin-top:14px;font-size:.92rem;color:#46505a}
+.lp-apply .lp-apply-alt p{margin:0;max-width:none}
+.lp-apply .lp-apply-altl{display:flex;flex-wrap:wrap;gap:0 22px}
+.lp-apply .lp-apply-altl a{color:#172027;text-underline-offset:3px;display:inline-block;padding:8px 0}
+.lp-apply .btn{text-wrap:balance}
+@media (max-width:560px){
+ body.inlesson .quiz label.opt>span:not(.qmark){flex:1 1 0;min-width:0}
+ body.inlesson .quiz label.opt .qmark{flex-basis:100%;padding-left:32px}
+}
+@media (max-width:420px){
+ body.inlesson .stepnav{flex-direction:column;align-items:stretch}
+ body.inlesson .stepnav>a{width:100%;justify-content:center;text-align:center}
+ .lp-apply .ctas{flex-direction:column;align-items:stretch}
+ .lp-apply .ctas .btn{width:100%;justify-content:center;text-align:center}
+}
+/* 3. deferred hero: a short lead line, then the student's own question at the largest size */
+.lp-band .lp-qlead{font-family:var(--serif);font-weight:300;font-size:clamp(1.25rem,2.2vw,1.7rem);line-height:1.3;color:#e9e1d3;margin:6px 0 4px}
+.lp-band .lp-return .lp-q-own{max-width:20ch}
+.lp-band .lp-return .lp-q-long{font-size:clamp(1.8rem,3.6vw,3rem);max-width:24ch}
+/* 4. Today rows: an experiment's action under its question */
+.lp-threads .lp-thread-q{text-wrap:pretty}
+/* 5. Journal: the result pair runs to the entry's right edge */
+.lp-entry .lp-result{max-width:none}
+/* 7. Today: one clearly labelled, made-up example of the result pair until the first real look-back */
+.lp-example{margin:14px 0 14px;padding:12px 14px 12px;border:1px dashed var(--ink-2);color:var(--ink-2)}
+.lp-ink .lp-example{border-color:var(--grey);color:var(--grey)}
+.lp-example-k{display:inline-block;font:600 .78rem var(--sans);letter-spacing:.02em;color:var(--ink-2);border:1px solid currentColor;padding:1px 7px;margin:0 0 10px}
+.lp-ink .lp-example-k{color:var(--grey)}
+.lp-example-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:1px solid var(--lp-rule);padding-top:10px}
+.lp-example-c{min-width:0}
+.lp-example-c+.lp-example-c{border-left:1px solid var(--lp-rule);padding-left:14px;margin-left:14px}
+.lp-example-ck{display:block;font:600 .8rem var(--sans);margin-bottom:2px}
+.lp-example-v{font-family:var(--serif);font-style:italic;font-size:1.02rem;line-height:1.35;margin:0}
+.lp-example-n{font-size:.84rem;line-height:1.45;margin:10px 0 0}
+/* 8. the calibration line: one quiet sentence, no score */
+.lp-calib{font-family:var(--serif);font-size:1.08rem;line-height:1.45;margin:0 0 10px;max-width:46ch}
+.lp-calib-j{margin:-4px auto 18px;padding-left:14px;border-left:2px solid var(--metal)}
+/* 9. Decision step 5 after choosing: the chosen line, the stamp, one primary, and a "More options" fold */
+.lp-ch5 .lp-status.lp-moment{margin-top:4px}
+.lp-ch5>.lp-actions{margin-top:14px}
+.lp-more5{margin-top:22px;border-top:1px solid var(--lp-rule)}
+.lp-more5>.lp-actions:first-of-type{margin-top:0}
+.lp-more5 .lp-field input[type=text]{max-width:none}
+/* 10. Field: the experiment card prints like the Book of principles (print only) */
+.lp-fcard{display:none}
+@media print{
+ body.lp-print-card #loop-root>:not(.lp-fcard){display:none!important}
+ body.lp-print-card header.top,body.lp-print-card footer.end{display:none!important}
+ body.lp-print-card,body.lp-print-card::before,body.lp-print-card .wrap,body.lp-print-card [data-view="loop"]{background:#F5F1E8!important;box-shadow:none!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ body.lp-print-card .lp-fcard{display:block!important;max-width:6.2in;margin:0 auto;color:#172027;font-family:var(--serif)}
+ .lp-fcard-art{display:block;width:2.6in;margin:0 0 .3in;border:1px solid #d6ccbb}
+ .lp-fcard-art img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;object-position:60% 50%}
+ .lp-fcard .lp-pbook-k{font:600 10pt var(--sans);color:#7A5536;margin:0 0 6pt}
+ .lp-fcard-q{font-size:26pt;font-weight:300;line-height:1.15;margin:0 0 .28in;text-wrap:balance}
+ .lp-fcard-dl{display:grid;grid-template-columns:1.6in 1fr;gap:9pt 14pt;margin:0;padding:12pt 0;border-top:1px solid #996F48;border-bottom:1px solid #996F48}
+ .lp-fcard-dl dt{font:600 10pt/1.4 var(--sans);color:#46505a}
+ .lp-fcard-dl dd{margin:0;font-size:13pt;line-height:1.4}
+ .lp-fcard-s{margin:.25in 0 0}
+ .lp-fcard .lp-stamp{font:600 12pt/1.4 var(--sans);color:#7A5536;border-color:#996F48;padding:3pt 10pt}
+ .lp-fcard .lp-pbook-f{margin-top:.35in;font:400 9pt var(--sans);color:#46505a}
+}
+/* 11. About: the value rules draw in on scroll (600 ms per row: across the value, then across its line), only when motion is allowed */
+@media screen and (prefers-reduced-motion:no-preference){
+ .ab-values.lp-wait dt,.ab-values.lp-wait dd,.ab-values.lp-in dt,.ab-values.lp-in dd{position:relative;border-top-color:transparent}
+ .ab-values.lp-wait dt::before,.ab-values.lp-wait dd::before,.ab-values.lp-in dt::before,.ab-values.lp-in dd::before{content:"";position:absolute;left:0;right:0;top:-1px;height:1px;background:var(--lp-rule);transform:scaleX(0);transform-origin:left center;pointer-events:none}
+ .ab-values.lp-in dt::before{animation:lp-draw .3s cubic-bezier(.5,0,1,1) both}
+ .ab-values.lp-in dd::before{animation:lp-draw .3s .3s cubic-bezier(0,0,.2,1) both}
+ .ab-values.lp-in dt:nth-of-type(2)::before{animation-delay:.12s}.ab-values.lp-in dd:nth-of-type(2)::before{animation-delay:.42s}
+ .ab-values.lp-in dt:nth-of-type(3)::before{animation-delay:.24s}.ab-values.lp-in dd:nth-of-type(3)::before{animation-delay:.54s}
+ .ab-values.lp-in dt:nth-of-type(4)::before{animation-delay:.36s}.ab-values.lp-in dd:nth-of-type(4)::before{animation-delay:.66s}
+ .ab-values.lp-in dt:nth-of-type(5)::before{animation-delay:.48s}.ab-values.lp-in dd:nth-of-type(5)::before{animation-delay:.78s}
+ .ab-values.lp-in dt:nth-of-type(6)::before{animation-delay:.6s}.ab-values.lp-in dd:nth-of-type(6)::before{animation-delay:.9s}
+ .ab-values.lp-in dt:nth-of-type(7)::before{animation-delay:.72s}.ab-values.lp-in dd:nth-of-type(7)::before{animation-delay:1.02s}
+}
+@media screen and (prefers-reduced-motion:no-preference) and (max-width:859px){.ab-values.lp-wait dd::before,.ab-values.lp-in dd::before{content:none}}
+/* 12. phone Today: the hero painting takes a taller crop of the figure, and the question starts over its dark foot */
+@media (max-width:560px){
+ .lp-band-tall .lp-band-art{aspect-ratio:auto;height:min(60vh,520px);margin-bottom:-88px}
+ .lp-band-tall .lp-band-art img{object-position:80% 40%}
+ .lp-band-tall .lp-band-art::after{background:linear-gradient(0deg,#0b0f1a 0%,rgba(11,15,26,.88) 16%,rgba(11,15,26,0) 52%)}
+}
+/* review residues: Practice tags always above their title; ink radios show the chosen one filled */
+.lp-pfoot .lp-list li .lp-kind{flex-basis:100%}
+.lp-ink .lp-opt input,.lp-ink .lp-check input{accent-color:#d9a066}
+/* v6 Knowledge Atlas block (only exists when the atlas switch is on): quiet, under the "Use this" panel on a lesson page */
+.lp-atlas{margin:-16px 0 48px;padding-top:4px}
+.lp-atlas-h{font:600 .86rem var(--sans);letter-spacing:.01em;text-transform:none;color:var(--grey);margin:0 0 6px}
+.lp-atlas-c{display:grid;grid-template-columns:170px minmax(0,1fr);gap:0 24px;border-top:1px solid var(--rule);padding:14px 0 6px}
+.lp-atlas-k{font-family:var(--serif);font-weight:400;font-size:1.2rem;line-height:1.3;margin:0;color:var(--cream)}
+.lp-atlas-l{list-style:none;margin:0;padding:0}
+.lp-atlas-l li{padding:0 0 12px}
+a.lp-atlas-t{font-family:var(--serif);font-size:1.06rem;line-height:1.35;color:var(--cream);text-underline-offset:3px}
+.lp-atlas-m{display:inline-block;margin-left:10px;font-size:.82rem;color:var(--grey)}
+.lp-atlas-a{margin:2px 0 0;font-size:.9rem;line-height:1.5;color:var(--grey);max-width:62ch}
+.lp-atlas-ak{font-weight:600}
+.lp-atlas-note{font-size:.84rem;color:var(--grey);border-top:1px solid var(--rule);padding-top:10px;margin:4px 0 0}
+@media (max-width:560px){.lp-atlas-c{grid-template-columns:1fr;gap:6px}}
+@media print{.lp-atlas{display:none}}
+/* v6 (seen in Quill's own toast shot): the toast took only half the phone width (left:50% shrink-to-fit) and wrapped "Option removed." */
+.lp-undo{width:max-content}
