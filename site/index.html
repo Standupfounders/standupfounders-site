@@ -14,6 +14,7 @@
 <link rel="preload" href="fonts/newsreader-latin-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/sourcesans3-latin-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="living.css">
 <meta name="description" content="Courses for entrepreneurs, built from Jose's daily calls and class slides. Read the lessons, watch the videos and keep your own progress. Start with lesson 1.">
 <link rel="canonical" href="https://standupfounders.com/">
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -33,7 +34,7 @@
 <header class="top">
   <a class="mark" href="#home" aria-label="Stand Up Founders, home">Stand <i>Up</i> Founders</a>
   <nav class="main" aria-label="Main">
-    <a href="#home">Home</a><a href="#courses">Courses</a><a href="#progress">My progress</a><a href="#videos">Videos</a><a href="#about-jose">About Jose</a><span class="navsoon"><a href="#stories">Stories <i class="tag">Soon</i></a><a href="#daily-call">Daily call <i class="tag">Soon</i></a><a href="#community">Community <i class="tag">Soon</i></a></span>
+    <a href="#today">Today</a><a href="#courses">Library</a><a href="#practice">Practice</a><a href="#journal">Journal</a><a href="#about">About</a><a href="#about-jose">José</a><details class="navmore"><summary>More</summary><div class="navmenu"><a href="#home">Home</a><a href="#progress">My progress</a><a href="#videos">Videos</a><a href="#stories">Stories <i class="tag">Soon</i></a><a href="#daily-call">Daily call <i class="tag">Soon</i></a><a href="#community">Community <i class="tag">Soon</i></a></div></details>
   </nav>
 </header>
 
@@ -46,10 +47,15 @@
       <span class="label">Entrepreneurs &middot; journeys &middot; classes</span>
       <h1 class="hl" id="h-home"><span>Get up.</span><span>Make the call.</span><span><em>Decide on <span class="amber">purpose.</span></em></span></h1>
       <p class="sub">A place to learn from the journeys of real entrepreneurs, and take their wisdom into your own venture.</p>
-      <div class="ctas"><a class="btn" id="hero-cta" href="#lesson-book-1-m-a1-i-a1-1">Start with lesson 1</a></div>
+      <div class="ctas"><a class="btn" id="hero-cta" href="#lesson-book-1-m-a1-i-a1-1">Start with lesson 1</a><a class="btn ghost" href="#today">Open Today</a></div>
       <p class="muted small" id="hero-note" style="margin-top:12px"></p>
     </div>
     <figure class="paint"><picture><source srcset="img/lite/shot1.webp" type="image/webp"><img src="img/shot1.jpg" alt="An oil painting in thick impasto: a small faceless figure stands under a thin amber horizon on a dark navy plain." width="1400" height="787"></picture><figcaption>Impasto painting</figcaption></figure>
+  </div>
+  <div class="sec lp-intro">
+    <span class="label">About Standup</span>
+    <p class="lede" style="margin-top:6px">Standup is a living school for human potential. Rooted in José's teachings, it brings entrepreneurial thinking, personal development, and the art of deliberate action together. Not simply to teach us what to know, but to help us consider how we think, what we create, and who we become.</p>
+    <p style="margin-top:16px"><a href="#about">Discover what Standup stands for &rarr;</a></p>
   </div>
     <div class="sec">
     <span class="label">Courses</span>
@@ -101,6 +107,8 @@
   <div id="about-quotes" hidden></div>
 </section>
 
+<section data-view="loop" aria-label="Standup"><div id="loop-root"></div></section>
+
 <section data-view="courses" aria-label="Courses">
   <div id="courses-root"></div>
 </section>
@@ -114,6 +122,7 @@
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="courses.js"></script>
+<script src="living.js"></script>
 
 <script src="app.js"></script>
 </body>

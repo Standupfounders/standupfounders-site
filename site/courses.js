@@ -84,6 +84,7 @@
      Answers live under their own key (stepup.v3.plan = { v: 1, a: { "<slug>:<promptId>": "text" } }),
      separate from stepup.v1.courses and stepup.v2.engage. Prompt texts are fixed; do not reword. */
   var PKEY = 'stepup.v3.plan', PLAN_MAX = 1200;
+  var LKEY = 'standup.v1.loop';   // North Star: Reality Loop records (living.js). Exported, imported through SULoop.clean, deleted with everything else.
   var PLAN = [
     { slug: 'book-1', title: 'Your starting point and your risk', prompts: [
       { id: 'p1', q: 'Name one moment in your life that shapes how you take risk. How does it show up in the business you want to build?', from: ['m-a1'], ex: 'The owner watched a relative\'s shop close after one big expansion nobody had tested. Now every big idea gets tried small first.' },
@@ -182,7 +183,7 @@
   }
   function exportProgress() {
     var o = { app: 'Stand Up Founders', exported: new Date().toISOString(), data: {} };
-    [KEY, EKEY, PKEY].forEach(function (k) { try { var v = localStorage.getItem(k); if (v) o.data[k] = JSON.parse(v); } catch (e) {} });
+    [KEY, EKEY, PKEY, LKEY].forEach(function (k) { try { var v = localStorage.getItem(k); if (v) o.data[k] = JSON.parse(v); } catch (e) {} });
     var blob = new Blob([JSON.stringify(o, null, 1)], { type: 'application/json' }), a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = 'stand-up-progress.json'; document.body.appendChild(a); a.click();
     setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
@@ -200,7 +201,9 @@
         // fix round 2: the plan key counts only if planClean() leaves at least one valid answer (empty a, unknown keys, __proto__ do not count)
         var pc = (pd && typeof pd === 'object' && pj && pj.length < 200000) ? planClean(pd) : planFresh();
         var hasP = Object.keys(pc.a).length > 0;
-        if (!hasC && !hasE && !hasP) throw new Error('nothing to import in that file');
+        var ld = o.data[LKEY], lc = (ld && window.SULoop && window.SULoop.clean) ? window.SULoop.clean(ld) : null;
+        var hasL = !!(lc && (lc.records.length || lc.trash.length));
+        if (!hasC && !hasE && !hasP && !hasL) throw new Error('nothing to import in that file');
         // fix round 2: collect every value first, then write them all in one try block (below)
         var cVal = null, eVal = null;
         [KEY].forEach(function (k) {   // only the courses key is imported; the old class-page key is ignored
@@ -231,11 +234,12 @@
         // Older export files have no plan key, or one with no valid answer: then the answers already in this browser are kept as they are.
         // fix round 2: all writes in one try block. If any write fails (e.g. storage full), the earlier values are put back and nothing is reported as replaced.
         var prev = {}, prevP = P, wrote = [];   // wrote: keys actually changed so far; only these are put back
-        [KEY, EKEY, PKEY].forEach(function (k) { prev[k] = localStorage.getItem(k); });
+        [KEY, EKEY, PKEY, LKEY].forEach(function (k) { prev[k] = localStorage.getItem(k); });
         try {
           if (n) { localStorage.setItem(KEY, cVal); wrote.push(KEY); }
           if (eVal !== null) { localStorage.setItem(EKEY, eVal); wrote.push(EKEY); } else if (eRep === 'reset') { localStorage.removeItem(EKEY); wrote.push(EKEY); }
           if (hasP) { P = pc; if (!planSave()) throw new Error('this browser could not save it'); wrote.push(PKEY); }
+          if (hasL) { localStorage.setItem(LKEY, JSON.stringify(lc)); wrote.push(LKEY); }
         } catch (we) {
           P = prevP; var back = true;
           wrote.forEach(function (k) { try { if (prev[k] === null) localStorage.removeItem(k); else localStorage.setItem(k, prev[k]); } catch (x) { back = false; } });
@@ -247,9 +251,10 @@
         (n ? rep : kept).push('Course progress');
         (eRep ? rep : kept).push('Daily goal and badges');
         (hasP ? rep : kept).push('Business plan answers');
+        (hasL ? rep : kept).push('Journal and practice');
         var tmsg = 'Progress imported. ' + (!kept.length && eRep !== 'reset' ? 'It replaced what this browser had.' : rep.map(function (s) { return s + (s === 'Daily goal and badges' && eRep === 'reset' ? ' reset.' : ' replaced.'); }).concat(kept.map(function (s) { return s + ' kept.'; })).join(' '));
         msg.textContent = tmsg;
-        S = load(); window.dispatchEvent(new Event('su-engage-reset')); toast(tmsg); render();
+        S = load(); window.dispatchEvent(new Event('su-engage-reset')); if (hasL) window.dispatchEvent(new Event('su-loop-reload')); toast(tmsg); render();
       } catch (e) { msg.textContent = 'That file could not be imported (' + e.message + '). Nothing was changed.'; toast('That file could not be imported. Nothing was changed.'); }
     };
     r.onerror = function () { msg.textContent = 'That file could not be read. Nothing was changed.'; };
@@ -267,7 +272,8 @@
     var del = el('button', 'btn ghost', 'Delete all my data on this device'); del.type = 'button'; var armed = false;
     del.addEventListener('click', function () {
       if (!armed) { armed = true; del.textContent = 'Press again to delete everything'; return; }
-      try { [KEY, APPKEY, 'stepup.v1.community', EKEY, PKEY].forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {}
+      try { [KEY, APPKEY, 'stepup.v1.community', EKEY, PKEY, LKEY].forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {}
+      window.dispatchEvent(new Event('su-loop-reload'));
       S = fresh(); P = planFresh(); window.dispatchEvent(new Event('su-engage-reset')); toast('All your progress, notes and answers on this device were deleted.'); render();
     });
     row.appendChild(inp); row.appendChild(lb); row.appendChild(del); b.appendChild(row); b.appendChild(msg); return b;
@@ -691,6 +697,7 @@
       root.appendChild(nt); }
       if (i.kind === 'workshop') workshopBody(c, m, i);
     }
+    if (PUB && window.SULoop && window.SULoop.applyPanel && (i.lesson ? lessons[i.lesson] : i.kind === 'workshop')) root.appendChild(window.SULoop.applyPanel({ href: itemHref(c, m, i), title: i.title, course: c.label }));   // North Star: lesson -> practice
     var sb = stepBar(c, m, i); sb.style.marginTop = '32px'; root.appendChild(sb);
     if (PUB) {
       var bb2 = el('nav', 'bottombar'); bb2.setAttribute('aria-label', 'Previous, mark done and next'); var ar = around(c, i);
@@ -989,6 +996,8 @@
     },
     leave: function () { showing = false; if (planOff) { planOff(); planOff = null; } },   // v5: also marks the courses view as not showing, so a late render() does nothing   // fix round 2: app.js calls this when the new view is not the courses view
     resume: resume,
+    exportAll: function () { exportProgress(); },
+    whenReady: function () { return ready; },
     isReady: isReady,
     streak: function () { return streakNow(); },
     daysShown: function () { return Object.keys(S.days || {}).length; },

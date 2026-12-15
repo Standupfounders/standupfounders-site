@@ -1,0 +1,851 @@
+/* Stand Up Founders: the Reality Loop (North Star, M1 preview).
+   Today, Practice (Decision Room, Case Theatre, Field Studio), Journal and About Standup.
+   Plain JS. All text is written with textContent. Everything is saved only in this browser (key standup.v1.loop).
+   The only requests are same-origin static files (search-index.json, data/placeholder/*.json). No AI, no accounts, no server. */
+(function () {
+  'use strict';
+  var LKEY = 'standup.v1.loop', SCHEMA = 1, MAXS = 4000, MAXREC = 2000;
+  var TYPES = ['decision', 'case', 'experiment', 'principle', 'reflection'];
+  var TRANS = {
+    decision: { draft: ['considered', 'chosen', 'deferred', 'abandoned'], considered: ['draft', 'chosen', 'deferred', 'abandoned'], chosen: ['reviewed', 'reopened'], deferred: ['chosen', 'abandoned', 'reviewed', 'reopened'], abandoned: ['reopened'], reviewed: ['reopened'], reopened: ['considered', 'chosen', 'deferred', 'abandoned'] },
+    experiment: { draft: ['planned', 'declined'], planned: ['started', 'observed', 'stopped', 'declined', 'draft'], started: ['observed', 'stopped'], observed: ['reflected'], stopped: ['reflected', 'draft'], declined: ['draft'], reflected: [] },
+    'case': { started: ['saved', 'completed', 'abandoned'], saved: ['started', 'completed', 'abandoned'], completed: ['debriefed', 'started'], abandoned: ['started'], debriefed: ['started'] },
+    principle: { proposed: ['accepted', 'edited', 'rejected'], accepted: ['revised', 'archived'], edited: ['revised', 'archived'], revised: ['revised', 'archived'], rejected: ['proposed'], archived: ['revised'] },
+    reflection: { saved: ['saved'] }
+  };
+  var FIRST = { decision: 'draft', experiment: 'draft', 'case': 'started', principle: 'proposed', reflection: 'saved' };
+  var FIELDS = {
+    decision: ['question', 'outcome', 'facts', 'unknowns', 'assumptions', 'reversible', 'affects', 'prediction', 'changeMind', 'choice', 'next', 'reviewOn', 'actual', 'compare', 'learned'],
+    experiment: ['question', 'action', 'prediction', 'minutes', 'evidence', 'reviewOn', 'declineWhy', 'happened', 'surprise', 'confidence', 'conclusion', 'open', 'principle', 'fromId'],
+    'case': ['scene', 'choice', 'own', 'missing', 'transfer'],
+    principle: ['text', 'fromId', 'why'],
+    reflection: ['text', 'question']
+  };
+  var RUBRIC = ['clarity', 'evidence', 'listening', 'alternatives'];
+  var ROUTE = /^#[a-z0-9-]+$/, DATE = /^\d{4}-\d{2}-\d{2}$/, ID = /^[a-z0-9]{6,40}$/;
+
+  function str(v, n) { return typeof v === 'string' ? v.slice(0, n || MAXS) : ''; }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function ymd(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function addDays(s, n) { var p = s.split('-'), d = new Date(+p[0], +p[1] - 1, +p[2] + n); return ymd(d); }
+  function dayNum(s) { var p = s.split('-'); return Math.floor(Date.UTC(+p[0], +p[1] - 1, +p[2]) / 86400000); }
+  function uid() { var a = ''; for (var i = 0; i < 10; i++) a += 'abcdefghijklmnopqrstuvwxyz0123456789'.charAt(Math.floor(Math.random() * 36)); return 'r' + Date.now().toString(36) + a; }
+  function fresh() { return { schema: SCHEMA, prefs: { minutes: 0, mode: '', focus: '', theme: 'paper' }, records: [], trash: [], notToday: {} }; }
+  function canMove(type, from, to) { var t = TRANS[type]; return !!(t && t[from] && t[from].indexOf(to) >= 0); }
+
+  function cleanSource(s) {
+    if (!s || typeof s !== 'object' || typeof s.href !== 'string' || !ROUTE.test(s.href)) return null;
+    return { href: s.href, title: str(s.title, 300), course: str(s.course, 80) };
+  }
+  function cleanRecord(r) {
+    if (!r || typeof r !== 'object' || TYPES.indexOf(r.type) < 0 || typeof r.id !== 'string' || !ID.test(r.id)) return null;
+    var st = TRANS[r.type][r.state] ? r.state : null; if (!st) return null;
+    var o = { id: r.id, type: r.type, state: st, created: str(r.created, 40), updated: str(r.updated, 40), v: Math.max(1, Math.min(1e6, Math.floor(+r.v || 1))), title: str(r.title, 300), source: cleanSource(r.source), data: {}, history: [] };
+    var d = (r.data && typeof r.data === 'object') ? r.data : {};
+    FIELDS[r.type].forEach(function (f) { if (typeof d[f] === 'string' && d[f]) o.data[f] = str(d[f]); });
+    if (o.data.reviewOn && !DATE.test(o.data.reviewOn)) delete o.data.reviewOn;
+    if (r.type === 'decision' && Array.isArray(d.options)) o.data.options = d.options.slice(0, 8).filter(function (x) { return x && typeof x === 'object'; }).map(function (x) { return { text: str(x.text, 500), protects: str(x.protects, 1000), risks: str(x.risks, 1000) }; });
+    if (r.type === 'experiment' && Array.isArray(d.bounds)) o.data.bounds = d.bounds.slice(0, 4).map(function (b) { return b === true; });
+    if (r.type === 'case') {
+      if (Array.isArray(d.attempts)) o.data.attempts = d.attempts.slice(0, 12).filter(function (x) { return x && typeof x === 'object'; }).map(function (x) { return { choice: str(x.choice, 20), own: str(x.own), missing: str(x.missing), at: str(x.at, 40) }; });
+      if (d.rubric && typeof d.rubric === 'object') { o.data.rubric = {}; RUBRIC.forEach(function (k) { if (['0', '1', '2'].indexOf(d.rubric[k]) >= 0) o.data.rubric[k] = d.rubric[k]; }); }
+    }
+    if (Array.isArray(r.history)) o.history = r.history.slice(-50).filter(function (h) { return h && typeof h.s === 'string' && TRANS[r.type][h.s]; }).map(function (h) { return { s: h.s, at: str(h.at, 40) }; });
+    return o;
+  }
+  /* strict cleaner: used on load and on import. Unknown keys dropped, strings capped, routes must be in-page. */
+  function clean(o) {
+    if (!o || typeof o !== 'object' || o.schema !== SCHEMA) return null;
+    var c = fresh(), p = o.prefs && typeof o.prefs === 'object' ? o.prefs : {};
+    c.prefs.minutes = [2, 10, 30].indexOf(p.minutes) >= 0 ? p.minutes : 0;
+    c.prefs.mode = ['learn', 'situation', 'unsure'].indexOf(p.mode) >= 0 ? p.mode : '';
+    c.prefs.focus = str(p.focus, 200);
+    c.prefs.theme = p.theme === 'ink' ? 'ink' : 'paper';
+    var seen = {};
+    (Array.isArray(o.records) ? o.records.slice(0, MAXREC) : []).forEach(function (r) { var x = cleanRecord(r); if (x && !seen[x.id]) { seen[x.id] = 1; c.records.push(x); } });
+    (Array.isArray(o.trash) ? o.trash.slice(0, 20) : []).forEach(function (r) { var x = cleanRecord(r); if (x && !seen[x.id]) { seen[x.id] = 1; c.trash.push(x); } });
+    if (o.notToday && typeof o.notToday === 'object') Object.keys(o.notToday).slice(-14).forEach(function (k) { if (DATE.test(k) && Array.isArray(o.notToday[k])) c.notToday[k] = o.notToday[k].slice(0, 30).filter(function (x) { return typeof x === 'string' && x.length < 80; }); });
+    return c;
+  }
+
+  var STOP = ' the and for that with this what have from your about when they them then than will would could should there their just into been were want need make does done doing over also more most some such only very much many like into really think going know because which while where who whom whose how why are was can not you our out get got off own one two '.split(' ');
+  function tokens(t) { var seen = {}, out = []; (String(t || '').toLowerCase().match(/[a-z]+/g) || []).forEach(function (w) { if (w.length >= 4 && STOP.indexOf(w) < 0 && !seen[w]) { seen[w] = 1; out.push(w); } }); return out.slice(0, 24); }
+  /* deterministic lexical match over the published search index: title x3, module x2, text x1; ties keep curriculum order */
+  function matchLessons(index, text, n) {
+    var tk = tokens(text); if (!tk.length || !Array.isArray(index)) return [];
+    var res = [];
+    index.forEach(function (d, pos) {
+      var t = String(d.t || '').toLowerCase(), m = String(d.m || '').toLowerCase(), x = String(d.x || '').toLowerCase(), s = 0, best = null, bw = 0;
+      tk.forEach(function (w) { var ws = (t.indexOf(w) >= 0 ? 3 : 0) + (m.indexOf(w) >= 0 ? 2 : 0) + (x.indexOf(w) >= 0 ? 1 : 0); s += ws; if (ws > bw) { bw = ws; best = { w: w, where: t.indexOf(w) >= 0 ? 'title' : m.indexOf(w) >= 0 ? 'module' : 'text' }; } });
+      if (s > 0) res.push({ pos: pos, score: s, href: d.h, title: d.t, course: d.c, module: d.m, why: best });
+    });
+    res.sort(function (a, b) { return b.score - a.score || a.pos - b.pos; });
+    return res.slice(0, n || 3);
+  }
+  function openRecords(st) { return st.records.filter(function (r) { return (r.type === 'decision' && ['draft', 'considered', 'chosen', 'deferred', 'reopened'].indexOf(r.state) >= 0) || (r.type === 'experiment' && ['draft', 'planned', 'started', 'observed', 'stopped'].indexOf(r.state) >= 0) || (r.type === 'case' && ['started', 'saved', 'completed'].indexOf(r.state) >= 0); }); }
+  function shortT(r, n) { var t = r.title || (r.data && (r.data.question || r.data.text)) || ''; t = t.replace(/\s+/g, ' ').trim(); n = n || 70; return t.length > n ? t.slice(0, n - 1) + '\u2026' : (t || 'Untitled'); }
+  /* Recommendation v1: rules over open work, explicit preferences and approved lessons. Same input, same output. */
+  function recommend(st, ctx) {
+    var today = ctx.today, mins = st.prefs.minutes || 10, mode = st.prefs.mode, c = [];
+    var hidden = (st.notToday && st.notToday[today]) || [];
+    st.records.forEach(function (r) {
+      var due = r.data.reviewOn && r.data.reviewOn <= today, late = due ? dayNum(today) - dayNum(r.data.reviewOn) : 0;
+      var when = late === 0 ? 'today' : late === 1 ? 'yesterday' : late + ' days ago';
+      if (r.type === 'experiment' && due && (r.state === 'planned' || r.state === 'started')) c.push({ key: 'obs-' + r.id, kind: 'observe', title: 'Record what happened: ' + shortT(r), why: 'You set ' + when + ' to look back on this experiment. Writing down what happened closes the loop, even if the answer is \u201cI didn\u2019t do it.\u201d', minutes: 5, href: '#field-' + r.id, score: 100 });
+      else if (r.type === 'decision' && due && (r.state === 'chosen' || r.state === 'deferred')) c.push({ key: 'rev-' + r.id, kind: 'review', title: 'Look back on a decision: ' + shortT(r), why: 'You set ' + when + ' to compare what you expected with what happened.', minutes: 5, href: '#decide-' + r.id, score: 95 });
+      else if ((r.type === 'decision' && ['draft', 'considered', 'reopened'].indexOf(r.state) >= 0) || (r.type === 'experiment' && r.state === 'draft') || (r.type === 'case' && (r.state === 'started' || r.state === 'saved'))) {
+        var age = r.updated ? Math.max(0, dayNum(today) - dayNum(r.updated.slice(0, 10))) : 0;
+        if (age <= 21) c.push({ key: 'open-' + r.id, kind: 'resume', title: 'Pick up where you left off: ' + shortT(r), why: 'You started this ' + (age === 0 ? 'today' : age === 1 ? 'yesterday' : age + ' days ago') + ' and it is not finished.', minutes: 10, href: (r.type === 'decision' ? '#decide-' : r.type === 'experiment' ? '#field-' : '#case-stuck-colleague-') + r.id, score: 70 - age });
+      }
+    });
+    var anyOpenDecision = st.records.some(function (r) { return r.type === 'decision' && ['draft', 'considered', 'reopened', 'chosen', 'deferred'].indexOf(r.state) >= 0; });
+    if (mode === 'situation' && !anyOpenDecision) c.push({ key: 'decide', kind: 'decide', title: 'Think through the situation on your mind', why: 'You said you want to work through a situation. The Decision Room lays out options, what you know and what you are assuming, in one place.', minutes: 10, href: '#decide-new', score: 75 });
+    if (ctx.focusHit) c.push({ key: 'focus-' + ctx.focusHit.href, kind: 'lesson', title: 'Read: ' + ctx.focusHit.title, why: 'It matches \u201c' + ctx.focusHit.why.w + '\u201d in the lesson ' + ctx.focusHit.why.where + ' (' + ctx.focusHit.course + '). Matched by shared words, not chosen by José.', minutes: 9, href: ctx.focusHit.href, score: 60 + (mode === 'learn' ? 10 : 0) });
+    if (ctx.resume) c.push({ key: 'resume', kind: 'lesson', title: 'Continue: ' + ctx.resume.title, why: 'This is where you stopped reading.', minutes: 9, href: ctx.resume.href, score: 55 + (mode === 'learn' ? 15 : 0) });
+    if (!ctx.caseTried) c.push({ key: 'case', kind: 'practice', title: 'Rehearse a fictional scene: the stuck colleague', why: 'Practice a judgment call before real life asks for one. No right answer, just tradeoffs to see.', minutes: 10, href: '#case-stuck-colleague', score: 40 + (mode === 'situation' ? 5 : 0) });
+    c.push({ key: 'question', kind: 'reflect', title: 'Answer today\u2019s question in two lines', why: 'A small, complete step. It goes to your Journal, and nobody else sees it.', minutes: 2, href: '#reflect-new', score: mins === 2 ? 80 : 20 });
+    if (!ctx.resume && ctx.first) c.push({ key: 'first', kind: 'lesson', title: 'Start Course 1: ' + ctx.first.title, why: 'The courses are in José\u2019s order. This is the beginning.', minutes: 9, href: ctx.first.href, score: 30 + (mode === 'learn' ? 20 : 0) });
+    c.forEach(function (x) { if (mins === 2 && x.minutes > 5) x.score -= 30; if (mins === 30 && (x.kind === 'decide' || x.kind === 'practice')) x.score += 5; });
+    c = c.filter(function (x) { return hidden.indexOf(x.key) < 0; });
+    c.sort(function (a, b) { return b.score - a.score || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0); });
+    return c;
+  }
+  function ics(id, date, summary) {
+    var d = date.replace(/-/g, ''), e = addDays(date, 1).replace(/-/g, ''), now = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+    function esc(s) { return String(s).replace(/\\/g, '\\\\').replace(/([,;])/g, '\\$1').replace(/\n/g, '\\n'); }
+    return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Stand Up Founders//Reality Loop//EN', 'BEGIN:VEVENT', 'UID:' + id + '-' + d + '@standupfounders.com', 'DTSTAMP:' + now, 'DTSTART;VALUE=DATE:' + d, 'DTEND;VALUE=DATE:' + e, 'SUMMARY:' + esc(summary), 'DESCRIPTION:' + esc('Open standupfounders.com/#today in the same browser to record what happened. Your notes are not in this file.'), 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
+  }
+  var Core = { LKEY: LKEY, fresh: fresh, clean: clean, cleanRecord: cleanRecord, canMove: canMove, recommend: recommend, matchLessons: matchLessons, tokens: tokens, addDays: addDays, ymd: ymd, dayNum: dayNum, uid: uid, ics: ics, openRecords: openRecords, TRANS: TRANS, FIRST: FIRST };
+  if (typeof module !== 'undefined' && module.exports) { module.exports = Core; return; }
+
+  /* ---------------- browser part ---------------- */
+  var BASE = 'data/placeholder/';
+  function $(id) { return document.getElementById(id); }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function clear(n) { while (n && n.firstChild) n.removeChild(n.firstChild); }
+  function link(href, text, cls) { var a = el('a', cls || null, text); a.href = href; return a; }
+  function button(text, cls, fn) { var b = el('button', cls || 'btn', text); b.type = 'button'; if (fn) b.addEventListener('click', fn); return b; }
+  function todayS() { return ymd(new Date()); }
+  function nowISO() { return new Date().toISOString(); }
+  function niceDate(s, withDay) { if (!s || !DATE.test(s.slice(0, 10))) return ''; var p = s.slice(0, 10).split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]); return d.toLocaleDateString('en-US', withDay ? { weekday: 'long', month: 'long', day: 'numeric' } : { month: 'short', day: 'numeric', year: 'numeric' }); }
+  var fetched = {};
+  function getJSON(p) { if (!fetched[p]) fetched[p] = fetch(p).then(function (r) { if (!r.ok) throw new Error(p + ' ' + r.status); return r.json(); }); fetched[p].catch(function () { delete fetched[p]; }); return fetched[p]; }
+
+  var storageOK = (function () { try { localStorage.setItem('su.t2', '1'); localStorage.removeItem('su.t2'); return true; } catch (e) { return false; } })();
+  function loadStore() {
+    var raw = null; try { raw = localStorage.getItem(LKEY); } catch (e) {}
+    if (!raw) return fresh();
+    try { var c = clean(JSON.parse(raw)); if (c) return c; } catch (e) {}
+    try { if (!localStorage.getItem(LKEY + '.unreadable')) localStorage.setItem(LKEY + '.unreadable', raw); } catch (e) {}   // never silently destroy data we could not read
+    return fresh();
+  }
+  var ST = loadStore(), saveTimer = null, savedEl = null, lastSaveOK = true;
+  function persist() {
+    clearTimeout(saveTimer); saveTimer = null;
+    try { localStorage.setItem(LKEY, JSON.stringify(ST)); lastSaveOK = true; } catch (e) { lastSaveOK = false; }
+    showSaved(); return lastSaveOK;
+  }
+  function soon() { clearTimeout(saveTimer); saveTimer = setTimeout(persist, 400); if (savedEl) savedEl.textContent = 'Saving\u2026'; }
+  function showSaved() {
+    if (!savedEl) return;
+    var t = new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+    savedEl.textContent = lastSaveOK ? 'Saved on this device at ' + t + '.' : 'Not saved: this browser is blocking storage. Copy your words somewhere safe before you leave.';
+    savedEl.classList.toggle('lp-bad', !lastSaveOK);
+  }
+  window.addEventListener('pagehide', function () { if (saveTimer) persist(); });
+  window.addEventListener('storage', function (e) { if (e.key === LKEY) { ST = loadStore(); } });
+  window.addEventListener('su-loop-reload', function () { ST = loadStore(); if (cur) show(cur); });
+
+  function find(id) { for (var i = 0; i < ST.records.length; i++) if (ST.records[i].id === id) return ST.records[i]; return null; }
+  function create(type, title, source, data) {
+    var t = nowISO(), r = { id: uid(), type: type, state: FIRST[type], created: t, updated: t, v: 1, title: title || '', source: source || null, data: data || {}, history: [{ s: FIRST[type], at: t }] };
+    ST.records.unshift(r); persist(); return r;
+  }
+  function touch(r) { r.updated = nowISO(); r.v = (r.v || 1) + 1; }
+  function move(r, to) { if (!canMove(r.type, r.state, to)) return false; r.state = to; touch(r); r.history.push({ s: to, at: r.updated }); r.history = r.history.slice(-50); persist(); return true; }
+  function removeRec(r) { ST.records = ST.records.filter(function (x) { return x.id !== r.id; }); ST.trash.unshift(r); ST.trash = ST.trash.slice(0, 20); persist(); }
+  function restoreRec(id) { var r = null; ST.trash = ST.trash.filter(function (x) { if (x.id === id) { r = x; return false; } return true; }); if (r) { ST.records.unshift(r); persist(); } return r; }
+  /* bind a text control to r.data[f]; saves 0.4 s after typing stops and at once on change */
+  function bind(r, f, ctl, after) {
+    ctl.value = r.data[f] || '';
+    ctl.addEventListener('input', function () { r.data[f] = ctl.value.slice(0, MAXS); if (f === 'question' || f === 'text') r.title = ctl.value.replace(/\s+/g, ' ').trim().slice(0, 300); touch(r); soon(); if (after) after(); });
+    ctl.addEventListener('change', function () { persist(); });
+    return ctl;
+  }
+  var fid = 0;
+  function field(label, hint, kind, r, f, opts) {
+    opts = opts || {}; var w = el('div', 'lp-field'), id = 'lf' + (++fid);
+    var lb = el('label', null, label); lb.setAttribute('for', id); w.appendChild(lb);
+    if (hint) { var hp = el('p', 'lp-hint', hint); hp.id = id + 'h'; w.appendChild(hp); }
+    var c = kind === 'input' ? el('input') : el('textarea'); c.id = id; if (kind === 'input') c.type = opts.type || 'text';
+    if (kind !== 'input') c.rows = opts.rows || 3; if (opts.ph) c.placeholder = opts.ph; c.maxLength = opts.max || MAXS;
+    if (hint) c.setAttribute('aria-describedby', id + 'h');
+    bind(r, f, c, opts.after); w.appendChild(c); return w;
+  }
+  function radios(legend, name, list, value, onPick, cls) {
+    var fs = el('fieldset', 'lp-radios ' + (cls || '')); fs.appendChild(el('legend', null, legend));
+    list.forEach(function (o) {
+      var lb = el('label', 'lp-opt'), r = el('input'); r.type = 'radio'; r.name = name; r.value = o[0]; r.checked = String(value) === String(o[0]);
+      r.addEventListener('change', function () { if (r.checked) onPick(o[0]); });
+      lb.appendChild(r); var sp = el('span', null, o[1]); lb.appendChild(sp); if (o[2]) lb.appendChild(el('span', 'lp-sub', o[2])); fs.appendChild(lb);
+    });
+    return fs;
+  }
+  function download(name, text, type) {
+    var blob = new Blob([text], { type: type || 'text/plain' }), a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 800);
+  }
+  function toast(msg, undo) {
+    var t = $('lp-undo'); if (!t) { t = el('div', 'lp-undo'); t.id = 'lp-undo'; t.setAttribute('role', 'status'); t.setAttribute('aria-live', 'polite'); document.body.appendChild(t); }
+    clear(t); t.appendChild(el('span', null, msg));
+    if (undo) { var b = button('Undo', 'lp-undo-btn', function () { undo(); t.classList.remove('on'); }); t.appendChild(b); }
+    t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(function () { t.classList.remove('on'); }, undo ? 10000 : 4000);
+  }
+  function errorBox() { var p = el('p', 'lp-error'); p.setAttribute('role', 'alert'); p.hidden = true; return p; }
+  function sayError(p, msg) { p.textContent = msg; p.hidden = false; }
+  function stateWords(r) {
+    var m = { draft: 'Draft', considered: 'Considering', chosen: 'Chosen', deferred: 'Deferred', abandoned: 'Set aside', reviewed: 'Reviewed', reopened: 'Reopened', planned: 'Planned', started: 'Under way', observed: 'Observed', stopped: 'Stopped', declined: 'Chose not to', reflected: 'Reflected', saved: 'Saved', completed: 'Scene played', debriefed: 'Debriefed', proposed: 'Proposed', accepted: 'Accepted', edited: 'Accepted (edited)', rejected: 'Rejected', revised: 'Revised', archived: 'Archived' };
+    return m[r.state] || r.state;
+  }
+  var TYPEWORD = { decision: 'Decision', 'case': 'Practice', experiment: 'Experiment', principle: 'Principle', reflection: 'Reflection' };
+  function hrefFor(r) { return r.type === 'decision' ? '#decide-' + r.id : r.type === 'experiment' ? '#field-' + r.id : r.type === 'case' ? '#case-stuck-colleague-' + r.id : '#journal'; }
+
+  /* ---------- page frame ---------- */
+  var cur = null, rootEl = null, sec = null;
+  function frame(label, title, lede, opts) {
+    opts = opts || {};
+    clear(rootEl); savedEl = null;
+    var head = el('header', 'lp-head');
+    var eb = el('div', 'lp-eyebrow'); eb.appendChild(el('span', 'label', label));
+    var tg = button(ST.prefs.theme === 'ink' ? 'Reading: ink' : 'Reading: paper', 'lp-theme', function () { ST.prefs.theme = ST.prefs.theme === 'ink' ? 'paper' : 'ink'; persist(); applyTheme(); tg.textContent = ST.prefs.theme === 'ink' ? 'Reading: ink' : 'Reading: paper'; tg.setAttribute('aria-pressed', ST.prefs.theme === 'ink' ? 'true' : 'false'); });
+    tg.setAttribute('aria-pressed', ST.prefs.theme === 'ink' ? 'true' : 'false'); tg.setAttribute('aria-label', 'Reading colours: ' + (ST.prefs.theme === 'ink' ? 'ink (dark)' : 'paper (light)') + '. Press to switch.');
+    if (!opts.noTheme) eb.appendChild(tg);
+    head.appendChild(eb);
+    var h1 = el('h1', 'lp-h1' + (opts.big ? ' lp-big' : ''), title); head.appendChild(h1);
+    if (lede) head.appendChild(el('p', 'lp-lede', lede));
+    if (opts.saved) { savedEl = el('p', 'lp-saved', storageOK ? 'Saved only in this browser, on this device.' : 'This browser is blocking storage, so nothing here can be kept. You can still read and think it through.'); savedEl.setAttribute('role', 'status'); savedEl.setAttribute('aria-live', 'polite'); if (!storageOK) savedEl.classList.add('lp-bad'); head.appendChild(savedEl); }
+    rootEl.appendChild(head);
+    if (sec) sec.setAttribute('data-title', opts.docTitle || title);
+    return head;
+  }
+  function applyTheme() { if (!sec) return; sec.classList.toggle('lp-paper', ST.prefs.theme !== 'ink'); sec.classList.toggle('lp-ink', ST.prefs.theme === 'ink'); }
+  function part(cls, label, title) { var s = el('section', 'lp-part ' + (cls || '')); if (label) s.appendChild(el('span', 'label', label)); if (title) s.appendChild(el('h2', 'lp-h2', title)); rootEl.appendChild(s); return s; }
+  function privacyLine(parent) { var p = el('p', 'lp-privacy'); p.appendChild(document.createTextNode('Private by design: this is saved only in this browser. Nothing on this page is sent anywhere. To keep a copy or move devices, use ')); p.appendChild(link('#progress', 'export and import')); p.appendChild(document.createTextNode('.')); (parent || rootEl).appendChild(p); }
+
+  /* ---------- Today ---------- */
+  function resumeInfo() {
+    var S = window.SUCourses; if (!S || !S.resume) return null;
+    try { var r = S.resume(); if (r && r.href && r.title) return { href: r.href, title: r.title }; } catch (e) {}
+    return null;
+  }
+  function pageToday() {
+    var t = todayS();
+    frame('Today \u00b7 ' + niceDate(t, true), 'Today', null, { docTitle: 'Today' });
+    var h1 = rootEl.querySelector('h1'); h1.classList.add('lp-sr-title');
+    // opening question (published daily questions, each tied to its lesson)
+    var q = part('lp-question', 'Today\u2019s question');
+    var qh = el('p', 'lp-q', '\u00a0'); q.appendChild(qh); var qsrc = el('p', 'lp-src'); q.appendChild(qsrc);
+    var qact = el('div', 'lp-actions'); q.appendChild(qact);
+    getJSON(BASE + 'daily-questions.json').then(function (list) {
+      var dq = list[dayNum(t) % list.length]; qh.textContent = dq.t; todayQ = dq;
+      qsrc.appendChild(document.createTextNode('From the lesson ')); var a = link(dq.h, ''); lessonTitle(dq.h).then(function (x) { a.textContent = x ? x.title + ' (' + x.course + ')' : 'it comes from'; }); qsrc.appendChild(a);
+      qact.appendChild(link('#reflect-new', 'Write two lines', 'btn')); qact.appendChild(link(dq.h, 'Read the lesson', 'btn ghost'));
+    }).catch(function () { qh.textContent = 'What is one decision in front of you this week?'; qsrc.textContent = 'The question list could not load, so this is a general prompt from the Stand Up team.'; qact.appendChild(link('#reflect-new', 'Write two lines', 'btn')); });
+
+    // setup: all optional
+    var setup = part('lp-setup', 'Your session', null);
+    setup.appendChild(el('p', 'lp-hint', 'All optional. It only shapes the suggestion below, and it stays in this browser.'));
+    var row = el('div', 'lp-setrow'); setup.appendChild(row);
+    row.appendChild(radios('Time today', 'lp-min', [[2, '2 min'], [10, '10 min'], [30, '30 min']], ST.prefs.minutes, function (v) { ST.prefs.minutes = +v; persist(); nextMove(); }, 'lp-seg'));
+    row.appendChild(radios('Today I want to', 'lp-mode', [['learn', 'Learn something'], ['situation', 'Work through a situation'], ['unsure', 'Not sure']], ST.prefs.mode, function (v) { ST.prefs.mode = v; persist(); nextMove(); }, 'lp-seg'));
+    var fw = el('div', 'lp-field lp-focus'); var fl = el('label', null, 'On my mind (a few words)'); fl.setAttribute('for', 'lp-focus'); fw.appendChild(fl);
+    var fi = el('input'); fi.id = 'lp-focus'; fi.type = 'text'; fi.maxLength = 200; fi.value = ST.prefs.focus || ''; fi.placeholder = 'e.g. delegating a project'; fi.autocomplete = 'off';
+    var ft = null; fi.addEventListener('input', function () { ST.prefs.focus = fi.value.slice(0, 200); clearTimeout(ft); ft = setTimeout(function () { persist(); nextMove(); }, 500); });
+    fw.appendChild(fi); row.appendChild(fw);
+
+    // next move
+    var nm = part('lp-next', 'Your next move'); nm.id = 'lp-next'; nm.setAttribute('aria-live', 'polite');
+    nextMove();
+
+    // on your mind
+    var om = part('lp-onmind', 'On your mind'); var open = openRecords(ST);
+    if (!open.length) om.appendChild(el('p', 'lp-empty', 'Nothing open. When you think through a decision, rehearse a scene or plan a small experiment, it waits here until you close it, by acting, by changing your mind, or by deciding not to.'));
+    else { var ul = el('ul', 'lp-list'); open.slice(0, 6).forEach(function (r) { var li = el('li'); li.appendChild(el('span', 'lp-kind', TYPEWORD[r.type])); li.appendChild(link(hrefFor(r), shortT(r, 90))); var meta = stateWords(r) + (r.data.reviewOn && ['chosen', 'deferred', 'planned', 'started'].indexOf(r.state) >= 0 ? ' \u00b7 look back ' + (r.data.reviewOn <= t ? 'now' : 'on ' + niceDate(r.data.reviewOn)) : ''); li.appendChild(el('span', 'lp-meta', meta)); ul.appendChild(li); }); om.appendChild(ul); }
+
+    // from the lessons + live status (truthful)
+    var fc = part('lp-calls', 'From the lessons');
+    getJSON(BASE + 'about-jose.json').then(function (a) {
+      var qs = (a && a.quotes) || []; if (!qs.length) return; var x = qs[dayNum(t) % qs.length];
+      var bq = el('blockquote', 'lp-quote'); bq.appendChild(el('p', null, x.t)); fc.insertBefore(bq, fc.lastChild);
+      var s = el('p', 'lp-src'); s.appendChild(document.createTextNode('José, from the lesson ')); s.appendChild(link(x.h, x.title)); fc.insertBefore(s, fc.lastChild);
+    }).catch(function () {});
+    fc.appendChild(el('p', 'lp-hint', 'Live sessions: none are scheduled on this site yet. When the daily call opens here, its times will show in this spot.'));
+
+    // your thread
+    var th = part('lp-thread', 'Your thread');
+    var lastEntry = ST.records.filter(function (r) { return r.type === 'reflection' || r.type === 'principle' || (r.type === 'experiment' && r.data.happened); })[0];
+    if (!lastEntry) th.appendChild(el('p', 'lp-empty', 'Your thread begins with your first entry. It stays private: nothing here is shared or sent.'));
+    else { var txt = lastEntry.type === 'experiment' ? lastEntry.data.happened : (lastEntry.data.text || ''); th.appendChild(el('p', 'lp-meta', TYPEWORD[lastEntry.type] + ' \u00b7 ' + niceDate(lastEntry.updated))); th.appendChild(el('p', 'lp-excerpt', txt.length > 220 ? txt.slice(0, 219) + '\u2026' : txt)); th.appendChild(link(lastEntry.type === 'experiment' ? hrefFor(lastEntry) : '#journal', 'Revisit it', 'lp-link')); }
+    var grid = el('div', 'lp-today'), main = el('div', 'lp-main'), rail = el('aside', 'lp-rail'); rail.setAttribute('aria-label', 'Your work and the lessons');
+    ['.lp-question', '.lp-setup', '.lp-next'].forEach(function (s) { var n = rootEl.querySelector(s); if (n) main.appendChild(n); });
+    ['.lp-onmind', '.lp-calls', '.lp-thread'].forEach(function (s) { var n = rootEl.querySelector(s); if (n) rail.appendChild(n); });
+    grid.appendChild(main); grid.appendChild(rail); rootEl.appendChild(grid);
+    privacyLine();
+  }
+  var todayQ = null;
+  var lessonCache = {};
+  function lessonTitle(href) {
+    return getJSON('search-index.json').then(function (ix) { if (lessonCache[href]) return lessonCache[href]; for (var i = 0; i < ix.length; i++) if (ix[i].h === href) { lessonCache[href] = { title: ix[i].t, course: ix[i].c, module: ix[i].m, opening: (function (x0) { var qi = x0.indexOf('?'); return qi > 0 ? x0.slice(0, qi + 1) : ''; })(String(ix[i].x || '')) }; return lessonCache[href]; } return null; }).catch(function () { return null; });
+  }
+  function nextMove() {
+    var box = $('lp-next'); if (!box) return;
+    var t = todayS(), focus = (ST.prefs.focus || '').trim();
+    var p = focus ? getJSON('search-index.json').then(function (ix) { return { hit: matchLessons(ix, focus, 1)[0] || null, first: ix[0] ? { href: ix[0].h, title: ix[0].t } : null }; }).catch(function () { return { hit: null, first: null }; })
+      : getJSON('search-index.json').then(function (ix) { return { hit: null, first: ix[0] ? { href: ix[0].h, title: ix[0].t } : null }; }).catch(function () { return { hit: null, first: null }; });
+    p.then(function (m) {
+      var list = recommend(ST, { today: t, resume: resumeInfo(), focusHit: m.hit, caseTried: ST.records.some(function (r) { return r.type === 'case'; }), first: m.first });
+      while (box.childNodes.length > 1) box.removeChild(box.lastChild);
+      var top = list[0];
+      if (!top) { box.appendChild(el('p', 'lp-empty', 'You have set everything aside for today. That is fine. Tomorrow starts fresh, or choose something yourself:')); var c0 = el('div', 'lp-actions'); c0.appendChild(link('#courses', 'Open the Library', 'btn ghost')); c0.appendChild(link('#practice', 'Open Practice', 'btn ghost')); box.appendChild(c0); return; }
+      var card = el('div', 'lp-move'); card.appendChild(el('h2', 'lp-h2', top.title)); card.appendChild(el('p', 'lp-why', top.why)); card.appendChild(el('p', 'lp-meta', 'About ' + top.minutes + ' minute' + (top.minutes === 1 ? '' : 's') + '. Why this? It is ranked from what you chose above and your open work, by fixed rules in this browser.'));
+      var act = el('div', 'lp-actions'); act.appendChild(link(top.href, 'Start', 'btn'));
+      var alt = el('div', 'lp-alts'); alt.hidden = true; alt.id = 'lp-alts';
+      var ch = button('Change', 'btn ghost', function () { alt.hidden = !alt.hidden; ch.setAttribute('aria-expanded', alt.hidden ? 'false' : 'true'); if (!alt.hidden) { var f = alt.querySelector('a'); if (f) f.focus(); } }); ch.setAttribute('aria-expanded', 'false'); ch.setAttribute('aria-controls', 'lp-alts'); act.appendChild(ch);
+      act.appendChild(button('Not today', 'btn ghost', function () { var k = top.key; ST.notToday[t] = (ST.notToday[t] || []).concat([k]); Object.keys(ST.notToday).forEach(function (d) { if (d < addDays(t, -7)) delete ST.notToday[d]; }); persist(); nextMove(); toast('Set aside for today. It can come back tomorrow.', function () { ST.notToday[t] = (ST.notToday[t] || []).filter(function (x) { return x !== k; }); persist(); nextMove(); }); }));
+      card.appendChild(act);
+      var ul = el('ul', 'lp-list'); list.slice(1, 5).forEach(function (x) { var li = el('li'); li.appendChild(link(x.href, x.title)); li.appendChild(el('span', 'lp-meta', x.why + ' About ' + x.minutes + ' min.')); ul.appendChild(li); });
+      alt.appendChild(el('p', 'lp-hint', 'Other options, or choose yourself:')); alt.appendChild(ul);
+      var own = el('p', 'lp-meta'); own.appendChild(link('#courses', 'Browse the Library')); own.appendChild(document.createTextNode(' \u00b7 ')); own.appendChild(link('#practice', 'Open Practice')); own.appendChild(document.createTextNode(' \u00b7 ')); own.appendChild(link('#journal', 'Open your Journal')); alt.appendChild(own);
+      card.appendChild(alt); box.appendChild(card);
+    });
+  }
+
+  /* ---------- a two-line reflection on today's question ---------- */
+  function pageReflect() {
+    frame('Journal \u00b7 New reflection', 'Two lines on today\u2019s question', null, { saved: false });
+    var t = todayS(), s = part('lp-reflect');
+    var qp = el('p', 'lp-q lp-q-s', ''); s.appendChild(qp); var src = el('p', 'lp-src'); s.appendChild(src);
+    var w = el('div', 'lp-field'); var lb = el('label', null, 'Your answer'); lb.setAttribute('for', 'lp-ref'); w.appendChild(lb);
+    var ta = el('textarea'); ta.id = 'lp-ref'; ta.rows = 4; ta.maxLength = MAXS; w.appendChild(ta); s.appendChild(w);
+    var draftKey = 'lp-reflect-draft'; try { ta.value = sessionStorage.getItem(draftKey) || ''; } catch (e) {}
+    ta.addEventListener('input', function () { try { sessionStorage.setItem(draftKey, ta.value); } catch (e) {} });
+    var err = errorBox(); s.appendChild(err);
+    var q = null;
+    getJSON(BASE + 'daily-questions.json').then(function (list) { q = list[dayNum(t) % list.length]; qp.textContent = q.t; src.appendChild(document.createTextNode('From the lesson ')); var a = link(q.h, 'that asks it'); lessonTitle(q.h).then(function (x) { if (x) a.textContent = x.title + ' (' + x.course + ')'; }); src.appendChild(a); }).catch(function () { qp.textContent = 'What is one decision in front of you this week?'; });
+    var act = el('div', 'lp-actions'); s.appendChild(act);
+    act.appendChild(button('Save to my Journal', 'btn', function () {
+      var v = ta.value.trim(); if (!v) { sayError(err, 'Write something first, even one line. Or go back: nothing is saved until you press Save.'); ta.focus(); return; }
+      var src2 = q ? { href: q.h, title: (lessonCache[q.h] && lessonCache[q.h].title) || 'Today\u2019s question', course: (lessonCache[q.h] && lessonCache[q.h].course) || '' } : null;
+      var r = create('reflection', v.slice(0, 300), src2, { text: v, question: q ? q.t : '' });
+      try { sessionStorage.removeItem(draftKey); } catch (e) {}
+      if (!lastSaveOK) { sayError(err, 'This browser is blocking storage, so it could not be saved. Copy your words somewhere safe.'); return; }
+      toast('Saved to your Journal.'); location.hash = '#journal'; void r;
+    }));
+    act.appendChild(link('#today', 'Back to Today', 'btn ghost'));
+    act.appendChild(link('#decide-new', 'Think it through as a decision instead', 'lp-link'));
+    privacyLine();
+  }
+
+  /* ---------- Practice ---------- */
+  function pagePractice() {
+    frame('Practice', 'Practice', 'Three places to take an idea from the page into your week. Each one is optional, saves as you go, and can be set aside at any time.', { docTitle: 'Practice' });
+    var g = el('div', 'lp-doors'); rootEl.appendChild(g);
+    [['#decide-new', 'Decision Room', 'Think through a real decision.', 'Lay out options, including doing nothing; what you know, what you don\u2019t and what you\u2019re assuming; then choose, defer or set it aside, and look back later.', 'About 10 minutes'],
+     ['#case-stuck-colleague', 'Case Theatre', 'Rehearse a fictional scene.', 'The stuck colleague: a short, clearly fictional scene to practice a judgment call. Every approach protects something and risks something.', 'About 10 minutes'],
+     ['#field-new', 'Field Studio', 'Plan a small real-world experiment.', 'One question, one small safe action, a date to look back. You can always choose not to do it.', 'About 5 minutes to plan']].forEach(function (d) {
+      var a = el('a', 'lp-door'); a.href = d[0]; a.appendChild(el('span', 'label', d[1])); a.appendChild(el('h2', 'lp-h2', d[2])); a.appendChild(el('p', null, d[3])); a.appendChild(el('span', 'lp-meta', d[4])); g.appendChild(a);
+    });
+    var open = openRecords(ST); if (open.length) { var s = part('lp-onmind', 'Open in Practice'); var ul = el('ul', 'lp-list'); open.forEach(function (r) { var li = el('li'); li.appendChild(el('span', 'lp-kind', TYPEWORD[r.type])); li.appendChild(link(hrefFor(r), shortT(r, 90))); li.appendChild(el('span', 'lp-meta', stateWords(r))); ul.appendChild(li); }); s.appendChild(ul); }
+    var n = part('lp-note'); n.appendChild(el('p', 'lp-hint', 'Practice here is general thinking support. For legal, medical, money or safety decisions, use it to prepare questions for a qualified person, not to replace one.'));
+    privacyLine();
+  }
+
+  /* ---------- Decision Room ---------- */
+  function sourceFromHash(h, prefix) {   // '#decide-from-lesson-book-1-...' -> '#lesson-book-1-...'
+    var rest = h.slice(prefix.length); return /^lesson-[a-z0-9-]+$/.test(rest) ? '#' + rest : null;
+  }
+  function newWithSource(type, href, then) {
+    lessonTitle(href).then(function (x) {
+      var src = { href: href, title: x ? x.title : 'Linked lesson', course: x ? x.course : '' };
+      then(src, x);
+    });
+  }
+  function sourceChip(r, parent) {
+    var p = el('p', 'lp-srcchip');
+    if (r.source) { p.appendChild(el('span', 'label', 'Linked teaching')); p.appendChild(link(r.source.href, r.source.title + (r.source.course ? ' (' + r.source.course + ')' : ''))); }
+    parent.appendChild(p); return p;
+  }
+  function pageDecision(id) {
+    var r = find(id);
+    if (!r) { frame('Decision Room', 'This decision is not here', 'It may have been deleted, or it was saved in a different browser. Deleted items can be restored from your Journal for a while.'); var a = el('div', 'lp-actions'); a.appendChild(link('#journal', 'Open Journal', 'btn')); a.appendChild(link('#decide-new', 'Start a new decision', 'btn ghost')); rootEl.appendChild(a); return; }
+    frame('Practice \u00b7 Decision Room', r.data.question ? shortT(r, 90) : 'A decision you\u2019re facing', 'Think it through in your own words. Nothing is decided for you, and doing nothing is always one of the options.', { saved: true, docTitle: 'Decision Room' });
+    var h1 = rootEl.querySelector('h1');
+    sourceChip(r, rootEl.querySelector('.lp-head'));
+    var steps = el('nav', 'lp-steps'); steps.setAttribute('aria-label', 'Steps in this decision');
+    var sl = el('ol'); [['dr-1', 'The decision'], ['dr-2', 'Options'], ['dr-3', 'What you know'], ['dr-4', 'Before you choose'], ['dr-5', 'Choose'], ['dr-6', 'Look back']].forEach(function (s) { var li = el('li'); li.appendChild(link('#' + cur.slice(1), s[1])); li.firstChild.setAttribute('data-to', s[0]); sl.appendChild(li); }); steps.appendChild(sl); rootEl.appendChild(steps);
+    steps.addEventListener('click', function (e) { var a = e.target.closest('a'); if (!a) return; e.preventDefault(); var t = $(a.getAttribute('data-to')); if (t) { t.setAttribute('tabindex', '-1'); t.focus(); t.scrollIntoView({ block: 'start' }); } });
+    var bench = el('div', 'lp-bench'); rootEl.appendChild(bench);
+    var left = el('div', 'lp-col'), right = el('div', 'lp-col'); bench.appendChild(left); bench.appendChild(right);
+    function block(parent, id, n, title) { var s = el('section', 'lp-block'); s.id = id; var hh = el('h2', 'lp-h3'); hh.appendChild(el('span', 'lp-n', n)); hh.appendChild(document.createTextNode(title)); s.appendChild(hh); parent.appendChild(s); return s; }
+    var b1 = block(left, 'dr-1', '1', 'The decision');
+    b1.appendChild(field('What are you deciding?', 'One or two sentences. You don\u2019t need anyone\u2019s name.', 'textarea', r, 'question', { rows: 2, after: function () { h1.textContent = r.data.question ? shortT(r, 90) : 'A decision you\u2019re facing'; } }));
+    b1.appendChild(field('What outcome do you want?', null, 'textarea', r, 'outcome', { rows: 2 }));
+    var b2 = block(left, 'dr-2', '2', 'Options');
+    if (!r.data.options || !r.data.options.length) { r.data.options = [{ text: 'Do nothing for now', protects: '', risks: '' }, { text: '', protects: '', risks: '' }]; persist(); }
+    var optWrap = el('div'); b2.appendChild(optWrap);
+    function drawOptions() {
+      clear(optWrap);
+      r.data.options.forEach(function (o, i) {
+        var fs = el('fieldset', 'lp-option'); fs.appendChild(el('legend', null, 'Option ' + (i + 1)));
+        [['text', 'The option', 1], ['protects', 'What it protects', 2], ['risks', 'What it puts at risk', 2]].forEach(function (f) {
+          var id = 'op' + i + f[0], w = el('div', 'lp-field'), lb = el('label', null, f[1]); lb.setAttribute('for', id); w.appendChild(lb);
+          var c = f[2] === 1 ? el('input') : el('textarea'); c.id = id; if (f[2] === 1) c.type = 'text'; else c.rows = 2; c.maxLength = 1000; c.value = o[f[0]] || '';
+          c.addEventListener('input', function () { o[f[0]] = c.value.slice(0, 1000); touch(r); soon(); if (f[0] === 'text') drawChoice(); });
+          c.addEventListener('change', persist); w.appendChild(c); fs.appendChild(w);
+        });
+        if (r.data.options.length > 1) fs.appendChild(button('Remove option ' + (i + 1), 'lp-link', function () { var old = r.data.options.slice(); r.data.options.splice(i, 1); if (r.data.choice === String(i)) r.data.choice = ''; touch(r); persist(); drawOptions(); drawChoice(); toast('Option removed.', function () { r.data.options = old; persist(); drawOptions(); drawChoice(); }); }));
+        optWrap.appendChild(fs);
+      });
+      if (r.data.options.length < 8) optWrap.appendChild(button('Add an option', 'btn ghost', function () { r.data.options.push({ text: '', protects: '', risks: '' }); touch(r); persist(); drawOptions(); drawChoice(); var ins = optWrap.querySelectorAll('input'); if (ins.length) ins[ins.length - 1].focus(); }));
+    }
+    drawOptions();
+    var b3 = block(left, 'dr-3', '3', 'What you know');
+    b3.appendChild(field('What you know', 'Facts you could show someone.', 'textarea', r, 'facts'));
+    b3.appendChild(field('What you don\u2019t know yet', null, 'textarea', r, 'unknowns'));
+    b3.appendChild(field('What you\u2019re assuming', 'The beliefs this decision rests on. Which one would hurt most if it were wrong?', 'textarea', r, 'assumptions'));
+    var b4 = block(right, 'dr-4', '4', 'Before you choose');
+    b4.appendChild(radios('How easy is it to undo?', 'dr-rev-' + r.id, [['easy', 'Easy to undo'], ['partly', 'Partly'], ['hard', 'Hard to undo'], ['unsure', 'Not sure']], r.data.reversible || '', function (v) { r.data.reversible = v; touch(r); persist(); }));
+    b4.appendChild(field('Who does it affect, and how?', 'Roles are enough, e.g. \u201cmy team\u201d, \u201ca client\u201d.', 'textarea', r, 'affects', { rows: 2 }));
+    b4.appendChild(field('What do you expect will happen?', 'Your prediction. You\u2019ll compare it with what actually happens.', 'textarea', r, 'prediction', { rows: 2 }));
+    b4.appendChild(field('What would change your mind?', null, 'textarea', r, 'changeMind', { rows: 2 }));
+    var rel = el('div', 'lp-related'); b4.appendChild(rel);
+    var relBtn = button('Find related lessons', 'btn ghost', function () {
+      var text = [r.data.question, r.data.outcome, r.data.assumptions, r.data.unknowns].join(' ');
+      clear(relOut); if (!tokens(text).length) { relOut.appendChild(el('p', 'lp-hint', 'Write a little about the decision first; lessons are matched on the words you use.')); return; }
+      relOut.appendChild(el('p', 'lp-hint', 'Searching the lessons\u2026'));
+      getJSON('search-index.json').then(function (ix) {
+        clear(relOut); var hits = matchLessons(ix, text, 3);
+        if (!hits.length) { relOut.appendChild(el('p', 'lp-hint', 'No lesson shares enough words with what you wrote. Try the Library search instead.')); return; }
+        relOut.appendChild(el('p', 'lp-hint', 'Matched by shared words in what you wrote. A suggestion to read, not advice from José.'));
+        var ul = el('ul', 'lp-list'); hits.forEach(function (x) { var li = el('li'); li.appendChild(link(x.href, x.title)); li.appendChild(el('span', 'lp-meta', x.course + ' \u00b7 ' + x.module + ' \u00b7 matches \u201c' + x.why.w + '\u201d')); li.appendChild(button(r.source && r.source.href === x.href ? 'Linked' : 'Link to this decision', 'lp-link', function () { r.source = { href: x.href, title: x.title, course: x.course }; touch(r); persist(); var hc = rootEl.querySelector('.lp-srcchip'); var np = sourceChip(r, hc.parentNode); hc.parentNode.replaceChild(np, hc); toast('Lesson linked.'); })); ul.appendChild(li); }); relOut.appendChild(ul);
+      }).catch(function () { clear(relOut); relOut.appendChild(el('p', 'lp-error', 'The lesson list could not load. Your decision is safe; try again when you are back online.')); });
+    });
+    rel.appendChild(relBtn); var relOut = el('div'); relOut.setAttribute('aria-live', 'polite'); rel.appendChild(relOut);
+    var b5 = block(right, 'dr-5', '5', 'Choose'); var chWrap = el('div'); b5.appendChild(chWrap);
+    function drawChoice() {
+      clear(chWrap);
+      var list = r.data.options.map(function (o, i) { return [String(i), o.text || 'Option ' + (i + 1)]; });
+      chWrap.appendChild(radios('Which option are you leaning toward?', 'dr-ch-' + r.id, list, r.data.choice || '', function (v) { r.data.choice = v; touch(r); persist(); }));
+      var dw = el('div', 'lp-field'); var dl = el('label', null, 'When will you look back on it?'); dl.setAttribute('for', 'dr-date'); dw.appendChild(dl);
+      var di = el('input'); di.type = 'date'; di.id = 'dr-date'; di.value = r.data.reviewOn || addDays(todayS(), 7); di.min = todayS(); di.addEventListener('change', function () { if (DATE.test(di.value)) { r.data.reviewOn = di.value; touch(r); persist(); } }); dw.appendChild(di); chWrap.appendChild(dw);
+      chWrap.appendChild(field('Your next step (optional)', null, 'input', r, 'next'));
+      var err = errorBox(); chWrap.appendChild(err);
+      var st = el('p', 'lp-status'); st.setAttribute('role', 'status'); st.textContent = statusLine(); chWrap.appendChild(st);
+      var act = el('div', 'lp-actions'); chWrap.appendChild(act);
+      function go(to, need) {
+        if (!(r.data.question || '').trim()) { sayError(err, 'Write what you are deciding first (step 1).'); return; }
+        if (need && r.data.choice === undefined || need && r.data.choice === '') { sayError(err, 'Pick the option you are choosing first.'); return; }
+        if (!r.data.reviewOn) r.data.reviewOn = DATE.test(di.value) ? di.value : addDays(todayS(), 7);
+        if (r.state === to) return;
+        if (!canMove('decision', r.state, to)) { if (canMove('decision', r.state, 'reopened')) move(r, 'reopened'); }
+        if (!move(r, to)) { sayError(err, 'That step is not available from here.'); return; }
+        err.hidden = true; drawChoice(); drawReview(); var s2 = chWrap.querySelector('.lp-status'); s2.setAttribute('tabindex', '-1'); s2.focus();
+      }
+      if (['draft', 'considered', 'reopened', 'deferred'].indexOf(r.state) >= 0) {
+        act.appendChild(button('I\u2019ve chosen', 'btn', function () { go('chosen', true); }));
+        if (r.state !== 'deferred') act.appendChild(button('Defer', 'btn ghost', function () { go('deferred'); }));
+        act.appendChild(button('Set it aside', 'btn ghost', function () { go('abandoned'); }));
+      } else if (r.state === 'abandoned' || r.state === 'reviewed') act.appendChild(button('Reopen', 'btn ghost', function () { move(r, 'reopened'); drawChoice(); drawReview(); }));
+      if (['chosen', 'deferred'].indexOf(r.state) >= 0) {
+        var nx = el('div', 'lp-nextsteps'); nx.appendChild(el('p', 'lp-hint', 'Optional next steps:'));
+        var a2 = el('div', 'lp-actions'); a2.appendChild(link('#case-stuck-colleague', 'Rehearse a conversation', 'btn ghost')); a2.appendChild(link('#field-from-' + r.id, 'Plan a small experiment', 'btn ghost'));
+        a2.appendChild(button('Add the look-back date to my calendar', 'lp-link', function () { download('stand-up-look-back.ics', ics(r.id, r.data.reviewOn, 'Stand Up: look back on a decision'), 'text/calendar'); }));
+        nx.appendChild(a2); chWrap.appendChild(nx);
+      }
+    }
+    function statusLine() {
+      var c = r.data.choice !== undefined && r.data.choice !== '' && r.data.options[+r.data.choice] ? (r.data.options[+r.data.choice].text || 'Option ' + (+r.data.choice + 1)) : '';
+      if (r.state === 'chosen') return 'Chosen: ' + c + '. Look back on ' + niceDate(r.data.reviewOn) + '.';
+      if (r.state === 'deferred') return 'Deferred. Look back on ' + niceDate(r.data.reviewOn) + '.';
+      if (r.state === 'abandoned') return 'Set aside. It stays in your Journal; you can reopen it.';
+      if (r.state === 'reviewed') return 'Reviewed. You can reopen it if things change.';
+      return 'Not decided yet. Take your time.';
+    }
+    drawChoice();
+    var b6 = el('section', 'lp-block lp-review'); b6.id = 'dr-6'; rootEl.appendChild(b6);
+    function drawReview() {
+      clear(b6); var hh = el('h2', 'lp-h3'); hh.appendChild(el('span', 'lp-n', '6')); hh.appendChild(document.createTextNode('Look back')); b6.appendChild(hh);
+      if (['chosen', 'deferred', 'reviewed'].indexOf(r.state) < 0) { b6.appendChild(el('p', 'lp-hint', 'After you choose or defer, come back here on your look-back date to compare what you expected with what happened.')); return; }
+      if (r.data.prediction) { var pv = el('div', 'lp-compare'); pv.appendChild(el('span', 'label', 'You expected')); pv.appendChild(el('p', null, r.data.prediction)); b6.appendChild(pv); }
+      b6.appendChild(radios('How did it turn out?', 'dr-cmp-' + r.id, [['as', 'About as I expected'], ['diff', 'Differently'], ['unknown', 'Too early to tell'], ['noact', 'I didn\u2019t act'], ['changed', 'I changed my mind']], r.data.compare || '', function (v) { r.data.compare = v; touch(r); persist(); }));
+      b6.appendChild(field('What actually happened?', null, 'textarea', r, 'actual'));
+      b6.appendChild(field('What will you take from it?', null, 'textarea', r, 'learned', { rows: 2 }));
+      var err = errorBox(); b6.appendChild(err);
+      var a = el('div', 'lp-actions'); b6.appendChild(a);
+      if (r.state !== 'reviewed') a.appendChild(button('Save my look-back', 'btn', function () { if (!r.data.compare) { sayError(err, 'Pick how it turned out. \u201cToo early to tell\u201d is a fine answer.'); return; } move(r, 'reviewed'); drawChoice(); drawReview(); toast('Look-back saved. The decision is in your Journal.'); }));
+    }
+    drawReview();
+    var foot = el('div', 'lp-foot'); rootEl.appendChild(foot);
+    foot.appendChild(button('Download this decision (.txt)', 'lp-link', function () { download('stand-up-decision.txt', recordText(r), 'text/plain'); }));
+    foot.appendChild(deleteBtn(r));
+    privacyLine();
+  }
+  function deleteBtn(r) {
+    var armed = false, b = button('Delete', 'lp-link lp-danger', function () {
+      if (!armed) { armed = true; b.textContent = 'Press again to delete'; setTimeout(function () { armed = false; b.textContent = 'Delete'; }, 5000); return; }
+      removeRec(r); location.hash = '#journal'; setTimeout(function () { toast('Deleted. It is in Recently deleted in your Journal.', function () { restoreRec(r.id); show(cur); }); }, 50);
+    });
+    return b;
+  }
+  function recordText(r) {
+    var L = [], d = r.data; L.push('Stand Up Founders \u2014 ' + TYPEWORD[r.type] + ' (' + stateWords(r) + ')'); L.push('Saved ' + niceDate(r.updated) + '. This file holds your private notes: keep it somewhere safe.'); L.push('');
+    function add(k, v) { if (v) { L.push(k + ':'); L.push(v); L.push(''); } }
+    if (r.source) add('Linked teaching', r.source.title + (r.source.course ? ' (' + r.source.course + ')' : '') + ' \u2014 https://standupfounders.com/' + r.source.href);
+    if (r.type === 'decision') {
+      add('Decision', d.question); add('Outcome wanted', d.outcome);
+      (d.options || []).forEach(function (o, i) { add('Option ' + (i + 1) + (String(i) === d.choice ? ' (chosen)' : ''), [o.text, o.protects ? 'Protects: ' + o.protects : '', o.risks ? 'Risks: ' + o.risks : ''].filter(Boolean).join('\n')); });
+      add('What I know', d.facts); add('What I don\u2019t know', d.unknowns); add('Assumptions', d.assumptions); add('Undo', d.reversible); add('Who it affects', d.affects); add('Prediction', d.prediction); add('What would change my mind', d.changeMind); add('Next step', d.next); add('Look back on', d.reviewOn); add('How it turned out', d.compare); add('What happened', d.actual); add('What I take from it', d.learned);
+    } else if (r.type === 'experiment') {
+      add('Question', d.question); add('Action', d.action); add('Prediction', d.prediction); add('Time', d.minutes ? d.minutes + ' minutes' : ''); add('Evidence to look for', d.evidence); add('Look back on', d.reviewOn); add('Why I chose not to', d.declineWhy); add('What happened', d.happened); add('Unexpected', d.surprise); add('Confidence', d.confidence); add('Conclusion', d.conclusion); add('Still open', d.open); add('Principle', d.principle);
+    } else if (r.type === 'case') {
+      add('Scene', 'The stuck colleague (fictional)'); (d.attempts || []).forEach(function (a, i) { add('Attempt ' + (i + 1), (CASE.choices.filter(function (c) { return c.id === a.choice; })[0] || { label: 'My own response' }).label + (a.own ? '\n' + a.own : '') + (a.missing ? '\nMissing information: ' + a.missing : '')); });
+      if (d.rubric) add('Self-check', RUBRIC.map(function (k) { return k + ': ' + (['not yet', 'partly', 'clearly'][+d.rubric[k]] || '-'); }).join(', '));
+    } else { add('Text', d.text); add('Question', d.question); add('Why', d.why); }
+    return L.join('\n');
+  }
+
+  /* ---------- Case Theatre: one fictional scene, written by the Stand Up team ---------- */
+  var CASE = {
+    id: 'stuck-colleague', title: 'The stuck colleague',
+    scene: ['Sam has owned a customer report for two weeks. It is due on Friday.', 'On Wednesday afternoon you notice Sam has been on the same section for days. You have written reports like this many times. You could finish it yourself tonight.', 'Sam has not asked for help, and you don\u2019t yet know why the work is stuck.'],
+    ask: 'What do you do first?',
+    choices: [
+      { id: 'a', label: 'Take it over and finish it tonight.', protects: 'The Friday deadline, and your own certainty about the result.', risks: 'Sam\u2019s chance to learn and to own the work. It can also teach the team that you will step in next time.', unknown: 'Whether Sam was close, and how Sam will read your move.' },
+      { id: 'b', label: 'Give the objective, not the instructions: restate what the report must achieve by Friday and ask Sam for a plan by tomorrow morning.', protects: 'Sam\u2019s ownership, and the learning that comes from finding the path.', risks: 'Time. If Sam is stuck for a reason you can\u2019t see, such as missing data or access, pressure alone won\u2019t fix it.', unknown: 'What is actually blocking the work.' },
+      { id: 'c', label: 'Ask first: \u201cWhat have you tried, and where exactly is it stuck?\u201d Listen, then agree a next step and a time to check in.', protects: 'Information, and Sam\u2019s dignity.', risks: 'Some of your time today. If it sounds like an audit, Sam may get defensive.', unknown: 'Whether Sam\u2019s plan will hold, which is why the check-in time matters.' }
+    ],
+    related: [
+      { h: '#lesson-book-1-m-a25-i-a25-4', t: 'The objective, not the instructions', c: 'Course 1', q: 'When did someone give you the goal, not the instructions, and how did it feel?' },
+      { h: '#lesson-book-3-m-c2-i-c2-4', t: 'Talking to someone who takes on too much', c: 'Course 3', q: 'How do you speak with someone who takes on too much?' }
+    ],
+    rubric: [['clarity', 'Clarity', 'I named the objective and the deadline.'], ['evidence', 'Evidence', 'I found out what was already tried before deciding.'], ['listening', 'Listening', 'I made room for the other person to explain.'], ['alternatives', 'Alternatives', 'I considered more than one way to respond.']]
+  };
+  function pageCase(id) {
+    var r = id ? find(id) : null;
+    if (id && !r) { frame('Case Theatre', 'This practice is not here', 'It may have been deleted, or saved in a different browser.'); rootEl.appendChild(link('#case-stuck-colleague', 'Start the scene', 'btn')); return; }
+    frame('Practice \u00b7 Case Theatre', CASE.title, null, { saved: !!r, docTitle: 'Case Theatre: ' + CASE.title });
+    var fic = el('p', 'lp-fiction'); fic.appendChild(el('b', null, 'Fictional practice scene. ')); fic.appendChild(document.createTextNode('Written by the Stand Up team to practice judgment. It is not one of José\u2019s teachings, and Sam is not a real person.')); rootEl.querySelector('.lp-head').appendChild(fic);
+    var sc = part('lp-scene'); CASE.scene.forEach(function (p) { sc.appendChild(el('p', 'lp-read', p)); });
+    var attempts = r ? (r.data.attempts || []) : [];
+    if (attempts.length) { var hs = part('lp-attempts', 'Your attempts so far'); var ul = el('ol', 'lp-list'); attempts.forEach(function (a) { var c = CASE.choices.filter(function (x) { return x.id === a.choice; })[0]; ul.appendChild(el('li', null, (c ? c.label : 'My own response: ' + a.own))); }); hs.appendChild(ul); }
+    var pick = part('lp-pick'); var picked = '', own = null;
+    var fs = radios(CASE.ask, 'case-pick', CASE.choices.map(function (c) { return [c.id, c.label]; }).concat([['own', 'Something else. I\u2019ll write my own response.']]), '', function (v) { picked = v; ownW.hidden = v !== 'own'; if (v === 'own') own.focus(); }, 'lp-cards');
+    pick.appendChild(fs);
+    var ownW = el('div', 'lp-field'); ownW.hidden = true; var ol = el('label', null, 'Your response'); ol.setAttribute('for', 'case-own'); ownW.appendChild(ol); own = el('textarea'); own.id = 'case-own'; own.rows = 3; own.maxLength = MAXS; ownW.appendChild(own); pick.appendChild(ownW);
+    var err = errorBox(); pick.appendChild(err);
+    var out = el('div', 'lp-outcome'); out.setAttribute('aria-live', 'polite');
+    pick.appendChild(button('See what this approach does', 'btn', function () {
+      if (!picked) { sayError(err, 'Choose one approach, or write your own.'); return; }
+      if (picked === 'own' && !own.value.trim()) { sayError(err, 'Write your response first.'); own.focus(); return; }
+      err.hidden = true;
+      if (!r) { r = create('case', CASE.title, null, { scene: CASE.id, attempts: [] }); history.replaceState(null, '', '#case-stuck-colleague-' + r.id); cur = '#case-stuck-colleague-' + r.id; }
+      r.data.attempts = (r.data.attempts || []).concat([{ choice: picked === 'own' ? 'own' : picked, own: picked === 'own' ? own.value.slice(0, MAXS) : '', missing: '', at: nowISO() }]).slice(-12);
+      if (r.state !== 'started') { if (canMove('case', r.state, 'started')) move(r, 'started'); }
+      touch(r); persist(); drawOutcome();
+    }));
+    pick.appendChild(out);
+    function drawOutcome() {
+      clear(out); var a = r.data.attempts[r.data.attempts.length - 1], c = CASE.choices.filter(function (x) { return x.id === a.choice; })[0];
+      var box = el('div', 'lp-panel'); out.appendChild(box);
+      box.appendChild(el('h2', 'lp-h3', 'What this approach does'));
+      if (c) { [['Protects', c.protects], ['Puts at risk', c.risks], ['Still unknown', c.unknown]].forEach(function (x) { var p = el('p'); p.appendChild(el('b', null, x[0] + ': ')); p.appendChild(document.createTextNode(x[1])); box.appendChild(p); }); }
+      else { box.appendChild(el('p', null, 'You wrote your own response. Ask of it what the other approaches were asked: what does it protect, what does it put at risk, and what do you still not know?')); }
+      box.appendChild(el('p', 'lp-hint', 'There is no single right answer in this scene. These are plausible effects, not predictions about a real person.'));
+      var mw = el('div', 'lp-field'); var ml = el('label', null, 'What information is missing before you could be sure?'); ml.setAttribute('for', 'case-miss'); mw.appendChild(ml); var mt = el('textarea'); mt.id = 'case-miss'; mt.rows = 2; mt.value = a.missing || ''; mt.addEventListener('input', function () { a.missing = mt.value.slice(0, MAXS); touch(r); soon(); }); mw.appendChild(mt); box.appendChild(mw);
+      var rb = el('div', 'lp-rubric'); rb.appendChild(el('h2', 'lp-h3', 'Self-check'));
+      rb.appendChild(el('p', 'lp-hint', 'A check of observable choices in this scene, not a score of you. You can disagree with it.'));
+      r.data.rubric = r.data.rubric || {};
+      CASE.rubric.forEach(function (k) { rb.appendChild(radios(k[1] + ': ' + k[2], 'rb-' + k[0], [['0', 'Not yet'], ['1', 'Partly'], ['2', 'Clearly']], r.data.rubric[k[0]] || '', function (v) { r.data.rubric[k[0]] = v; touch(r); persist(); }, 'lp-seg')); });
+      box.appendChild(rb);
+      var db = el('div', 'lp-debrief'); db.appendChild(el('h2', 'lp-h3', 'Related teaching'));
+      CASE.related.forEach(function (x) { var p = el('p'); p.appendChild(link(x.h, x.t)); p.appendChild(el('span', 'lp-meta', ' ' + x.c + '. The lesson opens with: \u201c' + x.q + '\u201d')); db.appendChild(p); });
+      box.appendChild(db);
+      var act = el('div', 'lp-actions'); box.appendChild(act);
+      act.appendChild(button('Try another approach', 'btn ghost', function () { picked = ''; fs.querySelectorAll('input').forEach(function (i) { i.checked = false; }); own.value = ''; ownW.hidden = true; clear(out); fs.querySelector('input').focus(); }));
+      act.appendChild(link('#field-from-' + r.id, 'Plan a real version of this', 'btn'));
+      act.appendChild(button('Finish for now', 'btn ghost', function () { if (r.state === 'started' || r.state === 'saved') move(r, 'completed'); if (r.state === 'completed') move(r, 'debriefed'); toast('Saved to your Journal.'); location.hash = '#today'; }));
+      var h = box.querySelector('h2'); h.setAttribute('tabindex', '-1'); h.focus();
+    }
+    if (r && r.data.attempts && r.data.attempts.length) drawOutcome();
+    if (r) { var f = el('div', 'lp-foot'); f.appendChild(button('Download this practice (.txt)', 'lp-link', function () { download('stand-up-practice.txt', recordText(r), 'text/plain'); })); f.appendChild(deleteBtn(r)); rootEl.appendChild(f); }
+    privacyLine();
+  }
+
+  /* ---------- Field Studio ---------- */
+  var BOUNDS = ['It only involves people who would expect this kind of conversation or request.', 'No money, legal, medical or safety commitments.', 'I won\u2019t record anyone or share private details about them.', 'I can stop at any time, and \u201cI didn\u2019t do it\u201d is an acceptable result.'];
+  function pageField(id) {
+    var r = find(id);
+    if (!r) { frame('Field Studio', 'This experiment is not here', 'It may have been deleted, or saved in a different browser.'); rootEl.appendChild(link('#field-new', 'Plan a new experiment', 'btn')); return; }
+    frame('Practice \u00b7 Field Studio', r.data.question ? shortT(r, 90) : 'A small experiment', 'One question, one small safe action, and a date to look back. You decide whether to do it.', { saved: true, docTitle: 'Field Studio' });
+    var h1 = rootEl.querySelector('h1'); sourceChip(r, rootEl.querySelector('.lp-head'));
+    var from = r.data.fromId ? find(r.data.fromId) : null;
+    if (from) { var fp = el('p', 'lp-meta'); fp.appendChild(document.createTextNode('Planned from your ' + TYPEWORD[from.type].toLowerCase() + ': ')); fp.appendChild(link(hrefFor(from), shortT(from, 80))); rootEl.querySelector('.lp-head').appendChild(fp); }
+    var sheet = part('lp-sheet', 'Task sheet');
+    sheet.appendChild(field('The question you\u2019re testing', null, 'textarea', r, 'question', { rows: 2, after: function () { h1.textContent = r.data.question ? shortT(r, 90) : 'A small experiment'; } }));
+    sheet.appendChild(field('The one small thing you\u2019ll do', 'Keep it small enough to do this week.', 'textarea', r, 'action', { rows: 2 }));
+    sheet.appendChild(field('What you expect will happen', null, 'textarea', r, 'prediction', { rows: 2 }));
+    sheet.appendChild(radios('Time it takes', 'fx-min-' + r.id, [['2', '2 min'], ['10', '10 min'], ['30', '30 min'], ['60', 'An hour']], r.data.minutes || '', function (v) { r.data.minutes = v; touch(r); persist(); }, 'lp-seg'));
+    sheet.appendChild(field('What you\u2019ll notice (optional)', 'Notes are enough. No photos or proof needed.', 'textarea', r, 'evidence', { rows: 2 }));
+    var dw = el('div', 'lp-field'); var dl = el('label', null, 'Look back on'); dl.setAttribute('for', 'fx-date'); dw.appendChild(dl); var di = el('input'); di.type = 'date'; di.id = 'fx-date'; if (!r.data.reviewOn) { r.data.reviewOn = addDays(todayS(), 7); persist(); } di.value = r.data.reviewOn; di.addEventListener('change', function () { if (DATE.test(di.value)) { r.data.reviewOn = di.value; touch(r); persist(); } }); dw.appendChild(di); sheet.appendChild(dw);
+    var bfs = el('fieldset', 'lp-bounds'); bfs.appendChild(el('legend', null, 'Boundaries. Tick each one that holds:'));
+    r.data.bounds = r.data.bounds || [false, false, false, false];
+    BOUNDS.forEach(function (b, i) { var lb = el('label', 'lp-check'), c = el('input'); c.type = 'checkbox'; c.checked = !!r.data.bounds[i]; c.addEventListener('change', function () { r.data.bounds[i] = c.checked; touch(r); persist(); }); lb.appendChild(c); lb.appendChild(el('span', null, b)); bfs.appendChild(lb); });
+    sheet.appendChild(bfs);
+    sheet.appendChild(el('p', 'lp-hint', 'If any box can\u2019t be ticked, change the plan or choose not to do it. Both are good outcomes.'));
+    var err = errorBox(); sheet.appendChild(err);
+    var st = el('p', 'lp-status'); st.setAttribute('role', 'status'); sheet.appendChild(st);
+    var act = el('div', 'lp-actions'); sheet.appendChild(act);
+    var declineW = el('div', 'lp-decline'); declineW.hidden = true; sheet.appendChild(declineW);
+    var obs = el('section', 'lp-part lp-observe'); rootEl.appendChild(obs);
+    function drawState() {
+      var words = { draft: 'Not planned yet.', planned: 'Planned. Look back on ' + niceDate(r.data.reviewOn) + '.', started: 'Under way.', observed: 'Observed. One last step: what will you take from it?', stopped: 'Stopped. That is a result too.', declined: 'You chose not to do this. It is saved, and you can reopen it.', reflected: 'Closed. It is in your Journal.' };
+      st.textContent = words[r.state] || ''; clear(act);
+      if (r.state === 'draft') {
+        act.appendChild(button('Plan it', 'btn', function () {
+          if (!(r.data.question || '').trim() || !(r.data.action || '').trim()) { sayError(err, 'Write the question and the one small thing you\u2019ll do.'); return; }
+          if (r.data.bounds.some(function (b) { return !b; })) { sayError(err, 'Tick all four boundaries first, or change the plan so they hold.'); return; }
+          err.hidden = true; move(r, 'planned'); drawState(); drawObserve(); st.setAttribute('tabindex', '-1'); st.focus();
+        }));
+      }
+      if (r.state === 'planned') { act.appendChild(button('I\u2019m doing it now', 'btn ghost', function () { move(r, 'started'); drawState(); })); act.appendChild(button('Add the look-back date to my calendar', 'lp-link', function () { download('stand-up-look-back.ics', ics(r.id, r.data.reviewOn, 'Stand Up: look back on an experiment'), 'text/calendar'); })); act.appendChild(button('Print this card', 'lp-link', function () { window.print(); })); }
+      if (r.state === 'draft' || r.state === 'planned') act.appendChild(button('I chose not to do this', 'btn ghost', function () {
+        clear(declineW); declineW.hidden = false; var w = el('div', 'lp-field'); var l = el('label', null, 'Why not? (optional)'); l.setAttribute('for', 'fx-decl'); w.appendChild(l); var t = el('textarea'); t.id = 'fx-decl'; t.rows = 2; w.appendChild(t); declineW.appendChild(w);
+        declineW.appendChild(button('Save my choice', 'btn', function () { r.data.declineWhy = t.value.slice(0, MAXS); move(r, 'declined'); declineW.hidden = true; drawState(); drawObserve(); toast('Saved. Choosing not to act is a real decision.'); })); t.focus();
+      }));
+      if (r.state === 'declined' || r.state === 'stopped') act.appendChild(button('Reopen as a draft', 'btn ghost', function () { move(r, 'draft'); drawState(); drawObserve(); }));
+    }
+    function drawObserve() {
+      clear(obs);
+      if (['planned', 'started', 'observed', 'stopped', 'reflected'].indexOf(r.state) < 0) return;
+      obs.appendChild(el('span', 'label', 'What happened'));
+      if (r.state === 'planned' || r.state === 'started') obs.appendChild(el('p', 'lp-hint', 'Come back after you try it, on ' + niceDate(r.data.reviewOn) + ' or any time before.'));
+      obs.appendChild(field('What actually happened?', 'In your own words. No names needed.', 'textarea', r, 'happened'));
+      obs.appendChild(field('Anything unexpected?', null, 'textarea', r, 'surprise', { rows: 2 }));
+      obs.appendChild(radios('How much does this one try tell you?', 'fx-conf-' + r.id, [['low', 'A little'], ['med', 'Some'], ['high', 'A lot']], r.data.confidence || '', function (v) { r.data.confidence = v; touch(r); persist(); }, 'lp-seg'));
+      obs.appendChild(field('What you conclude, or what is still unresolved', null, 'textarea', r, 'conclusion', { rows: 2 }));
+      var e2 = errorBox(); obs.appendChild(e2); var a = el('div', 'lp-actions'); obs.appendChild(a);
+      if (r.state === 'planned' || r.state === 'started') {
+        a.appendChild(button('Save what happened', 'btn', function () { if (!(r.data.happened || '').trim()) { sayError(e2, 'Write what happened first, or choose \u201cI didn\u2019t do it\u201d.'); return; } move(r, 'observed'); drawState(); drawObserve(); var h = obs.querySelector('.lp-h3'); if (h) { h.setAttribute('tabindex', '-1'); h.focus(); } }));
+        a.appendChild(button('I didn\u2019t do it', 'btn ghost', function () { if (!r.data.happened) r.data.happened = 'I didn\u2019t do it.'; move(r, 'stopped'); drawState(); drawObserve(); }));
+      }
+      if (r.state === 'observed' || r.state === 'stopped' || r.state === 'reflected') {
+        var cmp = el('div', 'lp-compare2'); var c1 = el('div'); c1.appendChild(el('span', 'label', 'You expected')); c1.appendChild(el('p', null, r.data.prediction || '(no prediction written)')); var c2 = el('div'); c2.appendChild(el('span', 'label', 'What happened')); c2.appendChild(el('p', null, r.data.happened || '')); cmp.appendChild(c1); cmp.appendChild(c2); obs.appendChild(cmp);
+        if (r.source) { var sp = el('p', 'lp-meta'); sp.appendChild(document.createTextNode('Go back to the teaching with this in mind: ')); sp.appendChild(link(r.source.href, r.source.title)); obs.appendChild(sp); }
+        var rh = el('h2', 'lp-h3', 'A principle you might take from this'); obs.appendChild(rh);
+        if (r.state !== 'reflected') {
+          obs.appendChild(field('In your words (optional)', 'For example: \u201cWhen someone is stuck, I ask what they\u2019ve tried before I step in.\u201d This is only an example; write your own or leave it.', 'textarea', r, 'principle', { rows: 2 }));
+          var a2 = el('div', 'lp-actions'); obs.appendChild(a2);
+          a2.appendChild(button('Add to my principles', 'btn', function () { var tx = (r.data.principle || '').trim(); if (!tx) { sayError(e2, 'Write the principle first, or choose \u201cNot a principle yet\u201d.'); return; } var p = create('principle', tx.slice(0, 300), r.source, { text: tx, fromId: r.id, why: 'From the experiment: ' + shortT(r, 80) }); move(p, 'accepted'); move(r, 'reflected'); drawState(); drawObserve(); toast('Added to your principles in the Journal.'); }));
+          a2.appendChild(button('Not a principle yet', 'btn ghost', function () { move(r, 'reflected'); drawState(); drawObserve(); }));
+        } else { obs.appendChild(el('p', null, r.data.principle || 'No principle yet. That is fine.')); var a3 = el('div', 'lp-actions'); a3.appendChild(link('#today', 'Back to Today', 'btn')); a3.appendChild(link('#journal', 'Open Journal', 'btn ghost')); obs.appendChild(a3); }
+      }
+    }
+    drawState(); drawObserve();
+    var foot = el('div', 'lp-foot'); rootEl.appendChild(foot);
+    foot.appendChild(button('Download this experiment (.txt)', 'lp-link', function () { download('stand-up-experiment.txt', recordText(r), 'text/plain'); }));
+    foot.appendChild(deleteBtn(r));
+    privacyLine();
+  }
+
+  /* ---------- Journal ---------- */
+  function lessonWriting() {
+    var out = []; try { var S = JSON.parse(localStorage.getItem('stepup.v1.courses') || 'null'); if (S && S.ex) Object.keys(S.ex).forEach(function (k) { var v = S.ex[k]; if (typeof v !== 'string' || !v.trim()) return; var id = k.replace(/^(ws|ex)-/, ''), loc = null; if (window.SUCourses && window.SUCourses.locate) { try { loc = window.SUCourses.locate(id, false) || window.SUCourses.locate(id, true); } catch (e) {} } out.push({ id: k, text: v, href: loc ? loc.href : '#progress', title: loc ? loc.title : 'Lesson writing', course: loc ? loc.course : '' }); }); } catch (e) {}
+    return out;
+  }
+  var jFilter = 'all', jQuery = '';
+  function pageJournal() {
+    frame('Journal', 'Journal', 'Your decisions, practice, experiments, principles and lesson writing, in one private place. Only this browser has it.', { docTitle: 'Journal' });
+    var bar = el('div', 'lp-jbar'); rootEl.appendChild(bar);
+    var sw = el('div', 'lp-field lp-search'); var sl = el('label', null, 'Search your journal'); sl.setAttribute('for', 'j-q'); sw.appendChild(sl); var sq = el('input'); sq.type = 'search'; sq.id = 'j-q'; sq.value = jQuery; sw.appendChild(sq); bar.appendChild(sw);
+    var filters = [['all', 'All'], ['decision', 'Decisions'], ['case', 'Practice'], ['experiment', 'Experiments'], ['principle', 'Principles'], ['reflection', 'Reflections'], ['lesson', 'Lesson writing']];
+    bar.appendChild(radios('Show', 'j-f', filters, jFilter, function (v) { jFilter = v; draw(); }, 'lp-seg lp-filter'));
+    var count = el('p', 'lp-meta'); count.setAttribute('role', 'status'); rootEl.appendChild(count);
+    var listW = el('div', 'lp-jlist'); rootEl.appendChild(listW);
+    var qt = null; sq.addEventListener('input', function () { clearTimeout(qt); qt = setTimeout(function () { jQuery = sq.value; draw(); }, 200); });
+    function draw() {
+      clear(listW); var q = jQuery.trim().toLowerCase();
+      var items = ST.records.map(function (r) { return { r: r, at: r.updated, type: r.type, text: [r.title, JSON.stringify(r.data)].join(' ') }; });
+      lessonWriting().forEach(function (w) { items.push({ w: w, at: '', type: 'lesson', text: w.title + ' ' + w.text }); });
+      items = items.filter(function (x) { return (jFilter === 'all' || x.type === jFilter) && (!q || x.text.toLowerCase().indexOf(q) >= 0); });
+      items.sort(function (a, b) { return a.at < b.at ? 1 : a.at > b.at ? -1 : 0; });
+      count.textContent = items.length ? items.length + ' entr' + (items.length === 1 ? 'y' : 'ies') + (q ? ' match \u201c' + jQuery.trim() + '\u201d' : '') + '.' : '';
+      if (!items.length) {
+        var e = el('div', 'lp-emptybox');
+        if (q || jFilter !== 'all') e.appendChild(el('p', null, 'Nothing matches. Try another word or show All.'));
+        else { e.appendChild(el('p', 'lp-read', 'Nothing here yet. Your journal fills as you go: a two-line answer to today\u2019s question, a decision you think through, a scene you rehearse, an experiment you try or decide not to.')); var a = el('div', 'lp-actions'); a.appendChild(link('#reflect-new', 'Answer today\u2019s question', 'btn')); a.appendChild(link('#practice', 'Open Practice', 'btn ghost')); e.appendChild(a); }
+        listW.appendChild(e); return;
+      }
+      var lastDay = null, ul = null;
+      items.forEach(function (x) {
+        var day = x.at ? niceDate(x.at) : 'Saved with your lessons';
+        if (day !== lastDay) { listW.appendChild(el('h2', 'lp-day', day)); ul = el('ul', 'lp-entries'); listW.appendChild(ul); lastDay = day; }
+        var li = el('li', 'lp-entry');
+        if (x.w) { li.appendChild(el('span', 'lp-kind', 'Lesson writing')); li.appendChild(link(x.w.href, x.w.title + (x.w.course ? ' (' + x.w.course + ')' : ''))); li.appendChild(el('p', 'lp-excerpt', x.w.text.length > 240 ? x.w.text.slice(0, 239) + '\u2026' : x.w.text)); ul.appendChild(li); return; }
+        var r = x.r; li.appendChild(el('span', 'lp-kind', TYPEWORD[r.type] + ' \u00b7 ' + stateWords(r)));
+        if (r.type === 'reflection' || r.type === 'principle') {
+          li.appendChild(el('p', 'lp-excerpt lp-full', r.data.text || r.title));
+          if (r.data.question) li.appendChild(el('p', 'lp-meta', 'On: ' + r.data.question));
+          if (r.data.why) li.appendChild(el('p', 'lp-meta', r.data.why));
+          var ed = el('div', 'lp-actions lp-small');
+          ed.appendChild(button('Edit', 'lp-link', function () { editInline(li, r); }));
+          if (r.type === 'principle' && r.state !== 'archived') ed.appendChild(button('Mark as no longer true for me', 'lp-link', function () { move(r, 'archived'); draw(); toast('Archived. Its history is kept.'); }));
+          if (r.type === 'principle' && r.data.fromId) { var o = find(r.data.fromId); if (o) ed.appendChild(link(hrefFor(o), 'Where it came from', 'lp-link')); }
+          ed.appendChild(deleteBtn(r)); li.appendChild(ed);
+        } else { li.appendChild(link(hrefFor(r), shortT(r, 120))); }
+        if (r.source) { var s = el('p', 'lp-meta'); s.appendChild(document.createTextNode('Teaching: ')); s.appendChild(link(r.source.href, r.source.title)); li.appendChild(s); }
+        ul.appendChild(li);
+      });
+    }
+    function editInline(li, r) {
+      clear(li); var w = el('div', 'lp-field'); var l = el('label', null, 'Edit ' + TYPEWORD[r.type].toLowerCase()); l.setAttribute('for', 'ed-' + r.id); w.appendChild(l); var t = el('textarea'); t.id = 'ed-' + r.id; t.rows = 4; t.value = r.data.text || ''; w.appendChild(t); li.appendChild(w);
+      var a = el('div', 'lp-actions lp-small'); li.appendChild(a);
+      a.appendChild(button('Save', 'btn', function () { var v = t.value.trim(); if (!v) return; r.data.text = v; r.title = v.slice(0, 300); touch(r); if (r.type === 'principle' && canMove('principle', r.state, 'revised')) { r.state = 'revised'; r.history.push({ s: 'revised', at: r.updated }); } persist(); draw(); toast('Saved.'); }));
+      a.appendChild(button('Cancel', 'btn ghost', function () { draw(); })); t.focus();
+    }
+    draw();
+    if (ST.trash.length) {
+      var d = el('details', 'lp-trash'); d.appendChild(el('summary', null, 'Recently deleted (' + ST.trash.length + ')'));
+      d.appendChild(el('p', 'lp-hint', 'The last 20 deleted items are kept here, in this browser, until you empty it.'));
+      var ul = el('ul', 'lp-list'); ST.trash.forEach(function (r) { var li = el('li'); li.appendChild(el('span', 'lp-kind', TYPEWORD[r.type])); li.appendChild(el('span', null, shortT(r, 80) + ' ')); li.appendChild(button('Restore', 'lp-link', function () { restoreRec(r.id); show(cur); toast('Restored.'); })); ul.appendChild(li); }); d.appendChild(ul);
+      var armed = false, eb = button('Empty Recently deleted', 'lp-link lp-danger', function () { if (!armed) { armed = true; eb.textContent = 'Press again to empty it for good'; return; } ST.trash = []; persist(); show(cur); toast('Emptied.'); }); d.appendChild(eb);
+      rootEl.appendChild(d);
+    }
+    var ex = part('lp-export', 'Keep a copy');
+    ex.appendChild(el('p', 'lp-hint', 'Downloads stay on your device. They hold your private notes, so keep them somewhere safe.'));
+    var a = el('div', 'lp-actions'); ex.appendChild(a);
+    a.appendChild(button('Download my journal (.txt)', 'btn ghost', function () {
+      var parts = ['STAND UP FOUNDERS \u2014 MY JOURNAL', 'Exported ' + niceDate(nowISO()) + '. Private: keep this file safe.', '', ''];
+      ST.records.forEach(function (r) { parts.push(recordText(r)); parts.push('----------------------------------------'); parts.push(''); });
+      lessonWriting().forEach(function (w) { parts.push('Lesson writing: ' + w.title); parts.push(w.text); parts.push('----------------------------------------'); parts.push(''); });
+      download('stand-up-journal.txt', parts.join('\n'), 'text/plain');
+    }));
+    a.appendChild(button('Full backup of everything (.json)', 'btn ghost', function () { if (window.SUCourses && window.SUCourses.exportAll) window.SUCourses.exportAll(); }));
+    a.appendChild(link('#progress', 'Import a backup', 'lp-link'));
+    a.appendChild(button('Print', 'lp-link', function () { window.print(); }));
+    privacyLine();
+  }
+
+  /* ---------- About Standup (public copy as supplied by the owner's directive, ABOUT-STANDUP-COPY.md) ---------- */
+  var ABOUT = [
+    ['p', 'Standup begins with a simple but profound belief: education should not end with knowledge. It should alter the way we see the world, the questions we ask, the decisions we make, and the lives we are capable of building.'],
+    ['p', 'We are building a living school for human development, entrepreneurial judgment, self-discovery, and real-world achievement. A place where the distinction between learning something, understanding it, experiencing it, and becoming someone who lives by it begins to disappear.'],
+    ['p', 'Because the most important things we learn are not always the things we can repeat.'],
+    ['pull', 'They are the things that change us.'],
+    ['h2', 'The founder within'],
+    ['p', 'A founder is not defined solely by a company, a title, an ambition, or the size of an achievement.'],
+    ['p', 'There is something more fundamental in the act of founding: the willingness to see what does not yet exist, to question what others accept as inevitable, to take responsibility for one\u2019s choices, and to act when the outcome is uncertain.'],
+    ['pull', 'To begin.'],
+    ['p', 'Some will build businesses. Others will build communities, create ideas, lead people, pursue a calling, or change the direction of their own lives. What they have in common is the decision not to remain passive participants in a reality that someone else has defined for them.'],
+    ['p', 'Standup exists for that impulse.'],
+    ['p', 'We believe entrepreneurship at its deepest level is not only a profession. It is a way of engaging with the world: curious, resourceful, discerning, courageous enough to act, and humble enough to keep learning.'],
+    ['h2', 'Where knowledge becomes experience'],
+    ['p', 'There is a difference between knowing a principle and recognizing when it matters.'],
+    ['p', 'Between studying negotiation and listening when the conversation becomes difficult. Between understanding risk and making a decision when certainty is unavailable. Between admiring conviction and knowing when your own conviction needs to be challenged.'],
+    ['p', 'Standup is built around the space between those things.'],
+    ['p', 'Here, a lesson is not intended to be an endpoint. It is an invitation to look more carefully at something in your life, consider another perspective, question an assumption, try a different approach, and return with a deeper understanding of what happened.'],
+    ['p', 'Learning becomes a continuous movement between the ideas we encounter and the reality we experience.'],
+    ['pull', 'The world itself becomes part of the classroom.'],
+    ['h2', 'The human being behind the teachings'],
+    ['jose'],
+    ['p', 'At the heart of Standup are José\u2019s teachings: shaped by literature, the experiences of entrepreneurs, mentors, group conversations, and an ongoing exploration of how people think, decide, lead, fail, and grow.'],
+    ['p', 'His work invites us to engage with ideas rather than simply receive them. To listen carefully. To examine the assumptions we inherited. To recognize the difference between someone else\u2019s fear and our own judgment. To discover how purposeful thinking and deliberate action can shape the course of a life.'],
+    ['p', 'Standup is an extension of that intellectual culture, not a replacement for it. Its purpose is to give the questions, reflections, stories, and conversations room to resonate beyond the moment in which they were first shared.'],
+    ['cta', '#about-jose', 'Meet José'],
+    ['h2', 'A school that grows with you'],
+    ['p', 'No two people encounter an idea from exactly the same place in life. A lesson that seems ordinary today may become essential years later. A question one student is ready to explore may be a question another has never considered.'],
+    ['p', 'Our vision is for Standup to become an environment that honors those differences.'],
+    ['p', 'One that brings relevant ideas into focus when they matter, connects seemingly separate lessons, makes room for unfamiliar perspectives, and invites you to examine and practice the decisions you face outside the classroom.'],
+    ['p', 'Technology has a role in that vision. Not to tell us who to become, think on our behalf, or replace human relationships, but to reveal connections, create possibilities for exploration, and help us reflect on the experiences that are shaping us.'],
+    ['pull', 'The intelligence of the platform should never be more important than the growth of the person using it.'],
+    ['h2', 'What we stand for'],
+    ['values'],
+    ['h2', 'Beyond the classroom'],
+    ['p', 'We do not believe the measure of an education is simply the number of lessons completed, the answers remembered, or the time spent in front of a screen.'],
+    ['p', 'Its deeper meaning is found in what happens after we leave.'],
+    ['p', 'In the conversation we handle differently. The possibility we finally pursue. The decision we make with greater clarity. The person we listen to rather than judge. The belief we have the courage to reconsider. The work we create that did not exist before.'],
+    ['p', 'Standup exists for those moments.'],
+    ['p', 'It is a place to encounter ideas, to develop judgment, to confront uncertainty, to create, to reflect, and to begin again. A place to return throughout your life as the questions change and your understanding grows.'],
+    ['close', 'Standup should not simply teach people how to become founders. It should create the conditions in which founders can emerge.'],
+    ['ctas']
+  ];
+  var VALUES = [['Curiosity over certainty.', 'The ability to ask better questions is often more valuable than the ability to defend an answer.'], ['Judgment over instruction.', 'We want people to learn how to think, not merely what to think.'], ['Courage with discernment.', 'Taking action matters, but so does understanding what is at stake, listening to others, and knowing when to reconsider.'], ['Accountability without shame.', 'Growth requires an honest relationship with our choices, our mistakes, and the things we have yet to understand.'], ['Character over appearances.', 'The kind of person we become matters as much as anything we accomplish.'], ['Contribution over comparison.', 'What we learn becomes more meaningful when it enables us to create something of value for others.'], ['Freedom to become.', 'Every student has the right to arrive at their own conclusions, define their own direction, and pursue a life that is genuinely theirs.']];
+  function pageAbout() {
+    clear(rootEl); savedEl = null; if (sec) sec.setAttribute('data-title', 'About Standup');
+    var open = el('header', 'ab-open');
+    var crumb = el('nav', 'crumb'); crumb.setAttribute('aria-label', 'Breadcrumb'); var cl = el('span', 'label'); cl.appendChild(link('#home', 'Home')); cl.appendChild(document.createTextNode(' / About Standup')); crumb.appendChild(cl); open.appendChild(crumb);
+    open.appendChild(el('span', 'label ab-k', 'About Standup'));
+    open.appendChild(el('h1', 'ab-h1', 'A living school for human potential.'));
+    open.appendChild(el('p', 'ab-sub', 'The distance between what we know and who we become is bridged by what we do.'));
+    var fig = el('figure', 'ab-fig'); var pic = document.createElement('picture'); var so = document.createElement('source'); so.srcset = 'img/lite/shot1.webp'; so.type = 'image/webp'; pic.appendChild(so); var im = el('img'); im.src = 'img/shot1.jpg'; im.alt = 'An oil painting in thick impasto: a small faceless figure stands under a thin amber horizon on a dark navy plain.'; im.width = 1400; im.height = 787; pic.appendChild(im); fig.appendChild(pic); fig.appendChild(el('figcaption', null, 'Impasto painting made for Stand Up')); open.appendChild(fig);
+    rootEl.appendChild(open);
+    var body = el('article', 'ab-body'); rootEl.appendChild(body);
+    ABOUT.forEach(function (b) {
+      if (b[0] === 'p') body.appendChild(el('p', 'ab-p', b[1]));
+      else if (b[0] === 'pull') body.appendChild(el('p', 'ab-pull', b[1]));
+      else if (b[0] === 'h2') body.appendChild(el('h2', 'ab-h2', b[1]));
+      else if (b[0] === 'cta') { var p = el('p', 'ab-cta'); p.appendChild(link(b[1], b[2] + ' \u2192', 'lp-link')); body.appendChild(p); }
+      else if (b[0] === 'jose') { var f = el('figure', 'ab-jose'); var i2 = el('img'); i2.src = 'img/jose-2.jpg'; i2.alt = 'José writing in a notebook at a marble table in a cafe, a cup of coffee beside him.'; i2.loading = 'lazy'; i2.width = 1400; i2.height = 783; f.appendChild(i2); f.appendChild(el('figcaption', null, 'Portrait created with AI from a photo of José, with his agreement.')); body.appendChild(f); }
+      else if (b[0] === 'values') { var dl = el('dl', 'ab-values'); VALUES.forEach(function (v) { dl.appendChild(el('dt', null, v[0])); dl.appendChild(el('dd', null, v[1])); }); body.appendChild(dl); }
+      else if (b[0] === 'close') body.appendChild(el('p', 'ab-close', b[1]));
+      else if (b[0] === 'ctas') { var c = el('div', 'lp-actions ab-ctas'); c.appendChild(link('#today', 'Begin your journey', 'btn')); c.appendChild(link('#courses', 'Explore the teachings', 'btn ghost')); body.appendChild(c); body.appendChild(el('p', 'lp-hint ab-honest', 'Today the school offers José\u2019s eight courses, a private Today page, a Decision Room, one practice scene, a Field Studio and a Journal, all free and kept in your own browser. Live calls, community and smarter connections are part of the vision and are not open yet.')); }
+    });
+  }
+
+  /* ---------- the bridge from a lesson into practice (called by courses.js) ---------- */
+  function applyPanel(info) {
+    var b = el('aside', 'lp-apply'); b.setAttribute('aria-label', 'Put this lesson to work');
+    b.appendChild(el('span', 'label', 'Put this lesson to work'));
+    b.appendChild(el('p', null, 'Optional. If this lesson touches something real for you, take it one step further.'));
+    var a = el('div', 'ctas'); a.style.marginTop = '12px';
+    var h = info && info.href && ROUTE.test(info.href) ? info.href.slice(1) : '';
+    a.appendChild(link(h ? '#decide-from-' + h : '#decide-new', 'Think through a decision with it', 'btn ghost'));
+    a.appendChild(link(h ? '#field-from-' + h : '#field-new', 'Plan a small experiment', 'btn ghost'));
+    b.appendChild(a); return b;
+  }
+
+  /* ---------- router ---------- */
+  var RX = /^(today|practice|journal|about|reflect-new|decide-[a-z0-9-]+|case-stuck-colleague(-[a-z0-9]+)?|field-[a-z0-9-]+)$/;
+  function handles(h) { return RX.test(h); }
+  function navKey(h) { return /^(today)$/.test(h) ? 'today' : /^(journal|reflect-new)$/.test(h) ? 'journal' : h === 'about' ? 'about' : 'practice'; }
+  function show(hash) {
+    var h = hash.charAt(0) === '#' ? hash.slice(1) : hash; cur = '#' + h;
+    sec = document.querySelector('[data-view="loop"]'); rootEl = $('loop-root'); if (!rootEl) return;
+    applyTheme(); sec.classList.toggle('lp-aboutmode', h === 'about');
+    var before = ST.records.length; ST.records = ST.records.filter(function (r) { return !((r.type === 'decision' || r.type === 'experiment') && r.v === 1 && r.state === FIRST[r.type] && cur !== hrefFor(r)); }); if (ST.records.length !== before) persist();   // untouched blank drafts are not kept
+    if (h === 'today') return pageToday();
+    if (h === 'practice') return pagePractice();
+    if (h === 'journal') return pageJournal();
+    if (h === 'about') return pageAbout();
+    if (h === 'reflect-new') return pageReflect();
+    if (h === 'decide-new') { var r = create('decision', '', null, {}); return location.replace('#decide-' + r.id); }
+    if (h.indexOf('decide-from-') === 0) { var src = sourceFromHash(h, 'decide-from-'); if (!src) return location.replace('#decide-new'); clear(rootEl); rootEl.appendChild(el('p', 'lp-hint', 'Opening the Decision Room\u2026')); return newWithSource('decision', src, function (s) { var r2 = create('decision', '', s, {}); location.replace('#decide-' + r2.id); }); }
+    if (h.indexOf('decide-') === 0) return pageDecision(h.slice(7));
+    if (h === 'case-stuck-colleague') return pageCase(null);
+    if (h.indexOf('case-stuck-colleague-') === 0) return pageCase(h.slice(21));
+    if (h === 'field-new') { var f = create('experiment', '', null, {}); return location.replace('#field-' + f.id); }
+    if (h.indexOf('field-from-') === 0) {
+      var rest = h.slice(11);
+      if (/^lesson-/.test(rest)) return newWithSource('experiment', '#' + rest, function (s) { var f2 = create('experiment', '', s, {}); location.replace('#field-' + f2.id); });
+      var o = find(rest); if (!o) return location.replace('#field-new');
+      var data = { fromId: o.id };
+      if (o.type === 'case') { data.question = 'What happens if I ask before I step in?'; data.action = 'At the next suitable conversation, ask what they have already tried, listen without interrupting, then agree a time to check in.'; }
+      if (o.type === 'decision') { data.question = o.data.question ? 'Testing my decision: ' + o.data.question.slice(0, 200) : ''; data.prediction = o.data.prediction || ''; }
+      var f3 = create('experiment', data.question || '', o.source || (o.type === 'case' ? { href: CASE.related[0].h, title: CASE.related[0].t, course: CASE.related[0].c } : null), data);
+      return location.replace('#field-' + f3.id);
+    }
+    if (h.indexOf('field-') === 0) return pageField(h.slice(6));
+  }
+  function leave() { if (saveTimer) persist(); }
+  window.SULoop = { key: LKEY, handles: handles, show: show, leave: leave, navKey: navKey, applyPanel: applyPanel, clean: clean, reload: function () { ST = loadStore(); }, core: Core };
+})();

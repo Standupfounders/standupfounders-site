@@ -17,6 +17,8 @@
   var VIEWS = ['home', 'about-jose', 'videos'];
 
   function setTitle() {
+    var on = document.querySelector('[data-view].on'), dt = on && on.getAttribute('data-view') === 'loop' ? on.getAttribute('data-title') : '';
+    if (dt) { document.title = dt + ' \u00b7 Stand Up Founders'; return; }
     var h = document.querySelector('[data-view].on h1'), t = h ? h.textContent.replace(/\s+/g, ' ').trim() : '';
     document.title = t && t !== 'Get up.Make the call.Decide on purpose.' ? t + ' · Stand Up Founders' : 'Stand Up Founders | Courses for Entrepreneurs';
   }
@@ -52,6 +54,8 @@
     var pvm = /^preview-(stories|daily-call|community)$/.exec(h);
     if (pvm) {
       view = 'preview'; soonKey = pvm[1]; renderPreview(soonKey);
+    } else if (window.SULoop && window.SULoop.handles(h)) {
+      view = 'loop'; window.SULoop.show(h);   // North Star: Today, Practice, Journal, About Standup (living.js)
     } else if (SOON[soonKey]) {
       view = 'soon';
       $('h-soon').textContent = SOON[soonKey][0] + ': coming soon'; $('soon-text').textContent = SOON[soonKey][1];
@@ -59,7 +63,8 @@
     } else if (h === 'courses' || h === 'progress' || h === 'plan' || /^(course|module|lesson|done|certificate|plan)-/.test(h)) {
       view = 'courses'; if (window.SUCourses) window.SUCourses.show(h);
     } else if (VIEWS.indexOf(h) < 0) { view = 'home'; }
-    if (view !== 'courses' && window.SUCourses && window.SUCourses.leave) window.SUCourses.leave();   // fix round 2: plan page listeners never outlive the plan page
+    if (view !== 'courses' && window.SUCourses && window.SUCourses.leave) window.SUCourses.leave();
+    if (view !== 'loop' && window.SULoop && window.SULoop.leave) window.SULoop.leave();   // fix round 2: plan page listeners never outlive the plan page
     var CR = { videos: 'Videos', 'about-jose': 'About Jose', soon: null };
     setPreviewMode(view === 'preview');
     document.body.classList.toggle('planmode', h === 'plan');   // plan print styles only on #plan
@@ -75,7 +80,7 @@
     setTimeout(setTitle, 60);
     if (routedOnce) setTimeout(focusHeading, 150);
     routedOnce = true;
-    var navKey = view === 'soon' ? soonKey : (view === 'courses' && (h === 'progress' || h === 'plan' || /^plan-/.test(h)) ? 'progress' : view);
+    var navKey = view === 'soon' ? soonKey : view === 'loop' ? window.SULoop.navKey(h) : (view === 'courses' && (h === 'progress' || h === 'plan' || /^plan-/.test(h)) ? 'progress' : view);
     document.querySelectorAll('nav.main a').forEach(function (a) {
       if (a.getAttribute('href') === '#' + navKey) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
