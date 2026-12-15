@@ -239,7 +239,7 @@
           if (n) { localStorage.setItem(KEY, cVal); wrote.push(KEY); }
           if (eVal !== null) { localStorage.setItem(EKEY, eVal); wrote.push(EKEY); } else if (eRep === 'reset') { localStorage.removeItem(EKEY); wrote.push(EKEY); }
           if (hasP) { P = pc; if (!planSave()) throw new Error('this browser could not save it'); wrote.push(PKEY); }
-          if (hasL) { localStorage.setItem(LKEY, JSON.stringify(lc)); wrote.push(LKEY); }
+          if (hasL) { lc.epoch = ('i' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8)).replace(/[^a-z0-9]/g, '').slice(0, 20); localStorage.setItem(LKEY, JSON.stringify(lc)); wrote.push(LKEY); }
         } catch (we) {
           P = prevP; var back = true;
           wrote.forEach(function (k) { try { if (prev[k] === null) localStorage.removeItem(k); else localStorage.setItem(k, prev[k]); } catch (x) { back = false; } });
