@@ -1046,6 +1046,7 @@
       var ul = el('ul', 'lp-list'); list.slice(1, 5).forEach(function (x) { var li = el('li'); li.appendChild(link(x.href, x.title)); li.appendChild(el('span', 'lp-meta', x.why + ' About ' + x.minutes + ' min.')); ul.appendChild(li); });
       alt.appendChild(el('span', 'label', 'Or pick another')); alt.appendChild(ul);
       var own = el('p', 'lp-meta'); own.appendChild(link('#courses', 'Browse the Library')); own.appendChild(tn(' · ')); own.appendChild(link('#practice', 'Open Practice')); own.appendChild(tn(' · ')); own.appendChild(link('#journal', 'Open your Journal')); alt.appendChild(own);
+      safetyNote(box);   // R03 safer: the 988 line is on Today too, so a learner who writes about something hard (including indirect self-harm) sees it without any word check
       var hid = (ST.notToday[t] || []); if (hid.length) { var hb = el('p', 'lp-meta'); hb.appendChild(tn('Set aside today: ' + hid.length + '. ')); hb.appendChild(button('Bring them back', 'lp-link', function () { delete ST.notToday[t]; persist(); nextMove(); })); alt.appendChild(hb); }
     });
   }
@@ -1507,18 +1508,31 @@
     var from = r.data.fromId ? find(r.data.fromId) : null;
     if (from) { var fp = el('p', 'lp-meta'); fp.appendChild(tn('Planned from your ' + TYPEWORD[from.type].toLowerCase() + ': ')); fp.appendChild(link(hrefFor(from), shortT(from, 80))); rootEl.querySelector('.lp-head').appendChild(fp); }
     var card = el('section', 'lp-part lp-commit'); card.hidden = true; rootEl.appendChild(card);
-    if (practiceRefused) {   // R03: what happened and why first, then the rules in smaller text; the 988 line with every refusal, right under the lead when the reason is self-harm
-      var sp = practiceRefused; practiceRefused = false; var rf = part('lp-note'); var rp = el('p', null, sp.message || refusalLead(sp.why)); rp.tabIndex = -1; rf.appendChild(rp);
-      if (sp.rule === 'self-harm') safetyNote(rf);
+    if (practiceRefused && practiceRefused.rule !== 'self-harm') practiceRefused = false;   // R03 safer: no step is taken from the learner's words any more, so a non-self-harm match shows no note (it used to say a suggested step failed a safety check)
+    if (practiceRefused) {   // R03: self-harm only: what happened first, then the 988 line right under it, then the rules in smaller text
+      var sp = practiceRefused; practiceRefused = false; var rf = part('lp-note');
+      var rp = el('p', null, 'What you wrote may touch on your safety or someone else\u2019s. You can still plan a small, safe step below, or leave it for now.'); rp.tabIndex = -1; rf.appendChild(rp);
+      safetyNote(rf);
       rf.appendChild(el('p', 'lp-hint', REFUSAL));
-      if (sp.rule !== 'self-harm') safetyNote(rf);
       setTimeout(function () { try { rp.focus(); } catch (x) {} }, 0);   // focus once, so a screen reader reads the reason first
     }
     if (r.state === 'draft' && !r.data.action) {   // R03 safer: suggested steps come only from the reviewed templates; the learner picks one or writes their own
-      var tl = shownTemplates(PRACTICE_TEMPLATES).slice(0, 5), pk = part('lp-note');
+      var tl = shownTemplates(PRACTICE_TEMPLATES).slice(0, 5), pk = part('lp-note', 'Suggested steps');
       if (tl.length) {
         pk.appendChild(el('p', null, 'Pick a small practice step, or write your own below.'));
-        tl.forEach(function (tp) { var b = button(tp.title, 'btn ghost', function () { if (!templateShown(tp)) return; r.data.action = tp.step; touch(r); persist(); show(cur); }); pk.appendChild(b); pk.appendChild(el('p', 'lp-hint', tp.step + ' ' + tp.boundary)); });
+        pk.appendChild(el('p', 'lp-hint', 'Choosing one fills in \u201cThe one small thing you\u2019ll do\u201d; you can edit it.'));
+        pk.appendChild(el('p', 'lp-hint', 'These are general work steps. If none fits your situation, write your own or leave it for now.'));
+        var addTpl = function (host, tp) {
+          var w = el('div', 'lp-tpl');
+          var b = button('Use: ' + tp.title, 'btn ghost', function () {
+            if (!templateShown(tp)) return; r.data.action = tp.step; touch(r); persist(); show(cur);
+            setTimeout(function () { var tas = rootEl.querySelectorAll('.lp-sheet textarea'); if (tas[1]) { try { tas[1].focus(); } catch (x) {} } }, 0);   // focus moves to the step field the choice filled in
+          });
+          b.setAttribute('aria-label', 'Use this step: ' + tp.title);
+          w.appendChild(b); w.appendChild(el('p', 'lp-tpl-step', tp.step)); w.appendChild(el('p', 'lp-hint', 'Boundary: ' + tp.boundary)); host.appendChild(w);
+        };
+        tl.slice(0, 3).forEach(function (tp) { addTpl(pk, tp); });
+        if (tl.length > 3) { var md = el('details', 'lp-tpl-more'); md.appendChild(el('summary', null, 'Show more steps')); tl.slice(3).forEach(function (tp) { addTpl(md, tp); }); pk.appendChild(md); }
       } else pk.appendChild(el('p', 'lp-hint', 'Suggested practice steps appear here once a person on the Stand Up team has checked them. For now, write your own small, safe step below.'));
     }
     var sheet = part('lp-sheet', 'Task sheet');

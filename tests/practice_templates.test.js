@@ -63,7 +63,7 @@ t('988 kept: a self-harm match in the source text still shows the refusal with t
   assert.strictEqual(pf.refused.rule, 'self-harm'); assert.deepStrictEqual(pf.data, { fromId: 'd2' });
   assert.ok(/safetyLine: 'If this touches your safety or someone else\\u2019s, pause and talk to someone you trust\. In the US you can call or text 988, any time, day or night\.'/.test(SRC));
   var blk = SRC.slice(SRC.indexOf('if (practiceRefused) {'), SRC.indexOf("var sheet = part('lp-sheet'"));
-  assert.ok(/if \(sp\.rule === 'self-harm'\) safetyNote\(rf\);/.test(blk));
+  assert.ok(/safetyNote\(rf\);/.test(blk));   // self-harm note only; 988 right under its lead
   assert.ok(/if \(pf\.refused\) practiceRefused = pf\.refused;/.test(SRC));
 });
 t('learner free text is never blocked from being saved: the screen is not applied to what they type in the sheet', function () {
@@ -77,4 +77,15 @@ t('the template route and the picker show only reviewed templates', function () 
   assert.ok(/var tl = shownTemplates\(PRACTICE_TEMPLATES\)/.test(SRC));
   assert.ok(/if \(!templateShown\(tp\)\) return; r\.data\.action = tp\.step;/.test(SRC));
 });
+t('Today shows the 988 line (indirect self-harm on Today gets support without a word check)', function () {
+  var td = SRC.slice(SRC.indexOf('function pageToday()'), SRC.indexOf('function pageToday()') + 40000);
+  assert.ok(/safetyNote\(box\);/.test(td));
+});
+t('picker: labelled, step and boundary separate, grouped, 3 then more, focus to the step field', function () {
+  assert.ok(/part\('lp-note', 'Suggested steps'\)/.test(SRC));
+  assert.ok(/'Boundary: ' \+ tp\.boundary/.test(SRC) && /el\('div', 'lp-tpl'\)/.test(SRC));
+  assert.ok(/tl\.slice\(0, 3\)/.test(SRC) && /'Show more steps'/.test(SRC));
+  assert.ok(/tas\[1\]\.focus\(\)/.test(SRC));
+});
+
 console.log('1..' + n);

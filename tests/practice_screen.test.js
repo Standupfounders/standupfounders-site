@@ -51,8 +51,12 @@ t('the screen is wired into recommend() and the Field Studio prefill, and the re
   assert.ok(/x\.kind !== 'practice' \|\| practiceAllowed\(x\)/.test(SRC));   // R03 safer: practiceAllowed() requires a reviewed template that passes screenPractice()
   assert.ok(/var pf = prefillFrom\(o\), data = pf\.data;/.test(SRC) && /if \(pf\.refused\) practiceRefused = pf\.refused;/.test(SRC));
   var blk = SRC.slice(SRC.indexOf('if (practiceRefused) {'), SRC.indexOf("var sheet = part('lp-sheet'"));
-  assert.ok(/sp\.message \|\| refusalLead\(sp\.why\)/.test(blk), 'the refusal leads with what happened and the reason');
-  assert.ok(/if \(sp\.rule === 'self-harm'\) safetyNote\(rf\);\s*rf\.appendChild\(el\('p', 'lp-hint', REFUSAL\)\);\s*if \(sp\.rule !== 'self-harm'\) safetyNote\(rf\);/.test(blk), '988 with every refusal, right after the lead when the reason is self-harm');
+  // changed 16 Dec 2026 (R03 safer templates): no step is taken from the learner's words any more, so the note shows only for a self-harm match,
+  // where it leads with a plain line and keeps the 988 line right under it. Other matches show no note about a suggested step.
+  assert.ok(/practiceRefused\.rule !== 'self-harm'\) practiceRefused = false;/.test(SRC), 'a non-self-harm match shows no note');
+  assert.ok(/may touch on your safety/.test(blk), 'the self-harm note leads with a plain line');
+  assert.ok(/safetyNote\(rf\);\s*rf\.appendChild\(el\('p', 'lp-hint', REFUSAL\)\);/.test(blk), '988 right after the lead for self-harm');
+  assert.ok(!/refusalLead\(sp\.why\)/.test(blk), 'the note no longer says a suggested step failed a safety check');
   assert.ok(/rp\.tabIndex = -1/.test(blk) && /rp\.focus\(\)/.test(blk) && !/role', 'status'/.test(blk), 'focus moves to the reason once; no status role on load-time text');
   assert.ok(/practiceRefused = pf\.refused;/.test(SRC), 'the prefill keeps the reason');
   assert.ok(/safetyLine: '[^']*988/.test(SRC), 'the 988 line stays in CONFIG');
