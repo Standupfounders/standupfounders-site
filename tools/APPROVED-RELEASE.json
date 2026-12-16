@@ -1,0 +1,56 @@
+{
+ "schema": "standup-approved-release/1",
+ "candidate": "north-star-v13c @ 19fd7ca",
+ "read_by": "tools/check_release_flags.py (python3 -I tools/check_release_flags.py; exit 0 = equal)",
+ "note": "What the release tree must hold. Built from the candidate 19fd7ca defaults. Each value is approved as of the candidate 19fd7ca by the manager, except owner switches, which stay pending the owner and are not marked approved here. Change this file only with the approval that changes the value; never regenerate it from a tree to make the check pass.",
+ "config_files": [
+  "site/living.js"
+ ],
+ "config": {
+  "aboutPublic": {
+   "value": true,
+   "approval": "value recorded from the candidate 19fd7ca; owner switch (owner's answer recorded in DECISIONS.md); owner switches still pending: this record does NOT mark the owner decision approved",
+   "owner_decision": "D-3"
+  },
+  "ageGate": {
+   "value": false,
+   "approval": "value recorded from the candidate 19fd7ca; owner switch (owner's answer recorded in DECISIONS.md); owner switches still pending: this record does NOT mark the owner decision approved",
+   "owner_decision": "D-8"
+  },
+  "atlas": {
+   "value": false,
+   "approval": "approved as of the candidate 19fd7ca by the manager; off. Owner decision C03 (Atlas concepts) is open and is NOT approved here; turning it on needs a new approved record"
+  },
+  "bundle": {
+   "value": true,
+   "approval": "approved as of the candidate 19fd7ca by the manager; on (O06: only scenes written by the deploy tool, listed under 'bundle' below)"
+  },
+  "safetyLine": {
+   "value": "If this touches your safety or someone else’s, pause and talk to someone you trust. In the US you can call or text 988, any time, day or night.",
+   "approval": "value recorded from the candidate 19fd7ca; owner switch (owner's answer recorded in DECISIONS.md); owner switches still pending: this record does NOT mark the owner decision approved",
+   "owner_decision": "D-8"
+  },
+  "schoolName": {
+   "value": "Standup",
+   "approval": "value recorded from the candidate 19fd7ca; owner switch (owner's answer recorded in DECISIONS.md); owner switches still pending: this record does NOT mark the owner decision approved",
+   "owner_decision": "D-2"
+  },
+  "teacherName": {
+   "value": "Jose",
+   "approval": "value recorded from the candidate 19fd7ca; owner switch (owner's answer recorded in DECISIONS.md); owner switches still pending: this record does NOT mark the owner decision approved",
+   "owner_decision": "D-1"
+  }
+ },
+ "lens": "Not in the candidate. A tree that sets CONFIG.lens adds a flag and fails; CONFIG.lens = true always fails, whatever this file says.",
+ "rights": {
+  "files": {},
+  "note": "No rights inventory in the candidate release tree (the C02 map site/data/rights/quote-rights.json is not shipped). Owner decision C02 (quote use, rights sign-off) is open; no source is approved. Adding the map to the tree fails this check until a new approved record lists its sha256 and counts."
+ },
+ "bundle": {
+  "files": {
+   "site/data/bundle/manifest.json": "5d6ca89d9d2ed5d2ce671d9723297be88dbbdbd5a883bddc954737686607462f",
+   "site/data/bundle/data/practice/index.json": "ad57de2b36ea55fa84b17e0d03e94f6523f8c6bc843cd07603cb4c6f0276545c"
+  },
+  "note": "approved as of the candidate 19fd7ca by the manager: the Case Theatre bundle files and their sha256."
+ }
+}
