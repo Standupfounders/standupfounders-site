@@ -18,15 +18,15 @@ t('every template passes the screen (title, step and boundary together)', functi
 t('no template names the teacher or a person', function () {
   TPL.forEach(function (x) { assert.ok(!/jos[eé]/i.test(x.title + x.step + x.boundary), x.id); });
 });
-t('unreviewed templates are hidden: today nothing is shown', function () {
-  assert.deepStrictEqual(C.shownTemplates(TPL), []);
-  TPL.forEach(function (x) { assert.strictEqual(C.templateShown(x), false); });
-  var st = C.fresh(); assert.ok(!C.recommend(st, { today: '2026-12-16', caseTried: false }).some(function (x) { return x.kind === 'practice'; }));
+t("reviewed templates are shown (all 16 reviewed by a second reviewer); an unreviewed copy stays hidden", function () {
+  assert.deepStrictEqual(C.shownTemplates(TPL).map(function (x) { return x.id; }), TPL.map(function (x) { return x.id; }));
+  TPL.forEach(function (x) { assert.strictEqual(C.templateShown(x), true); var u = Object.assign({}, x, { reviewed: false }); assert.strictEqual(C.templateShown(u), false); });
+  var st = C.fresh(); C.recommend(st, { today: '2026-12-16', caseTried: false }).filter(function (x) { return x.kind === 'practice'; }).forEach(function (x) { assert.ok(x.origin === 'template' && x.reviewed === true && TPL.some(function (t) { return t.id === x.templateId; }), 'Today practice is a reviewed template'); });
 });
 t('only reviewed templates are shown: reviewed true passes, reviewed anything else does not', function () {
   TPL.forEach(function (x) { assert.strictEqual(C.templateShown(reviewed(x)), true, x.id); });
   [1, 'true', 'yes', null, undefined].forEach(function (v) { assert.strictEqual(C.templateShown(Object.assign({}, TPL[0], { reviewed: v })), false, String(v)); });
-  var mixed = [reviewed(TPL[0]), TPL[1], reviewed(TPL[2])]; assert.deepStrictEqual(C.shownTemplates(mixed).map(function (x) { return x.id; }), [TPL[0].id, TPL[2].id]);
+  var mixed = [reviewed(TPL[0]), Object.assign({}, TPL[1], { reviewed: false }), reviewed(TPL[2])]; assert.deepStrictEqual(C.shownTemplates(mixed).map(function (x) { return x.id; }), [TPL[0].id, TPL[2].id]);
 });
 t('generated origin is never shown, even marked reviewed and with a template’s exact words', function () {
   TPL.forEach(function (x) { assert.strictEqual(C.templateShown(Object.assign({}, x, { reviewed: true, origin: 'generated' })), false); });
