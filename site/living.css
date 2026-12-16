@@ -1148,3 +1148,10 @@ body.inlesson #courses-root .stepnav.stepl .stepl-next{justify-self:end;text-ali
 .lp-ctx li>.lp-actions>.lp-link{padding:10px;min-width:44px;text-align:center}
 .lp-ctx-safe{margin-top:8px;padding-left:12px;border-left:2px solid var(--sage);color:var(--ink)}
 .lp-ink .lp-ctx-safe{color:var(--cream)}
+/* R03 safer: suggested steps picker */
+.lp-tpl{margin:14px 0 20px}
+.lp-tpl .btn{margin-bottom:6px}
+.lp-tpl-step{margin:6px 0 2px}
+.lp-tpl .lp-hint{margin:2px 0 0}
+.lp-tpl-more{margin-top:4px}
+.lp-tpl-more>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;text-decoration:underline}

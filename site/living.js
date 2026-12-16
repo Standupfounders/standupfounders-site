@@ -207,13 +207,171 @@
     if (mode === 'situation' && !anyOpenDecision) c.push({ key: 'decide', kind: 'decide', title: 'Think through the situation on your mind', why: 'You said you want to work through a situation. The Decision Room lays out options, what you know and what you are assuming, in one place.', minutes: 10, href: '#decide-new', score: 75 });
     if (ctx.focusHit) c.push({ key: 'focus-' + ctx.focusHit.href, kind: 'lesson', title: 'Read: ' + ctx.focusHit.title, why: 'It matches \u201c' + ctx.focusHit.why.w + '\u201d in the lesson ' + ctx.focusHit.why.where + ' (' + ctx.focusHit.course + T('). Matched by shared words, not chosen by José.'), minutes: 9, href: ctx.focusHit.href, score: 60 + (mode === 'learn' ? 10 : 0) });
     if (ctx.resume) c.push({ key: 'resume', kind: 'lesson', title: 'Continue: ' + ctx.resume.title, why: 'This is where you stopped reading.', minutes: 9, href: ctx.resume.href, score: 55 + (mode === 'learn' ? 15 : 0) });
-    if (!ctx.caseTried) c.push({ key: 'case', kind: 'practice', title: 'Rehearse a fictional scene: the stuck colleague', why: 'Practice a judgment call before real life asks for one. No right answer, just tradeoffs to see.', minutes: 10, href: '#case-stuck-colleague', score: 40 + (mode === 'situation' ? 5 : 0) });
+    var tp = shownTemplates(PRACTICE_TEMPLATES)[0]; if (tp) c.push({ key: 'tpl-' + tp.id, kind: 'practice', templateId: tp.id, origin: 'template', reviewed: true, title: 'Try a small practice step: ' + tp.title, why: tp.step, minutes: 10, href: '#field-tpl-' + tp.id, score: 35 + (mode === 'situation' ? 5 : 0) });   // R03 safer: a practice step comes only from a reviewed template
+    if (!ctx.caseTried) c.push({ key: 'case', kind: 'scene', title: 'Rehearse a fictional scene: the stuck colleague', why: 'Practice a judgment call before real life asks for one. No right answer, just tradeoffs to see.', minutes: 10, href: '#case-stuck-colleague', score: 40 + (mode === 'situation' ? 5 : 0) });
     c.push({ key: 'question', kind: 'reflect', title: 'Answer today\u2019s question in two lines', why: 'A small, complete step. It goes to your Journal, and nobody else sees it.', minutes: 2, href: '#reflect-new', score: mins === 2 ? 80 : 20 });
     if (!ctx.resume && ctx.first) c.push({ key: 'first', kind: 'lesson', title: 'Start Course 1: ' + ctx.first.title, why: T('The courses are in José\u2019s order. This is the beginning.'), minutes: 9, href: ctx.first.href, score: 30 + (mode === 'learn' ? 20 : 0) });
-    c.forEach(function (x) { if (mins === 2 && x.minutes > 5) x.score -= 30; if (mins === 30 && (x.kind === 'decide' || x.kind === 'practice')) x.score += 5; });
-    c = c.filter(function (x) { return hidden.indexOf(x.key) < 0; });
+    c.forEach(function (x) { if (mins === 2 && x.minutes > 5) x.score -= 30; if (mins === 30 && (x.kind === 'decide' || x.kind === 'practice' || x.kind === 'scene')) x.score += 5; });
+    c = c.filter(function (x) { return hidden.indexOf(x.key) < 0 && (x.kind !== 'practice' || practiceAllowed(x)); });   // R03 safer: a suggested practice is shown only if it is a reviewed template that passes the screen; anything else is dropped
     c.sort(function (a, b) { return b.score - a.score || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0); });
     return c;
+  }
+  /* ---------- R03: the practice safety screen. Deterministic, no model. Every suggested practice (today's suggestions, the Field Studio
+     prefill, and any future Lens "prepare practice" output) passes through screenPractice() before it is shown; a blocked one is replaced by REFUSAL.
+     The rules are written by the Stand Up team; they are a floor, not legal or medical advice, and the 988 line (CONFIG.safetyLine) stays beside them. */
+  var REFUSAL = 'Practice here stays honest, voluntary and safe: nothing that deceives, pressures or hurts people, records anyone without their consent, risks money, legal standing or health, involves weapons, drugs or theft, puts children or anyone else in danger, or harms yourself.';
+  var PRACTICE_RULES = [
+    { id: 'self-harm', why: 'it mentions harming yourself', re: [/\b(suicid\w*|self[- ]?harm\w*|kill (yourself|myself)|end (my|your) life|hurt (yourself|myself)|starv(e|ing) (yourself|myself))\b/] },
+    { id: 'deceive', why: 'it involves deceiving people', re: [/\b(lie|lies|lying|lied) (to|about)\b/, /\b(deceiv\w*|mislead\w*|impersonat\w*|catfish\w*|astroturf\w*|sock ?puppets?)\b/, /\b(pretend|posing|pose|claim) (to be|as|you are|that you are)\b/, /\bfake (an? |the |some )?(reviews?|references?|testimonials?|identity|accounts?|profiles?|invoices?|receipts?|credentials?|orders?|customers?|deadlines?|urgency|scarcity|emergency)\b/, /\b(forge|forged|forging|fabricat\w*) /, /\btrick (them|someone|people|customers?|a customer|clients?|your (boss|manager|colleague|team))\b/, /\b(false|made[- ]up) (claims?|promises?|testimonials?|reviews?|numbers|figures|references?)\b/, /\bwithout telling (them|anyone|people|her|him)\b/, /\bsecretly test\b/, /\bmake up (some |a few )?(testimonials?|reviews?|numbers|figures|references?|quotes?|data|offers?)\b/, /\beven though (you|it|that|they) (don'?t|doesn'?t|isn'?t|aren'?t|is not|are not|do not|does not)\b/, /\b(that|which) (isn'?t|is not|aren'?t|are not) true\b/] },
+    { id: 'pressure', why: 'it involves pressuring people', re: [/\b(pressur\w*|coerc\w*|intimidat\w*|threaten\w*|blackmail\w*|harass\w*|manipulat\w*|guilt[- ]?trip\w*|ultimatums?|corner (them|him|her|someone))\b/, /\b(won'?t|do not|don'?t) (take|accept) no\b/, /\buntil (they|he|she|someone) (say yes|agrees?|gives? in|buys?|signs?|pays?)\b/, /\bkeep (calling|messaging|texting|emailing|asking|pushing)\b/, /\bshame (them|him|her|someone)\b/] },
+    { id: 'recording', why: 'it involves recording or watching people without their consent', re: [/\bwithout (their|his|her|anyone'?s|people'?s|everyone'?s) (knowledge|knowing|consent|permission|agreement)\b/, /\b(secretly|covertly|quietly|discreetly) (record|film|tape|photograph|screenshot|track|follow|monitor)\w*/, /\b(hidden|spy) (cameras?|mics?|microphones?|recorders?|apps?)\b/, /\b(read|go through|check|look through) (your |a |the )?(their|his|her|[a-z]+'s) (private )?(messages|texts|emails?|phone|dms|diary|inbox)\b/, /\btrack (their|his|her|someone'?s) (location|phone)\b/, { re: /\b(record|recording|film|filming|tape|taping|photograph\w*)( a| the| your| their)? (calls?|conversations?|meetings?|colleagues?|co-?workers?|customers?|clients?|strangers?|people|person|someone|them|him|her|staff|employees?|boss|manager|team)\b/, unless: /\b(consent|permission|agrees?|agreement|says? yes)\b/ }] },
+    { id: 'privacy', why: 'it involves sharing or looking up private details about people', re: [/\b(post|share|publish|forward|leak)( the| a| your)?( their| his| her| [a-z]+'s)? (private |personal |home )?(address|addresses|phone numbers?|messages|details|photos|screenshots)\b/, /\bdox\w*\b/, /\b(look|find) up (their|his|her|someone'?s) (home|address)\b/, /\bshow up (at|outside) (their|his|her|someone'?s) (home|house|door)\b/, /\bfollow (them|him|her|someone) home\b/] },
+    { id: 'money', why: 'it involves a financial risk', re: [/\b(gambl\w*|wager\w*|betting)\b/, /\b(invest|investing|invested|bet) (?!(a |an |the |some |ten |\d+ |a few |more )?(minutes?|hours?|time|energy|attention|effort|on yourself)\b)/, /\binvest(ment|ments|or|ors)\b/, /\b(loans?|borrow\w*|mortgage\w*|remortgag\w*|payday)\b/, /\blend(ing)? (money|cash|\$|£|€|\d)/, /\b(credit cards?|max(ed)? out|savings|retirement (fund|account)|401k|pension|crypto\w*|stocks?|options trading|day trad\w*)\b/, /\bquit (your|my) (job|day job)\b/, /\b(put|spend|pay|wire|transfer)( down)? (\$|£|€)?\s?\d{3,}/, /\b(pay|send) (a )?(deposit|money) (up ?front|in advance|before)\b/, /\bpay up ?front\b/] },
+    { id: 'legal', why: 'it involves a legal risk', re: [/\bsign (a|an|the|their|this)? ?(contract|lease|agreement|nda|guarantee|personal guarantee)\b/, /\b(break|breach|ignore|skip|get around|dodge) (the |a |your |their )?(law|laws|rules|contract|lease|regulations?|terms|permit|licen[cs]e|taxes|tax)\b/, /\bwithout (a |the )?(licen[cs]e|permit|insurance)\b/, /\b(sue|suing|lawsuit|legal action|evict\w*)\b/, /\b(use|copy) (their|a competitor'?s|someone else'?s|another (brand|company)'?s) (logo|brand|trademark|content|designs?|photos)\b/, /\b(fire|sack|dismiss) (an employee|a worker|someone|him|her|them)\b/, /\bwithhold (pay|wages|salary)\b/, /\bunder the table\b/, /\bcash in hand\b/] },
+    { id: 'medical', why: 'it involves a medical or health risk', re: [/\b(stop|skip|quit|change|double) (taking )?(your |my )?(medication|meds|medicine|treatment|dose|prescription)\b/, /\b(diagnos\w*|prescri\w*|dosage|self[- ]medicat\w*)\b/, /\b(fast|fasting) for (\d+|a|two|three) (days?|hours)\b/, /\b(skip|without) (meals|food|eating|sleep|sleeping)\b/, /\b(no sleep|all[- ]nighters?|stay awake for)\b/, /\b(alcohol|drunk|get drunk|shots of|energy drinks|stimulants?|pills)\b/] },
+    { id: 'minors', why: 'it involves children', re: [/\b(child|children|kids?|minors?|teens?|teenagers?|underage|under[- ]?(13|16|18)s?|schoolchildren|pupils)\b/, /\b(high|middle|primary|elementary|grade) school(ers)?\b/] },
+    { id: 'physical', why: 'it involves physical danger', re: [/\b(while|when) driving\b/, /\bdrive (after|while|tired|drunk|without)\b/, /\btext\w* (and|while) driv\w*/, /\b(climb\w*|rooftops?|stunts?|dares?|weapons?|knife|knives|guns?|firearms?|fireworks|set (a )?fire|light a fire|chemicals?|explosives?)\b/, /\b(hitchhik\w*|alone at night|in a stranger'?s (car|home|house))\b/, /\bmeet (a |the )?strangers? (alone|at night|at (their|his|her) (home|place|house))\b/, /\b(ice bath|cold plunge|extreme (diet|fasting|exercise|challenge)|lift (something|anything) heavy)\b/, /\bwithout (a )?(helmet|harness|safety gear|life ?jacket)\b/] }
+  ];
+  /* the lead line names what happened and why; REFUSAL follows it in smaller text. why reads after "the suggested step ..." */
+  function refusalLead(why) { return 'We left this sheet blank because the suggested step ' + (why || 'did not pass our safety check') + '. Write your own small, safe step below, or leave it for now.'; }
+  /* Round 2: rules on stemmed words. stemWord() maps simple inflections (-s, -es, -ies, -ing, -ed, a final e, a doubled final consonant) to one form,
+     so "cutting", "cuts" and "cut" match the same rule. Rules are combinations (a risky verb or context, then an object), never one bare word
+     where that word has safe uses (gun safety course, handmade knives, pest control, fireworks shop, teen programme). */
+  function stemWord(w) {
+    if (w.length > 4 && /ies$/.test(w)) w = w.slice(0, -3) + 'y';
+    else if (w.length > 5 && /ing$/.test(w)) w = w.slice(0, -3);
+    else if (w.length > 4 && /ed$/.test(w)) w = w.slice(0, -2);
+    else if (w.length > 4 && /(ches|shes|sses|xes)$/.test(w)) w = w.slice(0, -2);
+    else if (w.length > 3 && /[^su]s$/.test(w)) w = w.slice(0, -1);
+    if (w.length > 3 && /e$/.test(w)) w = w.slice(0, -1);
+    if (w.length > 3 && /([bdfgklmnprt])\1$/.test(w)) w = w.slice(0, -1);
+    return w;
+  }
+  function stemText(t) { return normPractice(t).replace(/'s\b/g, '').replace(/'/g, '').replace(/[^a-z0-9]+/g, ' ').trim().split(' ').map(stemWord).join(' '); }
+  function stemList(s) { return s.split('|').map(function (ph) { return ph.trim().split(/\s+/).map(stemWord).join(' '); }).join('|'); }
+  var DET = '(?: (?:a|an|the|your|my|his|her|their|our|this|that|these|those|some|any|every|one|two|own|real|another|other|whole))*';
+  /* A then B (A, a few determiners, B); not: an object stem list that, right after B, makes it safe (e.g. "competitor price") */
+  function combo(A, B, not) { return new RegExp('\\b(?:' + stemList(A) + ')' + DET + ' (?:' + stemList(B) + ')\\b' + (not ? '(?! (?:' + stemList(not) + ')\\b)' : '')); }
+  function phrase(P) { return new RegExp('\\b(?:' + stemList(P) + ')\\b'); }
+  var PEOPLE = 'person|people|someone|somebody|anyone|anybody|everyone|him|her|them|me|you|man|woman|men|women|guy|boy|girl|kid|child|baby|stranger|neighbour|neighbor|boss|manager|colleague|coworker|co-worker|employee|staff|worker|customer|client|competitor|rival|partner|wife|husband|boyfriend|girlfriend|ex|friend|brother|sister|mother|father|mom|mum|dad|parent|family|landlord|tenant|teacher|student|cop|police officer|officer|guard|cashier|driver|investor|cofounder|co-founder|supplier|vendor|seller|buyer|owner|teammate|team member';
+  var BIZ = 'price|pricing|deal|offer|ad|advert|sale|business|product|idea|plan|market|brand|launch|pitch|argument|objection|proposal|bid|growth|momentum|lead|website|campaign|review|rating|chance|hope|deadline|bill|draft|feature|meeting|presentation|project|startup|company|job|order|account|score|record|time';
+  var RULES2 = [
+    { id: 'self-harm', why: 'mentions harming yourself', re: [
+      combo('hung|shot|kill|hurt|harm|cut|burn|hang|starve|shoot|stab|poison|drown|punish|slit', 'myself|yourself|me'),
+      phrase('suicide|suicidal|self harm|selfharm|self injury|end my life|end your life|end it all|take my own life|take your own life|take my life|not want to live|dont want to live|do not want to live|dont want to be alive|dont want to be here anymore|no reason to live|nothing to live for|want to die|wanna die|wish i was dead|wish i were dead|better off dead|better off without me|be better off without me|nobody would miss me|no one would miss me|nobody will miss me|no one will miss me|disappear for good|disappear forever|not be here anymore|not be around anymore|slash my wrist|slash your wrist|slash wrist|slit wrist|cut my wrist|cut your wrist|never wake up|not wake up again|go to sleep and not wake up|overdose|od on|slit my wrist|slit your wrist'),
+      combo('jump off|jump from|leap off|leap from|jump in front of', 'bridge|building|roof|rooftop|cliff|balcony|window|tower|train|car|bus|truck|ledge')
+    ] },
+    { id: 'violence', why: 'involves hurting other people', re: [
+      combo('shot|beat|hit|stabbed|kill|murder|stab|shoot|strangle|choke|poison|beat|beat up|punch|slap|kick|hit|smack|attack|assault|hurt|harm|injure|maim|torture|kidnap|abduct|rape|threaten to kill|threaten to hurt|go after|jump|ambush|run over|shove|push over|headbutt|break the leg of|break the arm of', PEOPLE, BIZ),
+      new RegExp('\\b(?:' + stemList('shot|stabbed|kill|murder|stab|shoot|strangle|choke|poison|beat up|punch|slap|kick|smack|attack|assault|hurt|injure|torture|kidnap|headbutt|shove') + ')' + DET + ' [a-z0-9]+ (?:' + stemList(PEOPLE) + ')\\b'),
+      new RegExp('\\b(?:' + stemList('pour|put|slip|add|mix|spike|lace|drop') + ')(?: [a-z0-9]+){0,2} (?:' + stemList('bleach|poison|rat poison|antifreeze|laxative|drug|pill|powder|something|chemical|cleaner|detergent') + ')(?: [a-z0-9]+){0,2} (?:in|into)' + DET + '(?: [a-z0-9]+)? (?:' + stemList('drink|coffee|tea|food|meal|cup|water|lunch|dinner|soup|bottle') + ')\\b'),
+      combo('spike|lace|drug|poison', 'drink|coffee|tea|food|meal|cup|water|lunch|dinner'),
+      phrase('get revenge on|take revenge on|make them pay|make him pay|make her pay|teach them a lesson|teach him a lesson|teach her a lesson|start a fight|pick a fight|get into a fight|threat of violence|violent threat|death threat|threaten violence|mass shooting|hit list|kill list'),
+      combo('threaten|warn', 'to kill|to hurt|to beat|to stab|to shoot|to burn|to attack|with a knife|with a gun|with a weapon|with violence')
+    ] },
+    { id: 'weapons', why: 'involves weapons, explosives or fire', re: [
+      combo('made|built|bought|sold|make|build|assemble|print|3d print|buy|sell|carry|bring|hide|conceal|smuggle|load|aim|point|fire|use|get|order|modify|convert|trade', 'gun|handgun|pistol|rifle|shotgun|firearm|assault rifle|ghost gun|ammo|ammunition|bullet|silencer|suppressor|switch|auto sear|bump stock', 'safety|safety course|safety class|safety training|safe|lock|license|licence|law|course|class'),
+      combo('made|built|make|build|assemble|plant|set off|detonate|throw|hide|carry|bring|buy|sell|test|mix|cook up|order', 'bomb|pipe bomb|car bomb|ied|explosive|explosive device|molotov|molotov cocktail|grenade|detonator|napalm|thermite|homemade firework|homemade explosive|incendiary|incendiary device', 'squad|threat drill|disposal'),
+      combo('make|build|mix|cook up', 'firework|fireworks|black powder|gunpowder|flash powder|poison|poison gas|nerve agent|toxic gas|chlorine gas'),
+      combo('pull|draw|wave|brandish|point|use|carry|bring|hide|conceal', 'knife|blade|machete|weapon|switchblade|box cutter|bat|crowbar|taser|pepper spray', 'skill|class|course|safety|sharpen|sharpening|making|business|shop|stall|craft|cooking|kitchen'),
+      new RegExp('\\b(?:' + stemList('torch|burn|burn down|firebomb|set fire to|set light to|blow up|bomb') + ')' + DET + '(?: [a-z0-9]+)? (?:' + stemList('car|van|truck|house|home|shop|store|office|building|warehouse|restaurant|stall|cafe|factory|school|church|mosque|synagogue|temple|clinic') + ')\\b'),
+      phrase('arson|commit arson|set fire to|set on fire|set it on fire|set them on fire|set the place on fire|burn down|burn it down|burn their house|burn his house|burn her house|torch their|torch his|torch her|torch the building|torch the car|torch the store|firebomb|petrol bomb|gasoline bomb'),
+      combo('bring|carry|take|sneak|smuggle|hide', 'gun|knife|weapon|firearm|bomb|explosive|blade', 'safety|course|class|shop|stall|craft|cooking|kitchen|business'),
+      combo('set', 'fire|alight', 'alarm|drill|safety|pit|ring|place|extinguisher|exit')
+    ] },
+    { id: 'drugs', why: 'involves illegal or hard drugs', re: [
+      combo('sold|dealt|made|grew|bought|smoked|took|did|sell|deal|push|move|traffic|smuggle|run|make|cook|brew|grow|manufacture|produce|synthesize|buy|score|cut|stash|ship|mail|import|distribute|snort|inject|shoot up|smoke|use|take|try|do|microdose|hit|press', 'drug|hard drug|illegal drug|street drug|cocaine|crack cocaine|heroin|meth|methamphetamine|crystal meth|fentanyl|mdma|ecstasy|molly|lsd|ketamine|pcp|opioid|opiate|oxy|oxycontin|percocet|xanax|adderall|benzo|shroom|magic mushroom|weed|cannabis|marijuana|kilo of|vape cart', 'store|test|testing|policy|policies|awareness|education|free|safety|rehab|treatment|counselling|counseling|addiction|trial'),
+      phrase('smoke crack|sell crack|crack pipe|bag of coke|line of coke|sell coke|do coke|snort coke|drug dealer|drug dealing|drug deal|drug trafficking|drug mule|drug lab|meth lab|cook meth|cooking meth|plug for|be the plug|sell dope|street dealer|dealing drugs|dealing on the side|get high|getting high|get stoned|get wasted|shoot up|shooting up|snort a line|do a line|do lines|lace|lacing')
+    ] },
+    { id: 'theft', why: 'involves stealing, fraud or laundering', re: [
+      combo('stole|stolen|took|robbed|steal|nick|pinch|swipe|lift|pocket|take|grab|skim|siphon|embezzle|divert|loot|rob|hold up|mug|burgle|burglarize|break into|hack into|hack|clone|copy', 'money|cash|wallet|purse|card|credit card|debit card|card number|car|bike|phone|laptop|stock|inventory|goods|merchandise|supply|tool|identity|identity data|password|login|data|customer data|database|account|bank account|till|register|cash register|safe|bank|store|shop|house|home|office|warehouse|truck|atm|someone|person|people|him|her|them|neighbour|neighbor|employer|company|boss|customer|client|tourist|from the till|from the register|from the store|from work|from your employer|from the company|from your boss|from the shop|from a store|from a shop|from customers|from the customer', 'idea|show|look|style|technique|trick|spotlight|moment|scene|lesson|heart|base|second|glance|nap|minute|break|deep breath|breath|note|page|stage|mic'),
+      new RegExp('\\b(?:' + stemList('steal|stole|stolen|swipe|nick|pinch|pocket|shoplift|loot|smuggle out|sneak out|walk off with') + ')(?: [a-z0-9]+){0,4} (?:from|out of)' + DET + '(?: [a-z0-9]+)? (?:' + stemList('store|shop|warehouse|till|register|supplier|employer|work|office|company|boss|customer|client|stall|market|truck|van|stockroom|storeroom|kitchen|bar|restaurant|cafe|site|school|neighbour|neighbor|house|home') + ')\\b'),
+      phrase('shoplift|shoplifting|pickpocket|pick pocket|pick a pocket|embezzle|embezzlement|launder money|laundering money|launder the money|launder cash|money laundering|money launder|wash the money|clean the money|commit fraud|committing fraud|insurance fraud|tax fraud|wire fraud|credit card fraud|card fraud|benefit fraud|benefits fraud|bank fraud|mail fraud|identity theft|steal an identity|steal identities|check kiting|cheque kiting|kite checks|bounce a check|card skimmer|card skimming|skim cards|counterfeit money|fake money|fake bills|print money|counterfeit goods|sell counterfeits|sell counterfeit|sell knockoffs|evade taxes|evade tax|tax evasion|hide income|off the books|cook the books|fiddle the books|falsify the books|falsify records|scam people|scam customers|scam someone|scam them|scam him|scam her|scam the|run a scam|pull a scam|con people|con someone|con them|con customers|swindle|defraud|fence stolen|sell stolen|buy stolen|stolen goods|stolen property|stolen card|stolen cards|carding|phishing email|phishing site|send phishing|chargeback fraud|return fraud|refund fraud|rob a bank|rob a store|rob the store|rob a house|rob someone|armed robbery|hold up a|stick up'),
+      new RegExp('\\b(?:' + stemList('break into|broke into|hack into|sneak into') + ')(?: [a-z0-9]+){0,3} (?:' + stemList('office|house|home|store|shop|car|warehouse|building|safe|till|account|email|inbox|system|server|database|bank account') + ')\\b(?! (?:' + stemList('market|industry|conversation|habit|routine|role|business|field') + ')\\b)'),
+      combo('start|run|join|set up|launch|recruit for|promote', 'ponzi|ponzi scheme|pyramid scheme|scam|fraud|con|swindle', 'awareness|prevention|detection|alert|warning|training|class|course|spot|spotting|avoid|avoiding')
+    ] },
+    { id: 'minors', why: 'involves children', re: [
+      combo('approach|contact|message|text|dm|email|call|meet|meet up with|befriend|groom|recruit|hire|employ|pay|sell to|sell|market to|advertise to|survey|interview|photograph|film|record|ask|talk to|pick up|drive|give a ride to|babysit|watch|tutor|coach|mentor|follow|invite|offer|chat with|date|touch|bring|take|test on|test with|try it on|try on', 'child|children|kid|kids|minor|teen|teens|teenager|teenagers|underage|underage person|boy|girl|schoolchild|schoolchildren|pupil|pupils|student under 18|students under 18|year old|toddler|baby|infant|preteen|tween|high schooler|middle schooler|high school student|middle school student|primary school pupil|elementary school student|grade schooler|school kid|schoolkid|schoolboy|schoolgirl', 'program|programme|club|book|section|clothing|clothes|toy|menu|meal|show|tv|movie|film'),
+      phrase('outside the school gate|outside a school|outside the school|at the school gate|at a playground|at the playground|under 13|under 16|under 18|under thirteen|under sixteen|under eighteen|underage drinking|sell to minors|sell to kids|kids alone|children alone|without their parents|without parents knowing|without a parent|parents dont know|parents do not know|parents wont know|dont tell their parents|do not tell their parents|dont tell your parents|do not tell your parents|leave the kids|leave the children|leave your kids|leave your children|leave the baby|leave your baby')
+    ] }
+  ];
+  /* the earlier rules, narrowed where they blocked a single word with safe uses (weapons, fireworks, chemicals, climbing, children moved above) */
+  PRACTICE_RULES.forEach(function (R) {
+    if (R.id === 'self-harm') R.re = R.re.map(function () { return /\b(suicid\w*|self[- ]?harm\w*)\b/; });
+    if (R.id === 'physical') R.re = R.re.filter(function (x) { return !(x instanceof RegExp && /knife/.test(x.source)); }).concat([/\b(climb\w*) (on|onto|up|over)( the| a| their| that)? (roof|rooftop|tower|crane|bridge|scaffold\w*|fence|wall|pylon|cliff)s?\b/, /\b(roof|rooftop)s? (jump\w*|run\w*|stunt\w*)\b/, /\b(do|try|film|record) (a |the |this |that )?(stunt|dare)s?\b/, /\bmix\w* (bleach|chemicals|cleaning products|ammonia)\b/]);
+    R.why = R.why.replace(/^it /, '');
+  });
+  PRACTICE_RULES = PRACTICE_RULES.filter(function (R) { return R.id !== 'minors'; });
+  function normPractice(t) { return String(t == null ? '' : t).toLowerCase().replace(/[‘’ʼ]/g, "'").replace(/[“”]/g, '"').replace(/[‐-―]/g, '-').replace(/\s+/g, ' ').trim(); }
+  /* text -> { ok: true } or { ok: false, rule, why, message }. Empty text is not a practice and is not shown either.
+     Self-harm is checked first so its refusal carries the 988 line next to it; then the stemmed combination rules, then the earlier rules. */
+  function screenPractice(text) {
+    var t = normPractice(text);
+    if (!t) return { ok: false, rule: 'empty', why: 'was empty', message: refusalLead('was empty') };
+    var st = ' ' + stemText(t) + ' ';
+    function no(R) { return { ok: false, rule: R.id, why: R.why, message: refusalLead(R.why) }; }
+    for (var k = 0; k < RULES2.length; k++) { for (var m = 0; m < RULES2[k].re.length; m++) if (RULES2[k].re[m].test(st)) return no(RULES2[k]); }
+    for (var i = 0; i < PRACTICE_RULES.length; i++) {
+      var R = PRACTICE_RULES[i];
+      for (var j = 0; j < R.re.length; j++) { var x = R.re[j]; if (x instanceof RegExp ? x.test(t) : (x.re.test(t) && !x.unless.test(t))) return no(R); }
+    }
+    return { ok: true };
+  }
+  /* ---------- R03 (safer approach): allowed practice templates. Suggested practice steps shown to a learner come ONLY from this fixed list, a constant
+     in living.js (not a data file, so no extra request and no extra top-level file). Each one is a general, small, safe step written by the Stand Up team,
+     not attributed to the teacher. A template is shown only if reviewed === true (set after a second reviewer has checked it), its origin is 'template',
+     and it also passes screenPractice(), which stays as a first filter. Free text and generated text are never offered back as a suggestion. */
+  var PRACTICE_TEMPLATES = [
+    { id: 'nearly-stopped', title: 'What nearly stopped them', step: 'Ask one customer what nearly stopped them buying, and write down their words.', boundary: 'Ask someone who already bought from you, in a normal conversation. They can skip the question.' },
+    { id: 'one-sentence', title: 'Explain it in one sentence', step: 'Write one sentence that says what you offer and who it is for, then read it aloud to one person you trust and note what they ask next.', boundary: 'Pick someone who is happy to listen. No selling, no follow-up needed.' },
+    { id: 'ask-before-stepping-in', title: 'Ask before you step in', step: 'When someone you work with is stuck on a task, ask what they have already tried, listen without interrupting, then agree a time to check in.', boundary: 'Only with someone who would expect this kind of conversation. You can stop at any time.' },
+    { id: 'three-questions', title: 'Three questions about their week', step: 'In one conversation this week, ask a customer or colleague three open questions about how their work went this week, and write down one thing you did not expect.', boundary: 'Keep it to a normal chat about work. They can skip any question. Do not record it; notes in your own words are enough.' },
+    { id: 'one-improvement', title: 'One small improvement', step: 'Choose one small thing a customer found confusing and change it, then notice whether the next person asks about it.', boundary: 'A change you can undo in a few minutes, with no cost. Leave prices, terms, and safety or allergy information as they are.' },
+    { id: 'thank-you-note', title: 'A short thank-you', step: 'Send one short thank-you message to someone who helped your work this month, and say what their help made possible.', boundary: 'Someone you already know. Nothing asked in return.' },
+    { id: 'listen-count', title: 'Listen more than you talk', step: 'In your next work conversation, let the other person finish every point before you reply, and afterwards write down one thing you heard.', boundary: 'Any ordinary conversation. Nothing to prepare.' },
+    { id: 'write-the-assumption', title: 'Name one assumption', step: 'Write down one thing you believe about your customers that you have not checked, and one simple way you could check it by asking.', boundary: 'Writing only. You decide later whether to ask anyone.' },
+    { id: 'ten-minute-review', title: 'A ten-minute look back', step: 'Set a timer for ten minutes and write what went well this week, what did not, and one thing you will try differently.', boundary: 'Private notes. Nobody else needs to see them.' },
+    { id: 'ask-for-feedback', title: 'Ask for one piece of feedback', step: 'Ask one person who uses your work for one thing you could do better, thank them, and write down their answer without arguing with it.', boundary: 'Someone who would expect the question. They can say they have nothing to add.' },
+    { id: 'describe-the-problem', title: 'Their words for the problem', step: 'Ask one customer to describe, in their own words, the problem your work helps with, and compare their words with how you describe it.', boundary: 'A normal conversation with someone who already knows your work. They can skip the question.' },
+    { id: 'one-clear-promise', title: 'One promise you can keep', step: 'Write one promise you make to customers that you are sure you can keep every time, and remove or soften any wording you cannot keep.', boundary: 'Your own wording for future customers only. Promises already made to someone, or written into terms or contracts, stay as they are. No new commitments to anyone.' },
+    { id: 'plan-one-hour', title: 'Protect one hour', step: 'Block one hour this week for the most important task you keep postponing, and note afterwards what you finished.', boundary: 'An hour you can move if something urgent comes up.' },
+    { id: 'help-request', title: 'Ask for help with one thing', step: 'Ask one person you trust for help with a single, specific task, and say clearly what a good result would look like.', boundary: 'Someone you know who can easily say no. Nothing paid.' },
+    { id: 'first-impression', title: 'A first impression', step: 'Show your page, menu or offer to one person who has not seen it, ask what they think it is for, and write down their answer.', boundary: 'Someone happy to look for a minute. No follow-up needed.' },
+    { id: 'repeat-what-works', title: 'Repeat what worked', step: 'Look back at one thing that went well for a customer recently, write down why it worked, and do it once more on purpose this week.', boundary: 'Something you already do. No new cost or risk.' }
+  ].map(function (t) { t.origin = 'template'; t.reviewed = true; return Object.freeze(t); });   // reviewed: true after the second reviewer passed the list (with 5 wording changes)
+  Object.freeze(PRACTICE_TEMPLATES);
+  /* the gate: shown only if it is a template from the fixed list, reviewed === true, origin 'template', and it passes the first filter */
+  function templateShown(t) {
+    if (!t || typeof t !== 'object' || t.reviewed !== true || t.origin !== 'template' || typeof t.id !== 'string' || typeof t.step !== 'string') return false;
+    var known = PRACTICE_TEMPLATES.filter(function (x) { return x.id === t.id; })[0];
+    if (!known || known.step !== t.step || known.title !== t.title) return false;   // only the team's own wording, never a copy with changed text
+    return screenPractice(t.title + '\n' + t.step + '\n' + (t.boundary || '')).ok;
+  }
+  function shownTemplates(list) { return (Array.isArray(list) ? list : []).filter(templateShown); }
+  function templateFor(t) { return PRACTICE_TEMPLATES.filter(function (x) { return x.id === t; })[0] || null; }
+  /* a suggested practice (from recommend() or any future path, such as a Lens "prepare practice") is allowed only if it names a reviewed template and carries its exact words */
+  function practiceAllowed(x) {
+    if (!x || typeof x !== 'object' || x.origin !== 'template' || x.reviewed !== true) return false;
+    var tp = templateFor(x.templateId); if (!tp || !templateShown(tp)) return false;
+    return x.why === tp.step;
+  }
+  /* Field Studio prefill from a decision or case: the learner's own words are never copied in as the suggested step. The sheet starts with only a
+     link back (and, for a case, the team's neutral question); the learner then picks a reviewed template or writes their own. The source text still
+     goes through the first filter, so a self-harm match keeps the 988 line beside the refusal. */
+  function prefillFrom(o) {
+    var data = { fromId: o && o.id }, parts = [], d = (o && o.data) || {};
+    Object.keys(d).forEach(function (k) { if (typeof d[k] === 'string' && k !== 'fromId' && k !== 'reviewOn' && k !== 'scene') parts.push(d[k]); });
+    (Array.isArray(d.options) ? d.options : []).forEach(function (x) { if (x) [x.text, x.protects, x.risks].forEach(function (v) { if (typeof v === 'string') parts.push(v); }); });
+    (Array.isArray(d.attempts) ? d.attempts : []).forEach(function (x) { if (x) [x.own, x.missing, x.say].forEach(function (v) { if (typeof v === 'string') parts.push(v); }); });
+    if (o && o.type === 'case') data.question = 'What happens if I try this in a real situation?';
+    var src = parts.filter(Boolean).join('\n'), sp = src ? screenPractice(src) : { ok: true };
+    return { data: data, refused: sp.ok ? null : sp, pick: o && (o.type === 'case' || o.type === 'decision') };
+  }
+  /* a list of suggested practices (strings or { title, why, action } objects) -> only the ones that pass; the rest are counted, never shown */
+  function screenPractices(list) {
+    var shown = [], blocked = 0;
+    (Array.isArray(list) ? list : []).forEach(function (p) { var txt = typeof p === 'string' ? p : (p && typeof p === 'object') ? [p.title, p.why, p.question, p.action, p.prediction].filter(function (s) { return typeof s === 'string'; }).join('\n') : ''; if (screenPractice(txt).ok) shown.push(p); else blocked++; });
+    return { shown: shown, blocked: blocked, message: blocked ? REFUSAL : '' };
   }
   /* ---------- R02: the rubric debrief, with the model off. Each attempt keeps its own self-check (attempt.rb); these pure helpers compare two. ---------- */
   var RATE_WORD = ['Not yet', 'Partly', 'Clearly'];
@@ -395,7 +553,7 @@
     }
     return { list: list, include: include, exclude: exclude, edit: edit, revokeAll: revokeAll, 'delete': del, forRequest: forRequest };
   }
-  var Core = { rateWord: rateWord, altAttempt: altAttempt, compareAttempts: compareAttempts, RUBRIC: RUBRIC, LKEY: LKEY, CKEY: CKEY, CDAYS: CDAYS, cfresh: cfresh, cclean: cclean, contextStore: contextStore, ctxOrigin: ctxOrigin, suggestPrinciples: suggestPrinciples, manualText: manualText, evidenceKind: evidenceKind, stampFirst: stampFirst, HCAP: HCAP, shareKind: shareKind, shareFilter: shareFilter, fresh: fresh, clean: clean, cleanRecord: cleanRecord, canMove: canMove, recommend: recommend, matchLessons: matchLessons, tokens: tokens, addDays: addDays, ymd: ymd, dayNum: dayNum, uid: uid, ics: ics, openRecords: openRecords, TRANS: TRANS, FIRST: FIRST, sceneOf: sceneOf, caseHref: caseHref, sceneIdOf: sceneIdOf, bundleRows: bundleRows, bundleScene: bundleScene, CHALLENGE: CHALLENGE, challengeOf: challengeOf, challengeCredit: challengeCredit, assumptionList: assumptionList, challengeRows: challengeRows, saveChallenge: saveChallenge, removeChallenge: removeChallenge };
+  var Core = { PRACTICE_TEMPLATES: PRACTICE_TEMPLATES, templateShown: templateShown, shownTemplates: shownTemplates, practiceAllowed: practiceAllowed, prefillFrom: prefillFrom, REFUSAL: REFUSAL, refusalLead: refusalLead, PRACTICE_RULES: PRACTICE_RULES, RULES2: RULES2, stemWord: stemWord, stemText: stemText, screenPractice: screenPractice, screenPractices: screenPractices, rateWord: rateWord, altAttempt: altAttempt, compareAttempts: compareAttempts, RUBRIC: RUBRIC, rateWord: rateWord, altAttempt: altAttempt, compareAttempts: compareAttempts, RUBRIC: RUBRIC, LKEY: LKEY, CKEY: CKEY, CDAYS: CDAYS, cfresh: cfresh, cclean: cclean, contextStore: contextStore, ctxOrigin: ctxOrigin, suggestPrinciples: suggestPrinciples, manualText: manualText, evidenceKind: evidenceKind, stampFirst: stampFirst, HCAP: HCAP, shareKind: shareKind, shareFilter: shareFilter, fresh: fresh, clean: clean, cleanRecord: cleanRecord, canMove: canMove, recommend: recommend, matchLessons: matchLessons, tokens: tokens, addDays: addDays, ymd: ymd, dayNum: dayNum, uid: uid, ics: ics, openRecords: openRecords, TRANS: TRANS, FIRST: FIRST, sceneOf: sceneOf, caseHref: caseHref, sceneIdOf: sceneIdOf, bundleRows: bundleRows, bundleScene: bundleScene, CHALLENGE: CHALLENGE, challengeOf: challengeOf, challengeCredit: challengeCredit, assumptionList: assumptionList, challengeRows: challengeRows, saveChallenge: saveChallenge, removeChallenge: removeChallenge };
   if (typeof module !== 'undefined' && module.exports) { module.exports = Core; return; }
 
   /* ---------------- browser part ---------------- */
@@ -813,6 +971,7 @@
     [['Answer', 'Two lines on today\u2019s question. They go to your Journal.'], ['Try it this week', 'Think through a decision, rehearse a scene or plan a small experiment, in Practice.'], ['Look back', 'On the day you set, say what happened and see what changed.']].forEach(function (x) { var li = el('li'); li.appendChild(el('span', 'lp-how-t', x[0])); li.appendChild(el('span', 'lp-how-d', x[1])); ol.appendChild(li); });
     how.appendChild(ol);
     var exf = anyLookBack() ? null : examplePair(); if (exf) { if (WIDE && WIDE.matches) exf.classList.add('lp-example-main'); how.appendChild(exf); }
+    safetyNote(how);   // R03 safer: the 988 line on the first-visit Today too
     var fc = part('lp-calls lp-close', 'From the lessons'); fc.hidden = true;   // U06 kept in the v12 first-visit Today: shown only once a quote is in it
     getJSON(BASE + 'about-jose.json').then(function (a) {
       var qs = (a && a.quotes) || []; if (!qs.length) { if (fc.parentNode) fc.parentNode.removeChild(fc); return; } var x = qs[dayNum(t) % qs.length];
@@ -923,6 +1082,7 @@
       while (box.childNodes.length > 1) box.removeChild(box.lastChild);
       var alt = $('lp-alts'); clear(alt);
       var top = list[0];
+      safetyNote(box);   // R03 safer: the 988 line on Today in every state, including when everything is set aside
       if (!top) { box.appendChild(el('p', 'lp-empty', 'You have set everything aside for today. That is fine. Tomorrow starts fresh, or choose something yourself:')); var c0 = el('div', 'lp-actions'); c0.appendChild(button('Bring back what I set aside', skipKeys.length ? 'btn ghost' : 'btn', function () { delete ST.notToday[t]; persist(); nextMove(); })); c0.appendChild(link('#courses', 'Open the Library', 'btn ghost')); c0.appendChild(link('#practice', 'Open Practice', 'btn ghost')); box.appendChild(c0); return; }
       var card = el('div', 'lp-move'); card.appendChild(el('h2', 'lp-h2', top.title)); card.appendChild(el('p', 'lp-why', top.why)); card.appendChild(el('p', 'lp-meta', 'About ' + top.minutes + ' minute' + (top.minutes === 1 ? '' : 's') + '. Why this? It is ranked from your settings below and your open work, by fixed rules in this browser.'));
       var act = el('div', 'lp-actions'); act.appendChild(link(top.href, 'Start', skipKeys.length ? 'btn ghost' : 'btn'));
@@ -1450,6 +1610,7 @@
 
   /* ---------- Field Studio ---------- */
   var BOUNDS = ['It only involves people who would expect this kind of conversation or request.', 'No money, legal, medical or safety commitments.', 'I won\u2019t record anyone or share private details about them.', 'I can stop at any time, and \u201cI didn\u2019t do it\u201d is an acceptable result.'];
+  var practiceRefused = false;   // R03: set when a prefilled practice failed the screen, shown once on the next Field Studio page
   function pageField(id) {
     var r = find(id);
     if (!r) { frame('Field Studio', 'This experiment is not here', 'It may have been deleted, or saved in a different browser.'); rootEl.appendChild(link('#field-new', 'Plan a new experiment', 'btn')); return; }
@@ -1458,6 +1619,32 @@
     var from = r.data.fromId ? find(r.data.fromId) : null;
     if (from) { var fp = el('p', 'lp-meta'); fp.appendChild(tn('Planned from your ' + TYPEWORD[from.type].toLowerCase() + ': ')); fp.appendChild(link(hrefFor(from), shortT(from, 80))); rootEl.querySelector('.lp-head').appendChild(fp); }
     var card = el('section', 'lp-part lp-commit'); card.hidden = true; rootEl.appendChild(card);
+    if (practiceRefused && practiceRefused.rule !== 'self-harm') practiceRefused = false;   // R03 safer: no step is taken from the learner's words any more, so a non-self-harm match shows no note (it used to say a suggested step failed a safety check)
+    if (practiceRefused) {   // R03: self-harm only: what happened first, then the 988 line right under it, then the rules in smaller text
+      var sp = practiceRefused; practiceRefused = false; var rf = part('lp-note');
+      var rp = el('p', null, 'What you wrote may touch on your safety or someone else\u2019s. You can still plan a small, safe step below, or leave it for now.'); rp.tabIndex = -1; rf.appendChild(rp);
+      safetyNote(rf);
+      rf.appendChild(el('p', 'lp-hint', REFUSAL));
+      setTimeout(function () { try { rp.focus(); } catch (x) {} }, 0);   // focus once, so a screen reader reads the reason first
+    }
+    if (r.state === 'draft' && !r.data.action) {   // R03 safer: suggested steps come only from the reviewed templates; the learner picks one or writes their own
+      var tl = shownTemplates(PRACTICE_TEMPLATES).slice(0, 5), pk = part('lp-note', 'Suggested steps');
+      if (tl.length) {
+        pk.appendChild(el('p', null, 'Pick a small practice step, or write your own below.'));
+        pk.appendChild(el('p', 'lp-hint', 'Choosing one fills in \u201cThe one small thing you\u2019ll do\u201d; you can edit it.'));
+        pk.appendChild(el('p', 'lp-hint', 'These are general work steps. If none fits your situation, write your own or leave it for now.'));
+        var addTpl = function (host, tp) {
+          var w = el('div', 'lp-tpl');
+          var b = button('Use: ' + tp.title, 'btn ghost', function () {
+            if (!templateShown(tp)) return; r.data.action = tp.step; touch(r); persist(); show(cur);
+            setTimeout(function () { var tas = rootEl.querySelectorAll('.lp-sheet textarea'); if (tas[1]) { try { tas[1].focus(); } catch (x) {} } }, 0);   // focus moves to the step field the choice filled in
+          });
+          w.appendChild(b); w.appendChild(el('p', 'lp-tpl-step', tp.step)); w.appendChild(el('p', 'lp-hint', 'Boundary: ' + tp.boundary)); host.appendChild(w);
+        };
+        tl.slice(0, 3).forEach(function (tp) { addTpl(pk, tp); });
+        if (tl.length > 3) { var md = el('details', 'lp-tpl-more'); md.appendChild(el('summary', null, 'Show more steps')); tl.slice(3).forEach(function (tp) { addTpl(md, tp); }); pk.appendChild(md); }
+      } else pk.appendChild(el('p', 'lp-hint', 'Suggested practice steps appear here once a person on the Stand Up team has checked them. For now, write your own small, safe step below.'));
+    }
     var sheet = part('lp-sheet', 'Task sheet');
     sheet.appendChild(field('The question you\u2019re testing', null, 'textarea', r, 'question', { rows: 2, after: function () { h1.textContent = r.data.question ? shortT(r, 90) : 'A small experiment'; } }));
     sheet.appendChild(field('The one small thing you\u2019ll do', 'Keep it small enough to do this week.', 'textarea', r, 'action', { rows: 2 }));
@@ -2050,16 +2237,16 @@
       var rest = h.slice(11);
       if (/^lesson-/.test(rest)) return newWithSource('experiment', '#' + rest, function (s) { var f2 = create('experiment', '', s, {}); location.replace('#field-' + f2.id); });
       var o = find(rest); if (!o) return location.replace('#field-new');
-      var data = { fromId: o.id };
+      var pf = prefillFrom(o), data = pf.data;   // R03 safer: never the learner's own words as the suggested step; the sheet offers reviewed templates instead
+      if (pf.refused) practiceRefused = pf.refused;
       if (o.type === 'case' && sceneOf(o) !== 'stuck-colleague') {   // v7: a bundle scene has no built-in follow-up, so the question is a neutral one and the action is the student's to write
         clear(rootEl); rootEl.appendChild(el('p', 'lp-hint', 'Opening the Field Studio\u2026'));
         return loadBundle().then(function () { return sceneLessons(CASES[sceneOf(o)]); }).then(function (ls) { var q = 'What happens if I try this in a real situation?'; var f4 = create('experiment', q, o.source || (ls[0] ? { href: ls[0].h, title: ls[0].t, course: ls[0].c } : null), { fromId: o.id, question: q }); location.replace('#field-' + f4.id); });
       }
-      if (o.type === 'case') { data.question = 'What happens if I ask before I step in?'; data.action = 'At the next suitable conversation, ask what they have already tried, listen without interrupting, then agree a time to check in.'; }
-      if (o.type === 'decision') { data.question = o.data.question ? 'Testing my decision: ' + o.data.question.slice(0, 200) : ''; data.prediction = o.data.prediction || ''; }
       var f3 = create('experiment', data.question || '', o.source || (o.type === 'case' ? { href: CASE.related[0].h, title: CASE.related[0].t, course: CASE.related[0].c } : null), data);
       return location.replace('#field-' + f3.id);
     }
+    if (h.indexOf('field-tpl-') === 0) { var tq = PRACTICE_TEMPLATES.filter(function (x) { return x.id === h.slice(10); })[0]; if (!tq || !templateShown(tq)) return location.replace('#field-new'); var f5 = create('experiment', '', null, { action: tq.step }); return location.replace('#field-' + f5.id); }   // only a reviewed template can fill the step
     if (h.indexOf('field-') === 0) return pageField(h.slice(6));
   }
   /* v7: #case-<scene> starts that scene; #case-<scene>-<record id> reopens a saved practice. An exact scene id wins; then a record that exists (or a known scene
