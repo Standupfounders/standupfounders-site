@@ -195,6 +195,7 @@
      separate from stepup.v1.courses and stepup.v2.engage. Prompt texts are fixed; do not reword. */
   var PKEY = 'stepup.v3.plan', PLAN_MAX = 1200;
   var LKEY = 'standup.v1.loop';   // North Star: Reality Loop records (living.js). Exported, imported through SULoop.clean, deleted with everything else.
+  var CKEY = 'standup.v1.context';   // I02: what the Lens may use (living.js). Exported; imported through SULoop.cleanCtx with every item back to not included; deleted with everything else.
   var PLAN = [
     { slug: 'book-1', title: 'Your starting point and your risk', prompts: [
       { id: 'p1', q: 'Name one moment in your life that shapes how you take risk. How does it show up in the business you want to build?', from: ['m-a1'], ex: 'The owner watched a relative\'s shop close after one big expansion nobody had tested. Now every big idea gets tried small first.' },
@@ -293,7 +294,7 @@
   }
   function exportProgress() {
     var o = { app: 'Stand Up Founders', exported: new Date().toISOString(), data: {} };
-    [KEY, EKEY, PKEY, LKEY].forEach(function (k) { try { var v = localStorage.getItem(k); if (v) o.data[k] = JSON.parse(v); } catch (e) {} });
+    [KEY, EKEY, PKEY, LKEY, CKEY].forEach(function (k) { try { var v = localStorage.getItem(k); if (v) o.data[k] = JSON.parse(v); } catch (e) {} });
     var blob = new Blob([JSON.stringify(o, null, 1)], { type: 'application/json' }), a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = 'stand-up-progress.json'; document.body.appendChild(a); a.click();
     setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
@@ -313,6 +314,7 @@
         var hasP = Object.keys(pc.a).length > 0;
         var ld = o.data[LKEY], lc = (ld && window.SULoop && window.SULoop.clean) ? window.SULoop.clean(ld) : null;
         var hasL = !!(lc && (lc.records.length || lc.trash.length));
+        var cxd = o.data[CKEY], cxc = (hasL && cxd && window.SULoop && window.SULoop.cleanCtx) ? window.SULoop.cleanCtx(cxd, true) : null;   // I02: an import never puts anything in the Lens context; the student includes it again
         if (!hasC && !hasE && !hasP && !hasL) throw new Error('nothing to import in that file');
         // fix round 2: collect every value first, then write them all in one try block (below)
         var cVal = null, eVal = null;
@@ -344,12 +346,12 @@
         // Older export files have no plan key, or one with no valid answer: then the answers already in this browser are kept as they are.
         // fix round 2: all writes in one try block. If any write fails (e.g. storage full), the earlier values are put back and nothing is reported as replaced.
         var prev = {}, prevP = P, wrote = [];   // wrote: keys actually changed so far; only these are put back
-        [KEY, EKEY, PKEY, LKEY].forEach(function (k) { prev[k] = localStorage.getItem(k); });
+        [KEY, EKEY, PKEY, LKEY, CKEY].forEach(function (k) { prev[k] = localStorage.getItem(k); });
         try {
           if (n) { localStorage.setItem(KEY, cVal); wrote.push(KEY); }
           if (eVal !== null) { localStorage.setItem(EKEY, eVal); wrote.push(EKEY); } else if (eRep === 'reset') { localStorage.removeItem(EKEY); wrote.push(EKEY); }
           if (hasP) { P = pc; if (!planSave()) throw new Error('this browser could not save it'); wrote.push(PKEY); }
-          if (hasL) { lc.epoch = ('i' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8)).replace(/[^a-z0-9]/g, '').slice(0, 20); localStorage.setItem(LKEY, JSON.stringify(lc)); wrote.push(LKEY); }
+          if (hasL) { lc.epoch = ('i' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8)).replace(/[^a-z0-9]/g, '').slice(0, 20); localStorage.setItem(LKEY, JSON.stringify(lc)); wrote.push(LKEY); if (cxc && Object.keys(cxc.items).length) localStorage.setItem(CKEY, JSON.stringify(cxc)); else localStorage.removeItem(CKEY); wrote.push(CKEY); }
         } catch (we) {
           P = prevP; var back = true;
           wrote.forEach(function (k) { try { if (prev[k] === null) localStorage.removeItem(k); else localStorage.setItem(k, prev[k]); } catch (x) { back = false; } });
@@ -382,7 +384,7 @@
     var del = el('button', 'btn ghost', 'Delete all my data on this device'); del.type = 'button'; var armed = false;
     del.addEventListener('click', function () {
       if (!armed) { armed = true; del.textContent = 'Press again to delete everything'; return; }
-      try { [KEY, APPKEY, 'stepup.v1.community', EKEY, PKEY, LKEY, LKEY + '.unreadable'].forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {}
+      try { [KEY, APPKEY, 'stepup.v1.community', EKEY, PKEY, LKEY, LKEY + '.unreadable', CKEY].forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {}
       try { sessionStorage.removeItem('lp-reflect-draft'); } catch (e) {}
       window.dispatchEvent(new Event('su-loop-reload'));
       S = fresh(); P = planFresh(); window.dispatchEvent(new Event('su-engage-reset')); toast('All your progress, notes and answers on this device were deleted.'); render();

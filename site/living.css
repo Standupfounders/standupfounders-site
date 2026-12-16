@@ -1132,3 +1132,19 @@ body.inlesson #courses-root .stepnav.stepl .stepl-next{justify-self:end;text-ali
 .lp-sharelist{border:0;padding:0;margin:8px 0;max-height:22rem;overflow:auto}
 /* R05: a suggestion is set apart from the manual */
 .lp-sugg .lp-pline{font-style:italic}
+/* I02: What the Lens may use: one record per row; the words and the controls take the full width */
+.lp-ctx li .lp-excerpt,.lp-ctx li>.lp-actions,.lp-ctx li>.lp-field{flex-basis:100%}
+.lp-ctx li>.lp-actions{margin-top:4px}
+.lp-ctx-link{margin-top:18px}
+.lp-ctx .btn,.lp-ctx .lp-link{min-height:44px}
+.lp-context .btn:disabled,.lp-context .btn[aria-disabled="true"]{opacity:.45;cursor:not-allowed}
+.lp-ctx .lp-state{font:600 .82rem var(--sans);color:var(--ink-2);white-space:nowrap}
+.lp-ctx .lp-state.on{color:var(--ink);border:1px solid var(--ink);border-radius:999px;padding:1px 9px}
+.lp-ctx li.lp-on{box-shadow:inset 3px 0 0 var(--sage);padding-left:14px}
+.lp-ctx li>.lp-actions>.btn{background:transparent;color:var(--ink);border-color:var(--ink-2)}
+.lp-ink .lp-ctx .lp-state.on{color:var(--cream);border-color:var(--cream)}
+.lp-ink .lp-ctx li>.lp-actions>.btn{color:var(--cream);border-color:var(--grey)}
+.lp-ctx li>.lp-actions{gap:6px}
+.lp-ctx li>.lp-actions>.lp-link{padding:10px;min-width:44px;text-align:center}
+.lp-ctx-safe{margin-top:8px;padding-left:12px;border-left:2px solid var(--sage);color:var(--ink)}
+.lp-ink .lp-ctx-safe{color:var(--cream)}

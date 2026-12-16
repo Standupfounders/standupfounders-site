@@ -252,7 +252,87 @@
     var left = st.records.filter(function (r) { return r.private === true; }).length + (writings || []).filter(function (w) { return priv[w.id]; }).length;
     return { records: recs, writings: ws, privateLeftOut: left };
   }
-  var Core = { LKEY: LKEY, suggestPrinciples: suggestPrinciples, manualText: manualText, evidenceKind: evidenceKind, stampFirst: stampFirst, HCAP: HCAP, shareKind: shareKind, shareFilter: shareFilter, fresh: fresh, clean: clean, cleanRecord: cleanRecord, canMove: canMove, recommend: recommend, matchLessons: matchLessons, tokens: tokens, addDays: addDays, ymd: ymd, dayNum: dayNum, uid: uid, ics: ics, openRecords: openRecords, TRANS: TRANS, FIRST: FIRST, sceneOf: sceneOf, caseHref: caseHref, sceneIdOf: sceneIdOf, bundleRows: bundleRows, bundleScene: bundleScene };
+  /* ---------- I02 Context consent: what the Lens may use. Local only; nothing here calls a model or sends anything. ----------
+     The consent state lives under its own key (standup.v1.context), apart from the records. By default nothing is included.
+     The store never derives labels from a record's words: kind and origin come only from the record's type, state and links (no keyword lists). */
+  var CKEY = 'standup.v1.context', CDAYS = 30, GOAL_ID = 'goal-focus', CID = /^(goal-focus|[a-z0-9]{6,40})$/, ISO = /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/;
+  var CTX_KIND = { decision: 'decision', reflection: 'journal', 'case': 'journal', experiment: 'evidence', principle: 'principle' };
+  function cfresh() { return { schema: 1, items: {} }; }
+  /* strict cleaner for the consent store (load and import): known ids, booleans, ISO times, the consent copy capped like any other text */
+  function cclean(o, dropIncluded) {
+    var c = cfresh(); if (!o || typeof o !== 'object' || o.schema !== 1 || !o.items || typeof o.items !== 'object') return c;
+    Object.keys(o.items).slice(0, MAXREC + 1).forEach(function (k) {
+      var x = o.items[k]; if (!CID.test(k) || !x || typeof x !== 'object') return;
+      var y = { included: dropIncluded ? false : x.included === true, expiresAt: typeof x.expiresAt === 'string' && ISO.test(x.expiresAt) ? x.expiresAt.slice(0, 40) : '', updatedAt: typeof x.updatedAt === 'string' && ISO.test(x.updatedAt) ? x.updatedAt.slice(0, 40) : '' };
+      if (!y.expiresAt) y.included = false;   // every inclusion has an end date; one without a valid date is not included (30-day rule)
+      if (typeof x.text === 'string' && x.text.trim()) y.text = str(x.text);
+      c.items[k] = y;
+    });
+    return c;
+  }
+  /* the Lens sees a principle only once the student kept it (a Suggestion is never theirs until accepted) */
+  function ctxVisible(r) { return !!CTX_KIND[r.type] && (r.type !== 'principle' || KEPT.indexOf(r.state) >= 0); }
+  function ctxOrigin(r) {
+    if (r.type === 'principle' && r.data.fromId) return 'accepted-suggestion';   // R05: the student accepted it from their own earlier words
+    if (r.type === 'decision' && r.state === 'reviewed' && evidenceKind(r) === 'self') return 'self-report';   // R06: the outcome is the student's own account
+    if (r.type === 'experiment' && (r.data.happened || r.data.evidence)) return 'self-report';
+    return 'student';
+  }
+  function ctxText(r) {
+    var parts = []; if (r.title) parts.push(r.title);
+    (FIELDS[r.type] || []).forEach(function (f) { var v = r.data[f]; if (typeof v === 'string' && v && f !== 'fromId' && f !== 'reviewOn' && v !== r.title) parts.push(v); });
+    return parts.join('\n').slice(0, MAXS);
+  }
+  function excerpt(t, n) { t = String(t || '').replace(/\s+/g, ' ').trim(); n = n || 140; return t.length > n ? t.slice(0, n - 1) + '…' : t; }
+  /* api: { st(), cs(), save(cs), removeRecord(id) -> bool, clearGoal(), now() -> ISO }. Returns the ContextStore (M3-PLAN 4.2). */
+  function contextStore(api) {
+    function now() { return api.now ? api.now() : new Date().toISOString(); }
+    function entry(id) { var cs = api.cs(); return cs.items[id] || null; }
+    function raw() {
+      var st = api.st(), out = [];
+      var g = (st.prefs && st.prefs.focus || '').trim();
+      if (g) out.push({ id: GOAL_ID, kind: 'goal', recordId: GOAL_ID, origin: 'student', text: g, date: '' });
+      st.records.forEach(function (r) { if (ctxVisible(r)) out.push({ id: r.id, kind: CTX_KIND[r.type], recordId: r.id, origin: ctxOrigin(r), text: ctxText(r), date: r.updated || r.created || '', type: r.type, priv: r.private === true }); });
+      return out;
+    }
+    function item(x) {
+      var e = entry(x.id) || {}, t = e.text || x.text;
+      /* inspect shows what the Lens would actually get: an inclusion past its end date (or with none) is not included */
+      var on = e.included === true && typeof e.expiresAt === 'string' && ISO.test(e.expiresAt) && e.expiresAt > now();
+      return { id: x.id, kind: x.kind, recordId: x.recordId, origin: x.origin, included: on, expiresAt: e.expiresAt || '', updatedAt: e.updatedAt || '', date: x.date, excerpt: excerpt(t), edited: !!e.text, text: t };
+    }
+    function set(id, patch) {
+      if (!raw().some(function (x) { return x.id === id; })) return null;
+      var cs = api.cs(), e = cs.items[id] || { included: false, expiresAt: '', updatedAt: '' };
+      Object.keys(patch).forEach(function (k) { if (patch[k] === undefined) delete e[k]; else e[k] = patch[k]; });
+      e.updatedAt = now(); cs.items[id] = e; api.save(cs);
+      return list().filter(function (x) { return x.id === id; })[0] || null;
+    }
+    function list() { return raw().map(item); }
+    function include(id) { var t = now(), exp = new Date(Date.parse(t) + CDAYS * 86400000).toISOString(); return set(id, { included: true, expiresAt: exp }); }
+    function exclude(id) { return set(id, { included: false, expiresAt: '' }); }
+    /* edit patches the consent copy only (the words the Lens would get); the record itself is changed only in its own room */
+    function edit(id, patch) {
+      if (!patch || typeof patch !== 'object' || (patch.text !== undefined && typeof patch.text !== 'string')) return null;
+      var t = typeof patch.text === 'string' ? str(patch.text).trim() : undefined;
+      return set(id, { text: t ? str(patch.text) : undefined });
+    }
+    function revokeAll() { var cs = api.cs(), t = now(); Object.keys(cs.items).forEach(function (k) { if (cs.items[k].included) { cs.items[k].included = false; cs.items[k].expiresAt = ''; cs.items[k].updatedAt = t; } }); api.save(cs); return list(); }
+    /* delete removes the record for good (out of the records and Recently deleted, so a backup no longer has it) and its consent entry */
+    function del(id) {
+      var ok = id === GOAL_ID ? (api.clearGoal(), true) : api.removeRecord(id);
+      var cs = api.cs(); if (cs.items[id]) { delete cs.items[id]; api.save(cs); }
+      return !!ok;
+    }
+    /* only included, unexpired, student-owned items; the taskId is accepted for the M3 contract and not used */
+    function forRequest(taskId) {
+      void taskId; var t = now();
+      return list().filter(function (x) { return x.included && ISO.test(x.expiresAt) && x.expiresAt > t && ['student', 'self-report', 'accepted-suggestion'].indexOf(x.origin) >= 0; })
+        .map(function (x) { return { id: x.id, kind: x.kind, recordId: x.recordId, origin: x.origin, included: true, expiresAt: x.expiresAt, updatedAt: x.updatedAt, text: x.text }; });
+    }
+    return { list: list, include: include, exclude: exclude, edit: edit, revokeAll: revokeAll, 'delete': del, forRequest: forRequest };
+  }
+  var Core = { LKEY: LKEY, CKEY: CKEY, CDAYS: CDAYS, cfresh: cfresh, cclean: cclean, contextStore: contextStore, ctxOrigin: ctxOrigin, suggestPrinciples: suggestPrinciples, manualText: manualText, evidenceKind: evidenceKind, stampFirst: stampFirst, HCAP: HCAP, shareKind: shareKind, shareFilter: shareFilter, fresh: fresh, clean: clean, cleanRecord: cleanRecord, canMove: canMove, recommend: recommend, matchLessons: matchLessons, tokens: tokens, addDays: addDays, ymd: ymd, dayNum: dayNum, uid: uid, ics: ics, openRecords: openRecords, TRANS: TRANS, FIRST: FIRST, sceneOf: sceneOf, caseHref: caseHref, sceneIdOf: sceneIdOf, bundleRows: bundleRows, bundleScene: bundleScene };
   if (typeof module !== 'undefined' && module.exports) { module.exports = Core; return; }
 
   /* ---------------- browser part ---------------- */
@@ -370,7 +450,7 @@
     show(cur); putUnsaved(u);
     if (fid) { var n = document.getElementById(fid); if (n) { try { n.focus({ preventScroll: true }); if (pos !== null && n.setSelectionRange) n.setSelectionRange(pos, pos); } catch (x) {} } }
   });
-  window.addEventListener('su-loop-reload', function () { ST = loadStore(); navDue(); if (cur) show(cur); });
+  window.addEventListener('su-loop-reload', function () { ST = loadStore(); if (typeof loadCtx === 'function') CS = loadCtx(); navDue(); if (cur) show(cur); });
 
   function find(id) { for (var i = 0; i < ST.records.length; i++) if (ST.records[i].id === id) return ST.records[i]; return null; }
   function create(type, title, source, data) {
@@ -379,7 +459,8 @@
   }
   function touch(r) { r.updated = nowISO(); r.v = (r.v || 1) + 1; }
   function move(r, to) { if (!canMove(r.type, r.state, to)) return false; r.state = to; touch(r); stampFirst(r, to, r.updated); r.history.push({ s: to, at: r.updated }); r.history = r.history.slice(-HCAP); persist(); return true; }
-  function removeRec(r) { ST.records = ST.records.filter(function (x) { return x.id !== r.id; }); ST.trash.unshift(r); ST.trash = ST.trash.slice(0, 20); persist(); }
+  function removeRec(r) { if (CS && CS.items[r.id]) { delete CS.items[r.id]; saveCtx(CS); }   /* I02: a deleted record leaves the Lens context; restored, it comes back not included */
+    ST.records = ST.records.filter(function (x) { return x.id !== r.id; }); ST.trash.unshift(r); ST.trash = ST.trash.slice(0, 20); persist(); }
   function restoreRec(id) { var r = null; ST.trash = ST.trash.filter(function (x) { if (x.id === id) { r = x; return false; } return true; }); if (r) { ST.records.unshift(r); persist(); } return r; }
   /* bind a text control to r.data[f]; saves 0.4 s after typing stops and at once on change */
   function bind(r, f, ctl, after) {
@@ -1515,6 +1596,7 @@
     a.appendChild(link('#progress', 'Import a backup', 'lp-link'));
     a.appendChild(button('Print', 'lp-link', function () { window.print(); }));
     shareBox(ex);
+    var cxl = el('p', 'lp-meta lp-ctx-link'); cxl.appendChild(link('#context', 'What the Lens may use', 'lp-link')); cxl.appendChild(tn(' · nothing is included unless you choose it.')); rootEl.appendChild(cxl);   // I02: a quiet link
     privacyLine();
   }
 
@@ -1735,10 +1817,64 @@
   }
 
   /* ---------- router ---------- */
-  var RX = /^(today|practice|journal|about|reflect-new|decide-[a-z0-9-]+|case-[a-z0-9-]+|field-[a-z0-9-]+)$/;
+  var RX = /^(today|practice|journal|context|about|reflect-new|decide-[a-z0-9-]+|case-[a-z0-9-]+|field-[a-z0-9-]+)$/;
   function handles(h) { return RX.test(h) && (CONFIG.aboutPublic || h !== 'about'); }
-  function navKey(h) { return /^(today)$/.test(h) ? 'today' : /^(journal|reflect-new)$/.test(h) ? 'journal' : h === 'about' ? 'about' : 'practice'; }
+  function navKey(h) { return /^(today)$/.test(h) ? 'today' : /^(journal|reflect-new|context)$/.test(h) ? 'journal' : h === 'about' ? 'about' : 'practice'; }
   var lastRoom = null;
+  /* ---------- I02: the consent store in this browser (key standup.v1.context) and the page "What the Lens may use" ---------- */
+  function loadCtx() { try { var raw = localStorage.getItem(CKEY); return raw ? cclean(JSON.parse(raw)) : cfresh(); } catch (e) { return cfresh(); } }
+  var CS = loadCtx();
+  function saveCtx(cs) { CS = cs; try { if (Object.keys(cs.items).length) localStorage.setItem(CKEY, JSON.stringify(cs)); else localStorage.removeItem(CKEY); return true; } catch (e) { return false; } }
+  function purgeRec(id) {   // delete for good: out of the records and out of Recently deleted
+    var had = ST.records.some(function (x) { return x.id === id; }) || ST.trash.some(function (x) { return x.id === id; });
+    ST.records = ST.records.filter(function (x) { return x.id !== id; }); ST.trash = ST.trash.filter(function (x) { return x.id !== id; }); persist(); return had;
+  }
+  var CTX = contextStore({ st: function () { return ST; }, cs: function () { return CS; }, save: saveCtx, removeRecord: purgeRec, clearGoal: function () { ST.prefs.focus = ''; persist(); }, now: nowISO });
+  window.addEventListener('storage', function (e) { if (e.key !== CKEY) return; CS = loadCtx(); if (cur === '#context') show(cur); });
+  var CTX_WORD = { goal: 'Goal', decision: 'Decision', journal: 'Journal entry', evidence: 'Evidence', principle: 'Principle' };
+  var ORIGIN_WORD = { student: 'Your own words', 'self-report': 'Your own account of what happened', 'accepted-suggestion': 'A suggestion you accepted' };
+  function pageContext() {
+    frame('Journal', 'What the Lens may use', 'The Lens can use a record of yours only if you include it here. By default nothing is included.', { docTitle: 'What the Lens may use', col1: true });
+    var items = CTX.list(), on = items.filter(function (x) { return x.included; }).length;
+    var s = part('lp-context', null, null);
+    var sum = el('p', 'lp-meta', on ? on + ' of ' + items.length + ' included. Each inclusion ends after ' + CDAYS + ' days unless you include it again.' : 'Nothing is included. The Lens uses only the lessons.'); sum.setAttribute('role', 'status'); s.appendChild(sum);
+    s.appendChild(el('p', 'lp-hint lp-ctx-safe', 'Nothing on this page leaves this browser, and no AI reads it now. Include only marks what the Lens may use.'));
+    if (!items.length) { s.appendChild(el('p', null, 'You have no records yet. Decisions, practice, experiments, reflections, principles you keep and your focus on Today will be listed here.')); s.appendChild(link('#journal', 'Back to Journal', 'lp-link')); return; }
+    var top = el('div', 'lp-actions');
+    var rv = button('Revoke all', 'btn ghost', function () { CTX.revokeAll(); show(cur); toast('Nothing is included now.'); var h = rootEl.querySelector('h1'); if (h) { h.setAttribute('tabindex', '-1'); h.focus(); } });
+    if (!on) { rv.disabled = true; rv.setAttribute('aria-disabled', 'true'); }
+    top.appendChild(rv); top.appendChild(link('#journal', 'Back to Journal', 'lp-link')); s.appendChild(top);
+    var ul = el('ul', 'lp-list lp-ctx');
+    items.forEach(function (x) {
+      var li = el('li'); li.setAttribute('data-id', x.id); var hid = 'ctx-' + x.id;
+      var hd = el('span', 'lp-kind', CTX_WORD[x.kind]); hd.id = hid; li.appendChild(hd);
+      if (x.included) li.classList.add('lp-on');
+      li.appendChild(el('span', 'lp-state' + (x.included ? ' on' : ''), x.included ? '✓ Included until ' + niceDate(x.expiresAt) : (x.expiresAt && x.expiresAt <= new Date().toISOString() ? 'Inclusion ended on ' + niceDate(x.expiresAt) : 'Not included')));
+      li.appendChild(el('span', 'lp-meta', (x.date ? niceDate(x.date) + ' · ' : '') + ORIGIN_WORD[x.origin] + (x.edited ? ' · The Lens gets your edited copy' : '')));
+      li.appendChild(el('span', 'lp-excerpt', x.excerpt || 'Untitled'));
+      var row = el('div', 'lp-actions lp-small'), name = ' ' + (x.excerpt || CTX_WORD[x.kind]).slice(0, 60);
+      var tg = button(x.included ? 'Exclude' : 'Include', 'btn' + (x.included ? ' ghost' : ''), function () { if (x.included) CTX.exclude(x.id); else CTX.include(x.id); show(cur); var b = rootEl.querySelector('[data-id="' + x.id + '"] button'); if (b) b.focus(); });
+      tg.setAttribute('aria-pressed', x.included ? 'true' : 'false'); tg.setAttribute('aria-label', (x.included ? 'Exclude' : 'Include') + name); row.appendChild(tg);
+      var eb = button('Edit', 'lp-link', function () {
+        if (li.querySelector('textarea')) return;
+        var w = el('div', 'lp-field'), lb = el('label', null, 'The words the Lens would get (your record itself stays as it is)'), ta = el('textarea'); ta.id = 'cx-' + x.id; lb.setAttribute('for', ta.id); ta.rows = 4; ta.maxLength = MAXS; ta.value = x.text;
+        w.appendChild(lb); w.appendChild(ta);
+        var a = el('div', 'lp-actions lp-small');
+        a.appendChild(button('Save this copy', 'btn', function () { CTX.edit(x.id, { text: ta.value }); show(cur); toast('Saved. The Lens would get your edited copy.'); }));
+        if (x.edited) a.appendChild(button('Use the record’s own words', 'lp-link', function () { CTX.edit(x.id, { text: '' }); show(cur); }));
+        a.appendChild(button('Cancel', 'lp-link', function () { show(cur); }));
+        w.appendChild(a); li.appendChild(w); ta.focus();
+      }); eb.setAttribute('aria-label', 'Edit what the Lens would get:' + name); row.appendChild(eb);
+      var armed = false, db = button('Delete', 'lp-link lp-danger', function () {
+        if (!armed) { armed = true; db.textContent = 'Press again to delete it for good'; return; }
+        CTX['delete'](x.id); show(cur); toast(x.id === GOAL_ID ? 'Your focus was cleared.' : 'Deleted for good. It is gone from this browser and from new backups.');
+        var h = rootEl.querySelector('h1'); if (h) { h.setAttribute('tabindex', '-1'); h.focus(); }
+      }); db.setAttribute('aria-label', 'Delete for good:' + name); row.appendChild(db);
+      li.appendChild(row); ul.appendChild(li);
+    });
+    s.appendChild(ul);
+  }
+
   function show(hash) {
     var h = hash.charAt(0) === '#' ? hash.slice(1) : hash; cur = '#' + h;
     sec = document.querySelector('[data-view="loop"]'); rootEl = $('loop-root'); if (!rootEl) return;
@@ -1754,6 +1890,7 @@
     if (h === 'today') return pageToday();
     if (h === 'practice') return pagePractice();
     if (h === 'journal') return pageJournal();
+    if (h === 'context') return pageContext();
     if (h === 'about') return pageAbout();
     if (h === 'reflect-new') return pageReflect();
     if (h === 'decide-new') { var r = create('decision', '', null, {}); return location.replace('#decide-' + r.id); }
@@ -1789,5 +1926,5 @@
   function leave() { if (saveTimer) persist(); var tst = $('lp-undo'); if (tst) tst.classList.remove('on'); cur = null;   // an Undo must not outlive the room it belongs to
    lastRoom = null; document.body.classList.remove('su-loopview'); navDue(); }
   navHint(); footLink(); themeToggle(); navDue();   // the same header (hint, menu, due dot) and one-row footer on lesson pages as in the school
-  window.SULoop = { key: LKEY, handles: handles, show: show, leave: leave, navKey: navKey, applyPanel: applyPanel, setAtlas: setAtlas, scenes: function () { return loadBundle().then(function () { return SCENES.slice(); }); }, clean: clean, reload: function () { ST = loadStore(); }, core: Core };
+  window.SULoop = { key: LKEY, ctxKey: CKEY, cleanCtx: cclean, handles: handles, show: show, leave: leave, navKey: navKey, applyPanel: applyPanel, setAtlas: setAtlas, scenes: function () { return loadBundle().then(function () { return SCENES.slice(); }); }, clean: clean, reload: function () { ST = loadStore(); }, core: Core };
 })();
