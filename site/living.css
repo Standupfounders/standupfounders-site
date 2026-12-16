@@ -994,8 +994,8 @@ footer.end .lp-theme-foot:hover{color:var(--cream)}
 body:not(.su-loopview) footer.end .lp-theme-foot{display:none}
 @media (max-width:560px){
   header.top{position:relative}
-  header.top nav.main{display:grid;grid-template-columns:repeat(5,minmax(44px,1fr));justify-content:stretch;align-items:stretch;width:100%;gap:0;overflow:visible;-webkit-mask-image:none;mask-image:none;padding-bottom:4px;flex-wrap:nowrap}   /* 4 px keeps the phone header the same height as before, so frozen screens do not move */
-  header.top nav.main>a,header.top .navschool>summary{font-size:.875rem;min-width:44px;min-height:44px;padding:0 2px;white-space:nowrap;justify-content:center;justify-self:center}   /* each tab at least 44 x 44, centred in its equal column, so the current-page line stays at the label's width */
+  header.top nav.main{display:grid;grid-template-columns:repeat(5,auto);justify-content:space-between;align-items:stretch;width:100%;gap:0;overflow:visible;-webkit-mask-image:none;mask-image:none;padding-bottom:4px;flex-wrap:nowrap}   /* 4 px keeps the phone header the same height as before, so frozen screens do not move */
+  header.top nav.main>a,header.top .navschool>summary{font-size:.875rem;min-width:44px;min-height:44px;padding:0 2px;white-space:nowrap;justify-content:center}   /* each tab at least 44 x 44; the frozen even spacing is kept */
   header.top .navschool{position:static;margin:0;padding:0;border:0;display:flex;justify-content:center}
   header.top .navschool>summary{color:var(--grey)}
   header.top .navschool .navmenu{position:absolute;left:calc(50% - 50vw);right:calc(50% - 50vw);top:100%;width:auto;border-left:0;border-right:0;padding:0 16px 8px;box-shadow:0 24px 40px rgba(0,0,0,.45)}
@@ -1091,6 +1091,7 @@ body.inlesson #courses-root .stepnav.stepl .stepl-next{justify-self:end;text-ali
 .lp-doors.lp-doors2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 32px;border:0;margin:0}
 .lp-doors.lp-doors2 .lp-door.lp-door2{display:flex;flex-direction:column;gap:12px;padding:0;margin:0;border:0;text-decoration:none;color:inherit;background:none}
 .lp-door2 .lp-door-prompt{font:400 clamp(1.35rem,2vw,1.55rem)/1.25 var(--serif);text-wrap:balance}
+@media (min-width:701px){.lp-door2 .lp-door-prompt{min-height:2.5em;display:flex;align-items:flex-end}}   /* two lines of room on every door, so the pictures share one line */
 .lp-door2 .lp-door-art{display:block;aspect-ratio:16/9;overflow:hidden}
 .lp-door2 .lp-door-art img{display:block;width:100%;height:100%;object-fit:cover}
 .lp-door2 .lp-door-desc{display:flex;flex-direction:column;gap:4px}
