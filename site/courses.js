@@ -5,7 +5,7 @@
      1) On #today and #journal, start the room's painting now (same files and sizes as living.js picture(), ART.today and ART.journal), so it no longer waits for all three scripts and site.json.
      2) On Today, Journal, Practice and lesson pages only (pages that never show the home painting), stop the hidden home painting.
         It comes back on any move to another page (home, About, an unknown address that shows home) and 6 s after the page has loaded,
-        so opening home later is instant. Reid 16 Dec: About draws the same picture, and unknown addresses show home. */
+        so opening home later is instant. (About draws the same picture, and unknown addresses show home.) */
   (function () {
     try {
       var h = location.hash || '#home';
@@ -1105,12 +1105,12 @@
     return null;
   }
   /* O01 speed: on a lesson page, the lesson file is asked for next to site.json, not after all 8 course files and a first render.
-     The name is read from the address (item i-x -> lessons/lesson-x.json; 489 of 491 lessons follow it). A wrong guess only
-     costs one failed request: the page then loads the lesson the usual way. Stored under its own file name, so it is never misfiled. */
+     The name is read from the address, only for item ids like i-b13-1 (-> lessons/lesson-b13-1.json). Stored under its own file name, so it is never misfiled. */
   var preL = {};
   function preLesson() {
     var h = location.hash || '', k = h.lastIndexOf('-i-'); if (h.indexOf('#lesson-') !== 0 || k < 0) return;
-    var name = 'lesson-' + h.slice(k + 3); if (!/^lesson-[a-z0-9-]+$/.test(name) || lessons[name] || preL[name]) return;
+    var rest = h.slice(k + 3); if (!/^[a-z]\d+-\d+$/.test(rest)) return;   /* only ids like i-b13-1 (478 of 491 lessons); sections, journeys, workshops and level checks load the usual way, with no wasted request */
+    var name = 'lesson-' + rest; if (lessons[name] || preL[name]) return;
     var p = getData('lessons/' + name + '.json').then(function (L) { lessons[name] = L; return L; });
     preL[name] = p; p.catch(function () { if (preL[name] === p) delete preL[name]; });
   }
