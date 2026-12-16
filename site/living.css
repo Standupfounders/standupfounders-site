@@ -877,3 +877,6 @@ a.lp-atlas-t{font-family:var(--serif);font-size:1.06rem;line-height:1.35;color:v
 .quiz input[type=radio]:disabled{cursor:default}
 /* 9. phone Today: the crop moves right so the cairn's top stones and the reaching hand are both in frame */
 @media (max-width:560px){.lp-band-tall .lp-band-art img{object-position:90% 40%}}
+
+/* O01: keep the footer below the first screen while a view draws (it jumped down as the page filled in: CLS 0.33) */
+main#main{min-height:100vh;min-height:100svh}

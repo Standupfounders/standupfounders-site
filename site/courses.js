@@ -1,9 +1,25 @@
 /* Stand Up Founders: courses, modules and lessons. Progress stays in this browser. */
 (function () {
   'use strict';
-  window.suSetImg = function (im, src) {   /* lighter copy first (img/lite/<name>.webp), the original if it is missing */
+  /* Pictures load only when they come near the screen. Pictures in a view that is not shown (display:none) never intersect,
+     so they never load until that view opens. Without IntersectionObserver they load at once, as before. */
+  var suIO = ('IntersectionObserver' in window) ? new IntersectionObserver(function (es) {
+    es.forEach(function (e) { if (e.isIntersecting) { suIO.unobserve(e.target); suLoadImg(e.target, e.target.getAttribute('data-su-src')); } });
+  }, { rootMargin: '1200px 0px' }) : null;
+  function suLoadImg(im, src) {   /* lighter copy first (img/lite/<name>.webp), the original if it is missing */
+    im.removeAttribute('data-su-src');
     var m = /^img\/([a-z0-9-]+)\.jpg$/i.exec(src || '');
     if (m) { im.onerror = function () { im.onerror = null; im.src = src; }; im.src = 'img/lite/' + m[1] + '.webp'; } else im.src = src;
+  }
+  window.suSetImg = function (im, src) {
+    if (!suIO) return suLoadImg(im, src);
+    im.setAttribute('data-su-src', src || ''); suIO.observe(im);
+  };
+  /* One fetch per JSON file, shared by every script that asks for it (the course files were fetched twice). */
+  var suJSONCache = {};
+  window.suFetchJSON = function (url) {
+    if (!suJSONCache[url]) { suJSONCache[url] = fetch(url).then(function (r) { if (!r.ok) throw new Error(url + ' ' + r.status); return r.text(); }); suJSONCache[url].catch(function () { delete suJSONCache[url]; }); }
+    return suJSONCache[url].then(function (t) { return JSON.parse(t); });
   };
   var META = function (n) { var m = document.querySelector('meta[name="' + n + '"]'); return m ? m.getAttribute('content') : ''; };
   var SET = META('su-data-set') || 'placeholder';
@@ -52,7 +68,7 @@
   function btn(text, cls, fn) { var b = el('button', 'btn ' + (cls || ''), text); b.type = 'button'; b.addEventListener('click', fn); return b; }
   function getData(p) {
     if (window.SU_EMBED && window.SU_EMBED[BASE + p]) return Promise.resolve(JSON.parse(JSON.stringify(window.SU_EMBED[BASE + p])));
-    return fetch(BASE + p).then(function (r) { if (!r.ok) throw new Error(p + ' ' + r.status); return r.json(); });
+    return window.suFetchJSON(BASE + p);
   }
   function toast(m) { var t = document.getElementById('toast'); if (!t) return; t.textContent = m; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(function () { t.classList.remove('on'); }, 2800); }
 

@@ -7,7 +7,7 @@
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); }
-  function getJSON(p) { return fetch(BASE + p).then(function (r) { if (!r.ok) throw new Error(p + ' ' + r.status); return r.json(); }); }
+  function getJSON(p) { if (window.suFetchJSON) return window.suFetchJSON(BASE + p); return fetch(BASE + p).then(function (r) { if (!r.ok) throw new Error(p + ' ' + r.status); return r.json(); }); }
 
   var SOON = {
     'stories': ['Stories', 'Short stories from the calls, grouped by topic. Not open yet.'],

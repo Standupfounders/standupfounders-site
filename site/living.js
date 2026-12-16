@@ -188,7 +188,16 @@
   function longDate(s) { if (!s || !DATE.test(s.slice(0, 10))) return ''; var p = s.slice(0, 10).split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]), o = { weekday: 'long', month: 'long', day: 'numeric' }; if (+p[0] !== new Date().getFullYear()) o.year = 'numeric'; return d.toLocaleDateString('en-US', o).replace(/([A-Za-z]+) (\d{1,2})\b/, '$1\u00a0$2'); }
   function localDay(iso) { var d = iso ? new Date(iso) : null; return d && !isNaN(d.getTime()) ? ymd(d) : ''; }
   var fetched = {};
-  function getJSON(p) { if (!fetched[p]) fetched[p] = fetch(p).then(function (r) { if (!r.ok) throw new Error(p + ' ' + r.status); return r.json(); }); fetched[p].catch(function () { delete fetched[p]; }); return fetched[p]; }
+  /* O01: the painting at the top of the room loads first; big look-ups that are not on screen yet wait for it (at most 2.5 s) */
+  function afterHero() {
+    return new Promise(function (res) {
+      var im = rootEl && rootEl.querySelector('img[fetchpriority="high"]');
+      if (!im || im.complete) return res();
+      var t = setTimeout(res, 2500), done = function () { clearTimeout(t); res(); };
+      im.addEventListener('load', done, { once: true }); im.addEventListener('error', done, { once: true });
+    });
+  }
+  function getJSON(p) { if (!fetched[p]) fetched[p] = (window.suFetchJSON ? window.suFetchJSON(p) : fetch(p).then(function (r) { if (!r.ok) throw new Error(p + ' ' + r.status); return r.json(); })); fetched[p].catch(function () { delete fetched[p]; }); return fetched[p]; }
 
   /* ---------- v7 (O06): the bundle loader. One request set per page load, only when a school room (Today, Practice, Journal...) is first shown.
      Same pattern as the atlas: relative same-origin fetch (CSP connect-src 'self'), cached promise, any failure is silent and leaves the built-in scene.
@@ -352,8 +361,8 @@
   function picture(key, cls, eager) {
     var a = ART[key]; if (!a) return null;
     var pic = document.createElement('picture'); if (cls) pic.className = cls;
-    var so = document.createElement('source'); so.srcset = 'img/lite/' + a[0] + '.webp'; so.type = 'image/webp'; pic.appendChild(so);
-    var im = el('img'); im.src = 'img/' + a[0] + '.jpg'; im.alt = a[1]; im.width = 1400; im.height = 787; im.decoding = 'async'; if (!eager) im.loading = 'lazy'; pic.appendChild(im);
+    var so = document.createElement('source'); so.srcset = 'img/lite/sm/' + a[0] + '.webp 800w, img/lite/' + a[0] + '.webp 1200w'; so.sizes = '100vw'; so.type = 'image/webp';   /* O01: phones get the 800 px copy (about 35 KB instead of 90) */ pic.appendChild(so);
+    var im = el('img'); im.src = 'img/' + a[0] + '.jpg'; im.alt = a[1]; im.width = 1400; im.height = 787; im.decoding = 'async'; if (!eager) im.loading = 'lazy'; else im.setAttribute('fetchpriority', 'high'); pic.appendChild(im);
     return pic;
   }
   function safetyNote(parent) { if (!CONFIG.safetyLine) return null; var p = el('p', 'lp-safety', CONFIG.safetyLine); (parent || rootEl).appendChild(p); return p; }
@@ -587,8 +596,8 @@
     var box = $('lp-next'); if (!box) return;
     if (skip !== undefined) skipKeys = skip || [];   // look-backs already shown in the band and the rail are not repeated here
     var t = todayS(), focus = (ST.prefs.focus || '').trim();
-    var p = focus ? getJSON('search-index.json').then(function (ix) { return { hit: matchLessons(ix, focus, 1)[0] || null, first: ix[0] ? { href: ix[0].h, title: ix[0].t } : null }; }).catch(function () { return { hit: null, first: null }; })
-      : getJSON('search-index.json').then(function (ix) { return { hit: null, first: ix[0] ? { href: ix[0].h, title: ix[0].t } : null }; }).catch(function () { return { hit: null, first: null }; });
+    var p = afterHero().then(function () { return focus ? getJSON('search-index.json').then(function (ix) { return { hit: matchLessons(ix, focus, 1)[0] || null, first: ix[0] ? { href: ix[0].h, title: ix[0].t } : null }; }).catch(function () { return { hit: null, first: null }; })
+      : getJSON('search-index.json').then(function (ix) { return { hit: null, first: ix[0] ? { href: ix[0].h, title: ix[0].t } : null }; }).catch(function () { return { hit: null, first: null }; }) });
     p.then(function (m) {
       var list = recommend(ST, { today: t, resume: resumeInfo(), focusHit: m.hit, caseTried: ST.records.some(function (r) { return r.type === 'case'; }), first: m.first });
       if (skipKeys.length) list = list.filter(function (x) { return skipKeys.indexOf(x.key) < 0; });
