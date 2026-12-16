@@ -1,0 +1,339 @@
+#!/usr/bin/env python3
+"""Release check (M3 plan section 3 step 8, section 17): feature flags and the source/rights inventory in the release tree
+must equal what was approved (tools/APPROVED-RELEASE.json). Read only. Standard library only. No network.
+
+What it reads from the release tree (default: the repo this file sits in):
+  * every .js file under site/: each object literal assigned to CONFIG (var/let/const CONFIG = {...} or CONFIG = {...}),
+    then every later write to it (CONFIG.x = v, CONFIG['x'] = v), in file order. The result is the effective default CONFIG.
+    The JS is tokenised (comments, strings, regex literals and template text are skipped), so spacing, quoting of keys,
+    trailing commas and !0 / !1 do not matter. A CONFIG value or write that is not a plain literal, or any other way of
+    changing CONFIG (Object.assign(CONFIG, ...), delete CONFIG.x, CONFIG.x++ ...), fails closed.
+  * the rights inventory: every *rights*.json under site/ (the C02 map is site/data/rights/quote-rights.json when present):
+    sha256, sources counted by status, quotes counted by kind.
+  * the source inventory: every file under site/data/bundle/ (approved Case Theatre scenes): sha256.
+It fails (exit 1, one plain line per difference) when any of that differs from the approved record, and always when
+  * the effective CONFIG.lens is true (the Lens preview switch), or
+  * any file under site/ (js, html, css, json, txt, xml) has a line with the marker word PREVIEW (upper case).
+Exit 0 when everything is equal. Exit 2 on a usage error.
+
+Usage: python3 -I tools/check_release_flags.py [--root DIR] [--approved FILE] [--current]
+  --current prints what the tree holds now (JSON) and exits 0; it never writes the approved record.
+"""
+import hashlib
+import json
+import os
+import re
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SCAN_EXT = ('.js', '.html', '.css', '.json', '.txt', '.xml', '.svg', '.vtt')
+PREVIEW_RX = re.compile(r'\bPREVIEW\b')
+
+
+class Fail(Exception):
+    pass
+
+
+# ---------- a small JS tokeniser (enough to find CONFIG and its literal values) ----------
+PUNCT = ['>>>=', '===', '!==', '**=', '<<=', '>>=', '>>>', '...', '&&=', '||=', '??=',
+         '=>', '==', '!=', '<=', '>=', '&&', '||', '??', '?.', '++', '--', '+=', '-=', '*=', '/=', '%=', '&=', '|=', '^=',
+         '<<', '>>', '**']
+REGEX_AFTER_WORDS = {'return', 'typeof', 'instanceof', 'in', 'of', 'new', 'delete', 'void', 'throw', 'case', 'do', 'else', 'yield', 'await'}
+ESC = {'n': '\n', 't': '\t', 'r': '\r', 'b': '\b', 'f': '\f', 'v': '\v', '0': '\0'}
+
+
+def unescape(body):
+    out, i = [], 0
+    while i < len(body):
+        c = body[i]
+        if c != '\\':
+            out.append(c); i += 1; continue
+        n = body[i + 1] if i + 1 < len(body) else ''
+        if n == 'u' and body[i + 2:i + 3] == '{':
+            j = body.index('}', i); out.append(chr(int(body[i + 3:j], 16))); i = j + 1
+        elif n == 'u':
+            out.append(chr(int(body[i + 2:i + 6], 16))); i += 6
+        elif n == 'x':
+            out.append(chr(int(body[i + 2:i + 4], 16))); i += 4
+        elif n in ESC:
+            out.append(ESC[n]); i += 2
+        elif n in '\r\n':
+            i += 2
+        else:
+            out.append(n); i += 2
+    return ''.join(out)
+
+
+def tokenize(src, name):
+    """Tokens as (kind, value, line): kind in id, num, str, tpl, regex, p (punctuation)."""
+    toks, i, n, line = [], 0, len(src), 1
+
+    def regex_ok():
+        if not toks: return True
+        k, v, _ = toks[-1]
+        if k in ('num', 'str', 'tpl', 'regex'): return False
+        if k == 'id': return v in REGEX_AFTER_WORDS
+        return v not in (')', ']', '}')
+
+    while i < n:
+        c = src[i]
+        if c == '\n':
+            line += 1; i += 1
+        elif c.isspace():
+            i += 1
+        elif src.startswith('//', i):
+            j = src.find('\n', i); i = n if j < 0 else j
+        elif src.startswith('/*', i):
+            j = src.find('*/', i + 2)
+            if j < 0: raise Fail('%s:%d: unclosed comment' % (name, line))
+            line += src.count('\n', i, j); i = j + 2
+        elif c in '"\'':
+            j = i + 1
+            while j < n and src[j] != c:
+                if src[j] == '\\': j += 1
+                elif src[j] == '\n': raise Fail('%s:%d: unclosed string' % (name, line))
+                j += 1
+            if j >= n: raise Fail('%s:%d: unclosed string' % (name, line))
+            toks.append(('str', unescape(src[i + 1:j]), line)); i = j + 1
+        elif c == '`':
+            j, depth = i + 1, 0
+            while j < n:   # template text; ${ ... } parts are skipped by brace depth (strings inside them are rare here)
+                if src[j] == '\\': j += 2; continue
+                if depth == 0 and src[j] == '`': break
+                if src.startswith('${', j): depth += 1; j += 2; continue
+                if depth and src[j] == '}': depth -= 1
+                j += 1
+            if j >= n: raise Fail('%s:%d: unclosed template' % (name, line))
+            line += src.count('\n', i, j); toks.append(('tpl', src[i + 1:j], line)); i = j + 1
+        elif c.isalpha() or c in '_$':
+            j = i
+            while j < n and (src[j].isalnum() or src[j] in '_$'): j += 1
+            toks.append(('id', src[i:j], line)); i = j
+        elif c.isdigit() or (c == '.' and i + 1 < n and src[i + 1].isdigit()):
+            m = re.match(r'0[xX][0-9a-fA-F_]+|0[bB][01_]+|0[oO][0-7_]+|(?:\d[\d_]*\.?[\d_]*|\.\d[\d_]*)(?:[eE][+-]?\d+)?', src[i:])
+            toks.append(('num', m.group(0), line)); i += len(m.group(0))
+        elif c == '/' and regex_ok():
+            j, cls = i + 1, False
+            while j < n:
+                if src[j] == '\\': j += 2; continue
+                if src[j] == '\n': raise Fail('%s:%d: unclosed regex' % (name, line))
+                if src[j] == '[': cls = True
+                elif src[j] == ']': cls = False
+                elif src[j] == '/' and not cls: break
+                j += 1
+            j += 1
+            while j < n and src[j].isalpha(): j += 1
+            toks.append(('regex', src[i:j], line)); i = j
+        else:
+            for p in PUNCT:
+                if src.startswith(p, i):
+                    toks.append(('p', p, line)); i += len(p); break
+            else:
+                toks.append(('p', c, line)); i += 1
+    return toks
+
+
+def literal(toks, k, where):
+    """Read one plain literal value at toks[k]. Returns (value, next index). Anything else fails closed."""
+    t = toks[k]
+    if t[0] == 'p' and t[1] == '!' and k + 1 < len(toks) and toks[k + 1][0] == 'num' and toks[k + 1][1] in ('0', '1'):
+        return toks[k + 1][1] == '0', k + 2
+    if t[0] == 'p' and t[1] == '-' and k + 1 < len(toks) and toks[k + 1][0] == 'num':
+        return -float(toks[k + 1][1]), k + 2
+    if t[0] == 'id' and t[1] in ('true', 'false'): return t[1] == 'true', k + 1
+    if t[0] == 'id' and t[1] == 'null': return None, k + 1
+    if t[0] == 'str': return t[1], k + 1
+    if t[0] == 'tpl' and '${' not in t[1]: return unescape(t[1]), k + 1
+    if t[0] == 'num':
+        v = float(t[1].replace('_', '')) if not t[1][:2].lower() in ('0x', '0b', '0o') else int(t[1].replace('_', ''), 0)
+        return (int(v) if isinstance(v, float) and v.is_integer() else v), k + 1
+    raise Fail('%s:%d: CONFIG value is not a plain literal (%s); the check cannot read it' % (where, t[2], t[1][:40]))
+
+
+def parse_object(toks, k, where):
+    """toks[k] is '{'. Returns (dict, index after '}')."""
+    out, k = {}, k + 1
+    while True:
+        t = toks[k]
+        if t == ('p', '}', t[2]) or (t[0] == 'p' and t[1] == '}'): return out, k + 1
+        if t[0] in ('id', 'str') or t[0] == 'num':
+            key = t[1]
+        else:
+            raise Fail('%s:%d: CONFIG key not readable (%s)' % (where, t[2], t[1]))
+        if not (toks[k + 1][0] == 'p' and toks[k + 1][1] == ':'):
+            raise Fail('%s:%d: CONFIG entry %r is not "key: value"' % (where, t[2], key))
+        val, k = literal(toks, k + 2, where)
+        if key in out: raise Fail('%s:%d: CONFIG key %r appears twice' % (where, t[2], key))
+        out[key] = val
+        t = toks[k]
+        if t[0] == 'p' and t[1] == ',': k += 1
+        elif not (t[0] == 'p' and t[1] == '}'):
+            raise Fail('%s:%d: CONFIG value for %r is not a plain literal' % (where, t[2], key))
+
+
+def config_from(src, rel):
+    """Returns (dict of effective values, whether a CONFIG object literal was found)."""
+    toks = tokenize(src, rel)
+    cfg, found, k = {}, False, 0
+    while k < len(toks):
+        t = toks[k]
+        if not (t[0] == 'id' and t[1] == 'CONFIG'):
+            k += 1; continue
+        prev = toks[k - 1] if k else ('p', ';', 0)
+        if prev[0] == 'p' and prev[1] in ('.', '?.'):   # x.CONFIG is some other object
+            k += 1; continue
+        nx = toks[k + 1] if k + 1 < len(toks) else ('p', ';', t[2])
+        # CONFIG = { ... }  (with or without var/let/const)
+        if nx[0] == 'p' and nx[1] == '=':
+            if toks[k + 2][0] == 'p' and toks[k + 2][1] == '{':
+                obj, k = parse_object(toks, k + 2, rel)
+                if found: raise Fail('%s:%d: CONFIG is assigned a second object' % (rel, t[2]))
+                cfg.update(obj); found = True; continue
+            raise Fail('%s:%d: CONFIG is assigned something that is not an object literal' % (rel, t[2]))
+        # CONFIG.key ... / CONFIG['key'] ...
+        key, j = None, None
+        if nx[0] == 'p' and nx[1] in ('.', '?.') and toks[k + 2][0] == 'id':
+            key, j = toks[k + 2][1], k + 3
+        elif nx[0] == 'p' and nx[1] == '[' and toks[k + 2][0] == 'str' and toks[k + 3][1] == ']':
+            key, j = toks[k + 2][1], k + 4
+        elif nx[0] == 'p' and nx[1] == '[':
+            raise Fail('%s:%d: CONFIG[...] with a computed key; the check cannot read it' % (rel, t[2]))
+        if key is not None:
+            op = toks[j] if j < len(toks) else ('p', ';', t[2])
+            pre = toks[k - 1] if k else ('p', ';', 0)
+            if pre[0] == 'id' and pre[1] == 'delete' or pre[0] == 'p' and pre[1] in ('++', '--'):
+                raise Fail('%s:%d: CONFIG.%s is changed (%s); the check cannot read it' % (rel, t[2], key, pre[1]))
+            if op[0] == 'p' and op[1] == '=':
+                val, k = literal(toks, j + 1, rel)
+                cfg[key] = val; continue
+            if op[0] == 'p' and (op[1] in ('++', '--') or (op[1].endswith('=') and op[1] not in ('==', '===', '!=', '!==', '<=', '>=', '=>'))):
+                raise Fail('%s:%d: CONFIG.%s is changed with %s; the check cannot read it' % (rel, t[2], key, op[1]))
+            k = j; continue
+        # CONFIG passed somewhere it could be changed (Object.assign(CONFIG, ...), f(CONFIG) ...): fail closed
+        if prev[0] == 'p' and prev[1] in ('(', ',') and not (nx[0] == 'p' and nx[1] in ('.', '[', '?.')):
+            raise Fail('%s:%d: CONFIG is passed to a call; the check cannot tell what that call changes' % (rel, t[2]))
+        k += 1
+    return cfg, found
+
+
+def sha256(path):
+    with open(path, 'rb') as f: return hashlib.sha256(f.read()).hexdigest()
+
+
+def walk(root):
+    for d, dirs, files in os.walk(root):
+        dirs.sort()
+        for f in sorted(files): yield os.path.join(d, f)
+
+
+def current(root):
+    site = os.path.join(root, 'site')
+    if not os.path.isdir(site): raise Fail('no site/ folder under ' + root)
+    cfg, cfg_files, preview = {}, [], []
+    for p in walk(site):
+        rel = os.path.relpath(p, root).replace(os.sep, '/')
+        if p.endswith(SCAN_EXT):
+            with open(p, encoding='utf8', errors='replace') as f: text = f.read()
+            for ln, s in enumerate(text.splitlines(), 1):
+                if PREVIEW_RX.search(s): preview.append('%s:%d' % (rel, ln))
+            if p.endswith('.js') and 'CONFIG' in text:
+                c, found = config_from(text, rel)
+                if found or c:
+                    for key, v in c.items():
+                        if key in cfg and cfg[key] != v:
+                            raise Fail('CONFIG.%s is set differently in two files (%s)' % (key, rel))
+                        cfg[key] = v
+                    cfg_files.append(rel)
+    rights = {}
+    for p in walk(site):
+        rel = os.path.relpath(p, root).replace(os.sep, '/')
+        if not (os.path.basename(p).lower().endswith('.json') and 'rights' in rel.lower()): continue
+        entry = {'sha256': sha256(p)}
+        try:
+            with open(p, encoding='utf8') as f: data = json.load(f)
+        except ValueError:
+            raise Fail(rel + ': rights file is not valid JSON')
+        if isinstance(data, dict):
+            src = data.get('sources')
+            if isinstance(src, dict):
+                cnt = {}
+                for v in src.values(): cnt[str(v)] = cnt.get(str(v), 0) + 1
+                entry['sources'] = len(src); entry['sources_by_status'] = dict(sorted(cnt.items()))
+            q = data.get('quotes')
+            if isinstance(q, list):
+                cnt = {}
+                for it in q:
+                    kd = str(it.get('kind')) if isinstance(it, dict) else '?'
+                    cnt[kd] = cnt.get(kd, 0) + 1
+                entry['quotes'] = len(q); entry['quotes_by_kind'] = dict(sorted(cnt.items()))
+            for flag in ('enabled', 'drop_revoked_sources'):
+                if flag in data: entry[flag] = data[flag]
+        rights[rel] = entry
+    bundle = {}
+    bdir = os.path.join(site, 'data', 'bundle')
+    if os.path.isdir(bdir):
+        for p in walk(bdir): bundle[os.path.relpath(p, root).replace(os.sep, '/')] = sha256(p)
+    return {'config': dict(sorted(cfg.items())), 'config_files': cfg_files, 'rights': rights, 'bundle': bundle, 'preview_lines': preview}
+
+
+def compare(cur, appr):
+    diffs = []
+    acfg = {k: (v['value'] if isinstance(v, dict) and 'value' in v else v) for k, v in appr.get('config', {}).items()}
+    for k in sorted(set(acfg) | set(cur['config'])):
+        if k not in cur['config']: diffs.append('CONFIG.%s: approved %s, missing from the tree' % (k, json.dumps(acfg[k])))
+        elif k not in acfg: diffs.append('CONFIG.%s: new flag %s, not in the approved record' % (k, json.dumps(cur['config'][k])))
+        elif cur['config'][k] != acfg[k] or type(cur['config'][k]) is not type(acfg[k]):
+            diffs.append('CONFIG.%s: approved %s, tree has %s' % (k, json.dumps(acfg[k], ensure_ascii=False), json.dumps(cur['config'][k], ensure_ascii=False)))
+    if sorted(appr.get('config_files', [])) != sorted(cur['config_files']):
+        diffs.append('CONFIG is defined in %s; approved: %s' % (cur['config_files'] or 'no file', appr.get('config_files')))
+    for label, key in (('rights inventory', 'rights'), ('source bundle', 'bundle')):
+        a, c = appr.get(key, {}).get('files', {}), cur[key]
+        for p in sorted(set(a) | set(c)):
+            if p not in c: diffs.append('%s: %s is approved but missing from the tree' % (label, p))
+            elif p not in a: diffs.append('%s: %s is in the tree but not in the approved record' % (label, p))
+            elif a[p] != c[p]:
+                if isinstance(c[p], dict):
+                    for f in sorted(set(a[p]) | set(c[p])):
+                        if a[p].get(f) != c[p].get(f):
+                            diffs.append('%s: %s %s: approved %s, tree has %s' % (label, p, f, json.dumps(a[p].get(f)), json.dumps(c[p].get(f))))
+                else:
+                    diffs.append('%s: %s sha256: approved %s, tree has %s' % (label, p, a[p], c[p]))
+    if cur['config'].get('lens') is True:
+        diffs.append('CONFIG.lens is true (the Lens preview switch); it must be off for a release')
+    for loc in cur['preview_lines']:
+        diffs.append('PREVIEW marker line at %s; remove it before a release' % loc)
+    return diffs
+
+
+def main(argv):
+    root, approved, show = os.path.dirname(HERE), os.path.join(HERE, 'APPROVED-RELEASE.json'), False
+    a = list(argv)
+    while a:
+        x = a.pop(0)
+        if x == '--root' and a: root = os.path.abspath(a.pop(0))
+        elif x == '--approved' and a: approved = os.path.abspath(a.pop(0))
+        elif x == '--current': show = True
+        else:
+            print(__doc__.strip().splitlines()[-2]); return 2
+    try:
+        cur = current(root)
+        if show:
+            print(json.dumps(cur, indent=1, ensure_ascii=False)); return 0
+        try:
+            with open(approved, encoding='utf8') as f: appr = json.load(f)
+        except (OSError, ValueError) as e:
+            raise Fail('cannot read the approved record %s (%s)' % (approved, e))
+        diffs = compare(cur, appr)
+    except Fail as e:
+        print('FAIL release flags: ' + str(e)); return 1
+    if diffs:
+        print('FAIL release flags: %d difference(s) from %s' % (len(diffs), os.path.relpath(approved, root)))
+        for d in diffs: print('- ' + d)
+        return 1
+    print('ok release flags: CONFIG (%d flags in %s), rights inventory (%d files), source bundle (%d files) match %s; no PREVIEW line; CONFIG.lens not on'
+          % (len(cur['config']), ', '.join(cur['config_files']), len(cur['rights']), len(cur['bundle']), os.path.relpath(approved, root)))
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))
