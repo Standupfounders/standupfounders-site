@@ -82,7 +82,8 @@
   function saveChallenge(r, a, type, answers, at) {
     if (!r || r.type !== 'decision' || !r.data || CHALLENGE_IDS.indexOf(type) < 0) return false;
     a = str(String(a || '').replace(/\s+/g, ' ').trim(), 1000); if (!a) return false;
-    var ans = [0, 1, 2].map(function (i) { return str(answers && answers[i]); }); if (!ans.some(function (x) { return x.trim(); })) return false;
+    var hadC = (Array.isArray(r.data.challenges) ? r.data.challenges : []).filter(function (x) { return x && x.a === a; })[0];
+    var ans = [0, 1, 2].map(function (i) { var v = answers && typeof answers[i] === 'string' ? answers[i] : ''; var pc = hadC && Array.isArray(hadC.answers) && typeof hadC.answers[i] === 'string' ? hadC.answers[i].length : 0; return v.slice(0, Math.max(MAXS, pc)); }); if (!ans.some(function (x) { return x.trim(); })) return false;   // keep full saved answers
     var list = (Array.isArray(r.data.challenges) ? r.data.challenges : []).filter(function (x) { return x.a !== a; });
     list.push({ a: a, type: type, answers: ans, at: typeof at === 'string' && CHAT.test(at) ? at : '' }); r.data.challenges = list.slice(-CHMAX); return true;
   }
@@ -98,7 +99,7 @@
     var d = (r.data && typeof r.data === 'object') ? r.data : {};
     FIELDS[r.type].forEach(function (f) { if (typeof d[f] === 'string' && d[f]) o.data[f] = d[f]; });   // keep the full saved text: the 4,000 cap is only for new typing
     if (o.data.reviewOn && !DATE.test(o.data.reviewOn)) delete o.data.reviewOn;
-    if (r.type === 'decision' && Array.isArray(d.options)) o.data.options = d.options.slice(0, 8).filter(function (x) { return x && typeof x === 'object'; }).map(function (x) { return { text: str(x.text, 1000), protects: str(x.protects, 1000), risks: str(x.risks, 1000) }; });
+    if (r.type === 'decision' && Array.isArray(d.options)) o.data.options = d.options.slice(0, 8).filter(function (x) { return x && typeof x === 'object'; }).map(function (x) { return { text: typeof x.text === 'string' ? x.text : '', protects: typeof x.protects === 'string' ? x.protects : '', risks: typeof x.risks === 'string' ? x.risks : '' }; });
     if (r.type === 'decision' && Array.isArray(d.challenges)) { var cc = cleanChallenges(d.challenges); if (cc.length) o.data.challenges = cc; }   // R01 (M3): only what the student saved
     if (r.type === 'experiment' && Array.isArray(d.bounds)) o.data.bounds = d.bounds.slice(0, 4).map(function (b) { return b === true; });
     if (r.type === 'case') {
@@ -697,7 +698,8 @@
   /* bind a text control to r.data[f]; saves 0.4 s after typing stops and at once on change */
   function bind(r, f, ctl, after) {
     ctl.value = r.data[f] || '';
-    ctl.addEventListener('input', function () { r.data[f] = ctl.value.length > MAXS && ctl.value.length <= (r.data[f] || '').length ? ctl.value : ctl.value.slice(0, MAXS); if (f === 'prediction' && r.type === 'decision') r.data.predAt = nowISO(); if (f === 'question' || f === 'text') r.title = ctl.value.replace(/\s+/g, ' ').trim().slice(0, 300); touch(r); soon(); if (after) after(); });
+    var cap = Math.max(MAXS, ctl.value.length);   // set once, when the box is drawn
+    ctl.addEventListener('input', function () { r.data[f] = ctl.value.slice(0, cap); if (f === 'prediction' && r.type === 'decision') r.data.predAt = nowISO(); if (f === 'question' || f === 'text') r.title = ctl.value.replace(/\s+/g, ' ').trim().slice(0, 300); touch(r); soon(); if (after) after(); });
     ctl.addEventListener('change', function () { persist(); });
     return ctl;
   }
@@ -1224,8 +1226,8 @@
         var fs = el('fieldset', 'lp-option'); fs.appendChild(el('legend', null, 'Option ' + (i + 1)));
         [['text', 'The option', 1], ['protects', 'What it protects', 2], ['risks', 'What it puts at risk', 2]].forEach(function (f) {
           var id = 'op' + i + f[0], w = el('div', 'lp-field'), lb = el('label', null, f[1]); lb.setAttribute('for', id); w.appendChild(lb);
-          var c = f[2] === 1 ? el('input') : el('textarea'); c.id = id; if (f[2] === 1) c.type = 'text'; else c.rows = 2; c.maxLength = 1000; c.value = o[f[0]] || '';
-          c.addEventListener('input', function () { o[f[0]] = c.value.slice(0, 1000); touch(r); soon(); if (f[0] === 'text') drawChoice(); });
+          var c = f[2] === 1 ? el('input') : el('textarea'); c.id = id; if (f[2] === 1) c.type = 'text'; else c.rows = 2; c.value = o[f[0]] || ''; c.maxLength = Math.max(1000, c.value.length);
+          (function (cap) { c.addEventListener('input', function () { o[f[0]] = c.value.slice(0, cap); touch(r); soon(); if (f[0] === 'text') drawChoice(); }); })(c.maxLength);
           c.addEventListener('change', persist); w.appendChild(c); fs.appendChild(w);
         });
         if (r.data.options.length > 1) fs.appendChild(button('Remove option ' + (i + 1), 'lp-link', function () { var old = r.data.options.slice(), oldChoice = r.data.choice; r.data.options.splice(i, 1); if (r.data.choice === String(i)) r.data.choice = ''; else if (r.data.choice !== '' && +r.data.choice > i) r.data.choice = String(+r.data.choice - 1); touch(r); persist(); drawOptions(); drawChoice(); toast('Option removed.', function () { r.data.options = old; r.data.choice = oldChoice; persist(); drawOptions(); drawChoice(); }); }));
@@ -1267,8 +1269,8 @@
         clear(qs); var c = challengeOf(chOpen.type); if (!c) return;
         qs.appendChild(el('p', 'lp-hint', challengeCredit()));
         c.qs.forEach(function (q, i) {
-          var w = el('div', 'lp-field'), id = 'dr-chq-' + r.id + '-' + i, lb = el('label', null, q), ta = el('textarea'); lb.setAttribute('for', id); ta.id = id; ta.rows = 2; ta.maxLength = MAXS; ta.value = chOpen.answers[i] || '';
-          ta.addEventListener('input', function () { chOpen.answers[i] = ta.value.slice(0, MAXS); });
+          var w = el('div', 'lp-field'), id = 'dr-chq-' + r.id + '-' + i, lb = el('label', null, q), ta = el('textarea'); lb.setAttribute('for', id); ta.id = id; ta.rows = 2; ta.value = chOpen.answers[i] || ''; ta.maxLength = Math.max(MAXS, ta.value.length);
+          (function (cap) { ta.addEventListener('input', function () { chOpen.answers[i] = ta.value.slice(0, cap); }); })(ta.maxLength);
           w.appendChild(lb); w.appendChild(ta); qs.appendChild(w);
         });
         var err = errorBox(); qs.appendChild(err);
@@ -1541,8 +1543,8 @@
       else { var oq = el('ol', 'lp-prompts'); ['What does it protect?', 'What does it put at risk?', 'What do you still not know?'].forEach(function (x) { oq.appendChild(el('li', null, x)); }); box.appendChild(el('p', null, 'Ask your response the same three questions:')); box.appendChild(oq); }
       box.appendChild(el('p', 'lp-hint', 'There is no single right answer in this scene. These are plausible effects, not predictions about a real person.'));
       /* v10: the scene ends on the student's own words: the first sentence they would actually say, saved with the attempt and quoted back when they come back to it */
-      var sw = el('div', 'lp-field lp-say'); var sl = el('label', null, sc.sayAsk || 'What is the first sentence you would actually say?'); sl.setAttribute('for', 'case-say'); sw.appendChild(sl); var st = el('textarea'); st.id = 'case-say'; st.rows = 2; st.maxLength = MAXS; st.value = a.say || ''; st.addEventListener('input', function () { a.say = st.value.slice(0, MAXS); touch(r); soon(); }); sw.appendChild(st); box.appendChild(sw);
-      var mw = el('div', 'lp-field'); var ml = el('label', null, 'What information is missing before you could be sure?'); ml.setAttribute('for', 'case-miss'); mw.appendChild(ml); var mt = el('textarea'); mt.id = 'case-miss'; mt.rows = 2; mt.value = a.missing || ''; mt.addEventListener('input', function () { a.missing = mt.value.slice(0, MAXS); touch(r); soon(); }); mw.appendChild(mt); box.appendChild(mw);
+      var sw = el('div', 'lp-field lp-say'); var sl = el('label', null, sc.sayAsk || 'What is the first sentence you would actually say?'); sl.setAttribute('for', 'case-say'); sw.appendChild(sl); var st = el('textarea'); st.id = 'case-say'; st.rows = 2; st.value = a.say || ''; st.maxLength = Math.max(MAXS, st.value.length); (function (cap) { st.addEventListener('input', function () { a.say = st.value.slice(0, cap); touch(r); soon(); }); })(st.maxLength); sw.appendChild(st); box.appendChild(sw);
+      var mw = el('div', 'lp-field'); var ml = el('label', null, 'What information is missing before you could be sure?'); ml.setAttribute('for', 'case-miss'); mw.appendChild(ml); var mt = el('textarea'); mt.id = 'case-miss'; mt.rows = 2; mt.value = a.missing || ''; mt.maxLength = Math.max(MAXS, mt.value.length); (function (cap) { mt.addEventListener('input', function () { a.missing = mt.value.slice(0, cap); touch(r); soon(); }); })(mt.maxLength); mw.appendChild(mt); box.appendChild(mw);
       /* v5: the self-check is one optional fold, open by itself only on the first attempt */
       r.data.rubric = r.data.rubric || {};
       if (sc.rubric.length) {
