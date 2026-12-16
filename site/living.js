@@ -604,6 +604,7 @@
       var draftKey = 'lp-reflect-draft'; try { ta.value = sessionStorage.getItem(draftKey) || ''; } catch (e) {}
       ta.addEventListener('input', function () { try { sessionStorage.setItem(draftKey, ta.value); } catch (e) {} });
       fm.appendChild(el('p', 'lp-first-priv', 'Private: it is saved only in this browser, and nothing is sent anywhere.'));
+      safetyNote(fm);   /* T05: the daily questions can touch hard things (childhood, anxiety, failure), so the crisis line sits where the student writes */
       var err = errorBox(); fm.appendChild(err);
       var act = el('div', 'lp-actions'); fm.appendChild(act);
       var sv = button('Save to my Journal', 'btn', function () {
@@ -732,6 +733,7 @@
         var b = retryBtn(function (bb) { bb.textContent = 'Trying again\u2026'; bb.setAttribute('aria-disabled', 'true'); loadQ(bb); }); src.appendChild(b); if (rb) { try { b.focus(); } catch (x) {} }
       });
     })(null);
+    safetyNote(s);   /* T05: crisis line where students write about themselves */
     var act = el('div', 'lp-actions'); s.appendChild(act);
     act.appendChild(button('Save to my Journal', 'btn', function () {
       var v = ta.value.trim(); if (!v) { sayError(err, 'Write something first, even one line. Or go back: nothing is saved until you press Save.'); ta.focus(); return; }
@@ -955,7 +957,7 @@
       if (r.state !== 'reviewed') a.appendChild(button('Save my look-back', 'btn', function () { if (!r.data.compare) { sayError(err, 'Pick how it turned out. \u201cToo early to tell\u201d is a fine answer.'); return; } move(r, 'reviewed'); drawChoice(); drawReview(); toast('Look-back saved. The decision is in your Journal.'); }));
     }
     drawReview();
-    safetyNote(b4);
+    b4.appendChild(el('p', 'lp-hint', 'Practice here is general thinking support. For legal, medical, money or safety decisions, use it to prepare questions for a qualified person, not to replace one.')); safetyNote(b4);   /* T05: the same framing as the Practice hub, because students reach the Decision Room from Today and lessons without passing the hub */
     /* one step at a time, with a rail; "show all" keeps a single-page view for printing and for people who prefer it */
     var TITLES = ['The decision', 'Options', 'What you know', 'Before you choose', 'Choose', 'Look back'];
     var blocks = [1, 2, 3, 4, 5, 6].map(function (n) { return $('dr-' + n); });
