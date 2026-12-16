@@ -763,13 +763,15 @@
     }
     var g = el('div', 'lp-doors lp-doors2'); rootEl.appendChild(g);
     [['#decide-new', 'decision', 'decision', 'Decision Room', 'I have a choice to make', 'You leave with: a chosen option and a date to look back.'],
-     ['#case-stuck-colleague', 'case', 'case', 'Case Theatre', 'I have a hard conversation coming', 'You leave with: a rehearsed approach, and what it protects and risks. The scene is fictional.'],
+     ['#case-stuck-colleague', 'case', 'case', 'Case Theatre', 'I want to rehearse a fictional hard conversation', 'You leave with: a rehearsed approach, and what it protects and risks.', 'The scene is fictional.'],
      ['#field-new', 'field', 'experiment', 'Field Studio', 'I want to test an idea this week', 'You leave with: one small, safe action and a date to look back.']].forEach(function (d, i) {
       var a = el('a', 'lp-door lp-door2'); a.href = d[0];
       var pid = 'lp-door-p' + i, did = 'lp-door-d' + i; a.setAttribute('aria-labelledby', pid); a.setAttribute('aria-describedby', did);
       var pr = el('span', 'lp-door-prompt', d[4]); pr.id = pid; a.appendChild(pr);
       var dp = picture(d[1], 'lp-door-art', false); if (dp) { dp.querySelector('img').alt = ''; a.appendChild(dp); }
-      var ds = el('span', 'lp-door-desc'); ds.id = did; ds.appendChild(el('span', 'lp-door-room', d[3])); ds.appendChild(el('span', 'lp-door-leave', d[5]));
+      var ds = el('span', 'lp-door-desc'); ds.id = did; ds.appendChild(el('span', 'lp-door-room', d[3]));
+      if (d[6]) { var lv = el('span', 'lp-door-leave lp-door-hasfic'); lv.appendChild(el('span', 'lp-door-gain', d[5])); lv.appendChild(tn(' ')); lv.appendChild(el('span', 'lp-door-fic', d[6])); ds.appendChild(lv); }   // the fictional note stays visible on phones, where the rest of this line is hidden
+      else ds.appendChild(el('span', 'lp-door-leave', d[5]));
       var st = doorState(d[2]); if (st !== 'Nothing open') ds.appendChild(el('span', 'lp-dstate', st));
       a.appendChild(ds); g.appendChild(a);
     });

@@ -432,7 +432,7 @@ body.inlesson #courses-root:has(.lp-apply) .stepnav a[data-fk="next"]{background
 details.lp-revisit>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;min-height:44px;font:600 .9rem var(--sans);text-decoration:underline;text-underline-offset:4px}
 details.lp-revisit>summary::-webkit-details-marker{display:none}
 details.lp-revisit .lp-actions{margin-top:0;gap:0 20px}
-@media (max-width:560px){.lp-dayrow{grid-template-columns:1fr}.lp-dayrow .lp-day{padding-top:14px}.lp-filter{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}.lp-filter::-webkit-scrollbar{display:none}.lp-filter .lp-opt{flex:none}}
+@media (max-width:560px){.lp-dayrow{grid-template-columns:1fr}.lp-dayrow .lp-day{padding-top:14px}.lp-filter{flex-wrap:wrap;overflow-x:visible}.lp-filter .lp-opt{flex:none}}   /* wraps at narrow widths so nothing scrolls sideways */
 /* 9. mobile */
 .lp-theme-menu{display:none!important}
 @media (max-width:360px){
@@ -994,9 +994,9 @@ footer.end .lp-theme-foot:hover{color:var(--cream)}
 body:not(.su-loopview) footer.end .lp-theme-foot{display:none}
 @media (max-width:560px){
   header.top{position:relative}
-  header.top nav.main{display:grid;grid-template-columns:repeat(5,auto);justify-content:space-between;align-items:stretch;width:100%;gap:0;overflow:visible;-webkit-mask-image:none;mask-image:none;padding-bottom:4px;flex-wrap:nowrap}   /* 4 px keeps the phone header the same height as before, so frozen screens do not move */
-  header.top nav.main>a,header.top .navschool>summary{font-size:.875rem;min-width:0;min-height:44px;padding:0 2px;white-space:nowrap;justify-content:center}
-  header.top .navschool{position:static;margin:0;padding:0;border:0;display:flex}
+  header.top nav.main{display:grid;grid-template-columns:repeat(5,minmax(44px,1fr));justify-content:stretch;align-items:stretch;width:100%;gap:0;overflow:visible;-webkit-mask-image:none;mask-image:none;padding-bottom:4px;flex-wrap:nowrap}   /* 4 px keeps the phone header the same height as before, so frozen screens do not move */
+  header.top nav.main>a,header.top .navschool>summary{font-size:.875rem;min-width:44px;min-height:44px;padding:0 2px;white-space:nowrap;justify-content:center;justify-self:center}   /* each tab at least 44 x 44, centred in its equal column, so the current-page line stays at the label's width */
+  header.top .navschool{position:static;margin:0;padding:0;border:0;display:flex;justify-content:center}
   header.top .navschool>summary{color:var(--grey)}
   header.top .navschool .navmenu{position:absolute;left:calc(50% - 50vw);right:calc(50% - 50vw);top:100%;width:auto;border-left:0;border-right:0;padding:0 16px 8px;box-shadow:0 24px 40px rgba(0,0,0,.45)}
   header.top .navschool .navmenu .nm-head{padding:12px 0 10px}
@@ -1108,6 +1108,8 @@ body.inlesson #courses-root .stepnav.stepl .stepl-next{justify-self:end;text-ali
   .lp-door2 .lp-door-prompt{grid-column:1;grid-row:1;font-size:1.25rem}
   .lp-door2 .lp-door-desc{grid-column:1;grid-row:2}
   .lp-door2 .lp-door-leave{display:none}
+  .lp-door2 .lp-door-leave.lp-door-hasfic{display:block;font-size:.86rem;line-height:1.35}   /* rule 7: the fictional note stays on phones; only the 'You leave with' part is hidden */
+  .lp-door2 .lp-door-hasfic .lp-door-gain{display:none}
   .lp-door2 .lp-door-art{grid-column:2;grid-row:1 / span 2;aspect-ratio:1/1;width:72px}
 }
 #loop-root>.lp-pband,#loop-root>.lp-pickup{max-width:none!important;margin-left:0!important;margin-right:0!important}   /* the title band and the pick-up row share the doors' full width */
