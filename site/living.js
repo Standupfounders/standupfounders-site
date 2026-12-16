@@ -366,11 +366,11 @@
     return pic;
   }
   function safetyNote(parent) { if (!CONFIG.safetyLine) return null; var p = el('p', 'lp-safety', CONFIG.safetyLine); (parent || rootEl).appendChild(p); return p; }
-  /* v5: the Paper/Ink switch lives only in the More menu, at every width, so the header row is the same on school and lesson pages */
+  /* v12 redesign: the Paper/Ink switch leaves the nav menu (the menu holds only school pages) and sits in the footer as a quiet text toggle */
   function themeToggle() {
-    var menu = document.querySelector('header.top .navmenu'); if (!menu) return;
+    var foot = document.querySelector('footer.end'); if (!foot) return;
     var tg = $('lp-theme-tg');
-    if (!tg) { tg = button('', 'lp-theme lp-theme-menu', function () { ST.prefs.theme = ST.prefs.theme === 'ink' ? 'paper' : 'ink'; persist(); applyTheme(); themeToggle(); }); tg.id = 'lp-theme-tg'; menu.appendChild(tg); }
+    if (!tg) { tg = button('', 'lp-theme lp-theme-foot', function () { ST.prefs.theme = ST.prefs.theme === 'ink' ? 'paper' : 'ink'; persist(); applyTheme(); themeToggle(); }); tg.id = 'lp-theme-tg'; foot.appendChild(tg); }
     var ink = ST.prefs.theme === 'ink';
     tg.textContent = 'Reading colors: ' + (ink ? 'ink' : 'paper'); tg.setAttribute('aria-pressed', ink ? 'true' : 'false');
   }
@@ -383,24 +383,25 @@
     if (due && !dot) { a.classList.add('lp-hasdue'); var w = el('span', 'lp-navtxt'); while (a.firstChild) w.appendChild(a.firstChild); a.appendChild(w); var d = el('span', 'lp-navdot'); d.setAttribute('aria-hidden', 'true'); w.appendChild(d); a.appendChild(el('span', 'lp-vh lp-navdue', ', a look-back is due')); }
     else if (!due && dot) { a.classList.remove('lp-hasdue'); dot.remove(); var t = a.querySelector('.lp-navdue'); if (t) t.remove(); var w2 = a.querySelector('.lp-navtxt'); if (w2) { while (w2.firstChild) a.insertBefore(w2.firstChild, w2); w2.remove(); } }
   }
-  /* the More summary: the caret sits right after "More" */
+  /* v12 redesign: the School summary gets its caret; the not-yet pages keep their hidden links (their hashes still resolve) and are no longer named in the nav */
   function navHint() {
+    markTarget();
     var sm = document.querySelector('header.top .navmore>summary'); if (!sm || sm.querySelector('.navmore-caret')) return;
     var c = el('span', 'navmore-caret', '\u25be'); c.setAttribute('aria-hidden', 'true'); sm.appendChild(c);
-    /* v10: the menu lists only what is real; the three not-yet items fold into one quiet line (their pages and links still work, they are just not offered as menu items) */
-    var mn = sm.parentNode && sm.parentNode.querySelector('.navmenu');
-    if (mn && !mn.querySelector('.lp-navsoon')) {
-      var names = []; Array.prototype.forEach.call(mn.querySelectorAll('a'), function (a) { var tg = a.querySelector('.tag'); if (tg) { names.push(a.textContent.replace(tg.textContent, '').trim()); a.classList.add('lp-soonlink'); } });
-      if (names.length) mn.appendChild(el('p', 'lp-navsoon', 'Coming later: ' + names.map(function (n) { return n.replace(/ /g, '\u00a0'); }).join(', ')));   // r10: no-break spaces keep "Daily call" whole
-    }
-    /* r10: the menu closes on Escape (focus back to More), on a click outside it, and when a menu link is chosen */
+    /* r10: the menu closes on Escape (focus back to the summary), on a click outside it, and when a menu link is chosen */
     var dm = sm.parentNode;
     if (dm && !dm.getAttribute('data-r10')) {
       dm.setAttribute('data-r10', '1');
       document.addEventListener('keydown', function (e) { if ((e.key === 'Escape' || e.key === 'Esc') && dm.open) { dm.open = false; sm.focus(); } });
       document.addEventListener('click', function (e) { if (dm.open && (!dm.contains(e.target) || (e.target.closest && e.target.closest('.navmenu a')))) dm.open = false; });
-      window.addEventListener('hashchange', function () { if (dm.open) dm.open = false; });
-    }   // v7 round 7: "More" alone at every width (Jose is reached from About, Today's quote and his own item inside More)
+      window.addEventListener('hashchange', function () { if (dm.open) dm.open = false; markTarget(); });
+    }
+  }
+  /* v12 redesign: the logo goes where the first tab goes for a returning student (anything saved in this browser), and to the front page on a first visit */
+  function markTarget() {
+    var m = document.querySelector('header.top a.mark'); if (!m) return;
+    var back = false; try { back = ST.records.length > 0; } catch (e) {}
+    m.setAttribute('href', back ? '#today' : '#home'); m.setAttribute('aria-label', back ? 'Stand Up Founders, Today' : 'Stand Up Founders, home');
   }
   /* loop and lesson footer: one row, with a short link in place of the long privacy paragraph (the page already carries the note) */
   function footLink() {
@@ -491,11 +492,15 @@
     var dq = null;
     if (due) { dq = part('lp-dq', 'Today’s question'); qh = el('p', 'lp-q lp-q-s lp-q-rail', ' '); dq.appendChild(qh); qsrc = el('p', 'lp-src'); dq.appendChild(qsrc); qact = el('div', 'lp-actions lp-small'); dq.appendChild(qact); }
     var ansCls = due ? 'lp-link' : 'btn ghost';
+    /* v12 redesign 3: "Day one is the first entry." With nothing saved in this browser, today's question is the only first step: its button opens the answer inline */
+    var first = !due && !ST.records.length;
+    function answerCta() { return first ? firstAnswer(q, qact) : link('#reflect-new', 'Answer it in two lines', ansCls); }
     getJSON(BASE + 'daily-questions.json').then(function (list) {
       var d0 = list[dayNum(t) % list.length]; qh.textContent = d0.t; todayQ = d0;
       qsrc.appendChild(tn('From the lesson ')); var a = link(d0.h, ''); lessonTitle(d0.h).then(function (x) { a.textContent = x ? x.title + ' (' + x.course + ')' : 'it comes from'; }); qsrc.appendChild(a);
-      qact.appendChild(link('#reflect-new', 'Answer it in two lines', ansCls)); if (!due) qact.appendChild(link(d0.h, 'Read the lesson', 'lp-link'));
-    }).catch(function () { qh.textContent = 'What is one decision in front of you this week?'; qsrc.textContent = 'The question list could not load, so this is a general prompt from the Stand Up team.'; qact.appendChild(link('#reflect-new', 'Answer it in two lines', ansCls)); });
+      qact.appendChild(answerCta()); if (!due) qact.appendChild(link(d0.h, 'Read the lesson', 'lp-link'));
+    }).catch(function () { qh.textContent = 'What is one decision in front of you this week?'; qsrc.textContent = 'The question list could not load, so this is a general prompt from the Stand Up team.'; qact.appendChild(answerCta()); });
+    if (first) return todayFirst(t);
 
     // next move
     var nm = part('lp-next', 'Your next move'); nm.id = 'lp-next'; nm.setAttribute('aria-live', 'polite');
@@ -559,6 +564,45 @@
     privacyLine(main);
     if (!open.length) main.appendChild(lv);   // nothing open: the main column ends with the rail, no dead block
     if (exf) { th.appendChild(exf); placeExample(); }
+  }
+  /* v12 redesign 3: the empty Today. Under the hero: one quiet "How this works" strip (the made-up example illustrates its third line), then Jose's quote as the close.
+     Nothing that is empty is described: no next move, no tuning, no thread, no live sessions, no rail. After the first save the page is the usual Today. */
+  function todayFirst(t) {
+    var how = part('lp-how', 'How this works'), ol = el('ol', 'lp-how-steps');
+    [['Answer', 'Two lines on today\u2019s question. They go to your Journal.'], ['Try it this week', 'Think through a decision, rehearse a scene or plan a small experiment, in Practice.'], ['Look back', 'On the day you set, say what happened and see what changed.']].forEach(function (x) { var li = el('li'); li.appendChild(el('span', 'lp-how-t', x[0])); li.appendChild(el('span', 'lp-how-d', x[1])); ol.appendChild(li); });
+    how.appendChild(ol);
+    var exf = anyLookBack() ? null : examplePair(); if (exf) { if (WIDE && WIDE.matches) exf.classList.add('lp-example-main'); how.appendChild(exf); }
+    var fc = part('lp-calls lp-close', 'From the lessons');
+    getJSON(BASE + 'about-jose.json').then(function (a) {
+      var qs = (a && a.quotes) || []; if (!qs.length) return; var x = qs[dayNum(t) % qs.length];
+      var bq = el('blockquote', 'lp-quote'); bq.appendChild(el('p', null, x.t)); fc.appendChild(bq);
+      var sq = el('p', 'lp-src'); sq.appendChild(tn(T('Jos\u00e9, from the lesson '))); sq.appendChild(link(x.h, x.title)); fc.appendChild(sq);
+    }).catch(function () {});
+    var grid = el('div', 'lp-today lp-today-first'), main = el('div', 'lp-main'); main.appendChild(how); main.appendChild(fc); grid.appendChild(main); rootEl.appendChild(grid);
+  }
+  function firstAnswer(q, qact) {
+    var open = button('Answer it in two lines', 'btn', function () {
+      open.hidden = true; var rl = qact.querySelector('.lp-link'); if (rl) rl.hidden = true;
+      var fm = el('div', 'lp-first'), w = el('div', 'lp-field'), lb = el('label', null, 'Your answer, in two lines'); lb.setAttribute('for', 'lp-first-a'); w.appendChild(lb);
+      var ta = el('textarea'); ta.id = 'lp-first-a'; ta.rows = 3; ta.maxLength = MAXS; w.appendChild(ta); fm.appendChild(w);
+      var draftKey = 'lp-reflect-draft'; try { ta.value = sessionStorage.getItem(draftKey) || ''; } catch (e) {}
+      ta.addEventListener('input', function () { try { sessionStorage.setItem(draftKey, ta.value); } catch (e) {} });
+      fm.appendChild(el('p', 'lp-first-priv', 'Private: it is saved only in this browser, and nothing is sent anywhere.'));
+      var err = errorBox(); fm.appendChild(err);
+      var act = el('div', 'lp-actions'); fm.appendChild(act);
+      var sv = button('Save to my Journal', 'btn', function () {
+        var v = ta.value.trim(); if (!v) { sayError(err, 'Write something first, even one line. Nothing is saved until you press Save.'); ta.focus(); return; }
+        var qq = todayQ, src2 = qq ? { href: qq.h, title: (lessonCache[qq.h] && lessonCache[qq.h].title) || 'Today\u2019s question', course: (lessonCache[qq.h] && lessonCache[qq.h].course) || '' } : null;
+        create('reflection', v.slice(0, 300), src2, { text: v, question: qq ? qq.t : '' });
+        if (!lastSaveOK) { sayError(err, 'This browser is blocking storage, so it could not be saved. Copy your words somewhere safe.'); return; }
+        try { sessionStorage.removeItem(draftKey); } catch (e) {}
+        toast('Saved to your Journal.'); show('#today');
+        var ex = rootEl.querySelector('.lp-thread .lp-excerpt'); if (ex) { ex.setAttribute('tabindex', '-1'); ex.focus(); }   // focus moves to the student's own words, quoted back
+      }); sv.id = 'lp-first-save'; act.appendChild(sv);
+      act.appendChild(button('Not now', 'lp-link', function () { fm.remove(); open.hidden = false; if (rl) rl.hidden = false; open.focus(); }));
+      q.appendChild(fm); ta.focus();
+    });
+    open.id = 'lp-first-open'; return open;
   }
   /* v7 round 7: the made-up example sits in the main column from 860 px up (where it is seen), and in "Your thread" in the rail on phones; it moves if the width crosses 860 */
   var WIDE = window.matchMedia ? window.matchMedia('(min-width: 860px)') : null;
@@ -677,14 +721,28 @@
 
   /* ---------- Practice ---------- */
   function pagePractice() {
-    frame('Practice', 'Practice', 'Three places to take an idea from the page into your week. Each one is optional, saves as you go, and can be set aside at any time.', { docTitle: 'Practice', art: 'practice' });
-    var g = el('div', 'lp-doors'); rootEl.appendChild(g);
-    [['#decide-new', 'Decision Room', 'Think through a real decision.', 'Lay out options, including doing nothing; what you know, what you don\u2019t and what you\u2019re assuming; then choose, defer or set it aside, and look back later.', 'About 10 minutes'],
-     ['#case-stuck-colleague', 'Case Theatre', 'Rehearse a fictional scene.', 'The stuck colleague: a short, clearly fictional scene to practice a judgment call. Every approach protects something and risks something.', 'About 10 minutes'],
-     ['#field-new', 'Field Studio', 'Plan a small real-world experiment.', 'One question, one small safe action, a date to look back. You can always choose not to do it.', 'About 5 minutes to plan']].forEach(function (d) {
-      var a = el('a', 'lp-door'); a.href = d[0]; var dp = picture(d[0] === '#decide-new' ? 'decision' : d[0] === '#field-new' ? 'field' : 'case', 'lp-door-art', false); if (dp) { dp.querySelector('img').alt = ''; a.appendChild(dp); } a.appendChild(el('span', 'label', d[1]));
-      var h2 = el('h2', 'lp-h2'), bits = d[2].split('real-world'); h2.appendChild(tn(bits[0])); if (bits.length > 1) { h2.appendChild(el('span', 'lp-nowrap', 'real-world')); h2.appendChild(tn(bits[1])); } a.appendChild(h2);
-      a.appendChild(el('p', 'lp-dstate', doorState(d[0] === '#decide-new' ? 'decision' : d[0] === '#field-new' ? 'experiment' : 'case'))); a.appendChild(el('p', null, d[3])); a.appendChild(el('span', 'lp-meta', d[4])); g.appendChild(a);
+    /* v12 redesign 4: "Start from what's on your mind." A short title band (the painting as a strip at its side), a "Pick up" row when work is open,
+       then three doors that lead with a sentence about the student's own week; the room name and painting confirm it */
+    var head = frame('Practice', 'Practice', 'Three places to take an idea from the page into your week. Each one is optional, saves as you go, and can be set aside at any time.', { docTitle: 'Practice' });
+    var band = el('div', 'lp-pband'); rootEl.insertBefore(band, head); band.appendChild(head); var bp = picture('practice', 'lp-pband-art', true, true); if (bp) { bp.querySelector('img').alt = ''; band.appendChild(bp); }
+    var openP = openRecords(ST), t0 = todayS();
+    openP.sort(function (x, y) { var dx = !!(x.data.reviewOn && x.data.reviewOn <= t0), dy = !!(y.data.reviewOn && y.data.reviewOn <= t0); return dx !== dy ? (dx ? -1 : 1) : ((x.updated || '') < (y.updated || '') ? 1 : -1); });
+    if (openP.length) {
+      var pu = el('section', 'lp-pickup'); pu.setAttribute('aria-label', 'Pick up where you left off'); var r0 = openP[0];
+      var pa = link(hrefFor(r0), '', 'lp-pickup-row'); pa.appendChild(el('span', 'lp-pickup-k', 'Pick up where you left off')); pa.appendChild(el('span', 'lp-pickup-t', shortT(r0, 90))); pa.appendChild(el('span', 'lp-meta', ROOM[r0.type] + ' \u00b7 ' + stateWords(r0) + (openP.length > 1 ? ' \u00b7 ' + (openP.length - 1) + ' more open, listed below' : '')));
+      pu.appendChild(pa); rootEl.appendChild(pu);
+    }
+    var g = el('div', 'lp-doors lp-doors2'); rootEl.appendChild(g);
+    [['#decide-new', 'decision', 'decision', 'Decision Room', 'I have a choice to make', 'You leave with: a chosen option and a date to look back.'],
+     ['#case-stuck-colleague', 'case', 'case', 'Case Theatre', 'I have a hard conversation coming', 'You leave with: a rehearsed approach, and what it protects and risks. The scene is fictional.'],
+     ['#field-new', 'field', 'experiment', 'Field Studio', 'I want to test an idea this week', 'You leave with: one small, safe action and a date to look back.']].forEach(function (d, i) {
+      var a = el('a', 'lp-door lp-door2'); a.href = d[0];
+      var pid = 'lp-door-p' + i, did = 'lp-door-d' + i; a.setAttribute('aria-labelledby', pid); a.setAttribute('aria-describedby', did);
+      var pr = el('span', 'lp-door-prompt', d[4]); pr.id = pid; a.appendChild(pr);
+      var dp = picture(d[1], 'lp-door-art', false); if (dp) { dp.querySelector('img').alt = ''; a.appendChild(dp); }
+      var ds = el('span', 'lp-door-desc'); ds.id = did; ds.appendChild(el('span', 'lp-door-room', d[3])); ds.appendChild(el('span', 'lp-door-leave', d[5]));
+      var st = doorState(d[2]); if (st !== 'Nothing open') ds.appendChild(el('span', 'lp-dstate', st));
+      a.appendChild(ds); g.appendChild(a);
     });
     /* below the doors, on the same grid: open work under doors 1 and 2, the safety note under door 3 */
     var pf = el('div', 'lp-pfoot'); rootEl.appendChild(pf); var pl = el('div', 'lp-pfoot-main'), pr = el('div', 'lp-pfoot-side'); pf.appendChild(pl); pf.appendChild(pr);
@@ -696,7 +754,7 @@
       var ul2 = el('ul', 'lp-list'); SCENES.forEach(function (sid) { var sc = CASES[sid]; var li = el('li'); li.appendChild(el('span', 'lp-kind', 'Case Theatre')); li.appendChild(link('#case-' + sid, sc.title, 'lp-scene-t')); li.appendChild(el('span', 'lp-meta', 'Fictional scene · About ' + sc.minutes + ' minute' + (sc.minutes === 1 ? '' : 's'))); ul2.appendChild(li); }); more.appendChild(ul2);
     }
     loadBundle().then(function () { if (cur === '#practice') drawScenes(); });   // always after this page is built (a resolved promise still waits for it), so the list sits above the privacy line
-    var open = openRecords(ST); if (open.length) { var s = part('lp-onmind', 'Open in Practice'); var ul = el('ul', 'lp-list'); open.forEach(function (r) { var li = el('li'); li.appendChild(el('span', 'lp-kind', ROOM[r.type])); li.appendChild(link(hrefFor(r), shortT(r, 90))); li.appendChild(el('span', 'lp-meta', stateWords(r))); ul.appendChild(li); }); s.appendChild(ul); pl.appendChild(s); }
+    var open = openP.slice(1); if (open.length) { var s = part('lp-onmind', 'Also open'); var ul = el('ul', 'lp-list'); open.forEach(function (r) { var li = el('li'); li.appendChild(el('span', 'lp-kind', ROOM[r.type])); li.appendChild(link(hrefFor(r), shortT(r, 90))); li.appendChild(el('span', 'lp-meta', stateWords(r))); ul.appendChild(li); }); s.appendChild(ul); pl.appendChild(s); }
     var n = part('lp-note'); n.appendChild(el('p', 'lp-hint', 'Practice here is general thinking support. For legal, medical, money or safety decisions, use it to prepare questions for a qualified person, not to replace one.')); safetyNote(n); pr.appendChild(n);
     privacyLine(pl);
   }
@@ -1399,35 +1457,36 @@
   }
 
   /* ---------- the bridge from a lesson into practice (called by courses.js) ---------- */
+  /* v12 redesign 2: "The last page of the lesson is yours." The panel is the lesson's closing section on its own ground, not a box:
+     a full-width rule, a "Your turn" heading, then one lead by state (the student's own open work, or one question), and two start rows. No room painting. */
+  function turnRow(href, title, note) { var a = link(href, '', 'lp-turn-row'); a.appendChild(el('span', 'lp-turn-rt', title)); a.appendChild(el('span', 'lp-turn-rn', note)); return a; }
   function applyPanel(info) {
-    var b = el('aside', 'lp-apply'); b.setAttribute('aria-label', 'Put this lesson to work');
-    var art = picture('decision', 'lp-apply-art', false); if (art) { art.querySelector('img').alt = ''; b.appendChild(art); }
+    var b = el('section', 'lp-apply lp-turn'); b.setAttribute('aria-labelledby', 'lp-turn-h');
     var body = el('div', 'lp-apply-body'); b.appendChild(body);
+    body.appendChild(el('h2', 'lp-turn-k', 'Your turn')).id = 'lp-turn-h';
     var h = info && info.href && ROUTE.test(info.href) ? info.href.slice(1) : '';
     var dHref = h ? '#decide-from-' + h : '#decide-new', fHref = h ? '#field-from-' + h : '#field-new', a = el('div', 'ctas');
+    var rows = el('div', 'lp-turn-rows');
+    function startRows(label) { if (label) rows.appendChild(el('p', 'lp-turn-altk', label)); rows.appendChild(turnRow(dHref, 'Think through a decision with it', 'Lay out your options, choose one, and set a day to look back.')); rows.appendChild(turnRow(fHref, 'Plan a small experiment', 'Pick one small thing to try this week, and a day to see what happened.')); return rows; }
     /* v5: the panel knows you. If work from this lesson is open, it shows that thread (a due look-back first, then the latest) instead of the generic ask. */
     var t = todayS(), mine = h ? openRecords(ST).filter(function (r) { return r.source && r.source.href === '#' + h; }) : [];
     mine.sort(function (x, y) { var dx = !!(x.data.reviewOn && x.data.reviewOn <= t), dy = !!(y.data.reviewOn && y.data.reviewOn <= t); return dx !== dy ? (dx ? -1 : 1) : ((x.updated || '') < (y.updated || '') ? 1 : -1); });
     if (mine.length) {
       var r = mine[0], due = !!(r.data.reviewOn && r.data.reviewOn <= t && ['chosen', 'deferred', 'planned', 'started'].indexOf(r.state) >= 0);
-      b.classList.add('lp-apply-mine');
-      body.appendChild(el('span', 'label lp-apply-k', 'Under way from this lesson'));
+      b.classList.add('lp-apply-mine'); if (due) b.classList.add('lp-apply-due');
+      body.appendChild(el('p', 'lp-apply-k', 'Under way from this lesson'));
       var q = (r.data.question || r.title || '').replace(/\s+/g, ' ').trim();
-      body.appendChild(el('h2', 'lp-apply-h lp-apply-q', q ? '“' + (q.length > 90 ? q.slice(0, 89) + '…' : q) + '”' : 'Your ' + TYPEWORD[r.type].toLowerCase()));
+      body.appendChild(el('p', 'lp-apply-h lp-apply-q', q ? '\u201c' + (q.length > 90 ? q.slice(0, 89) + '\u2026' : q) + '\u201d' : 'Your ' + TYPEWORD[r.type].toLowerCase()));
       var lb = r.data.reviewOn && ['chosen', 'deferred', 'planned', 'started'].indexOf(r.state) >= 0 ? (due ? 'Look back due now' : 'Look back ' + longDate(r.data.reviewOn)) : stateWords(r);
-      if (r.type === 'decision' && r.state === 'chosen') { var po = picked(r).replace(/\s+/g, ' ').trim(); if (po) body.appendChild(el('p', 'lp-apply-c', 'You chose: “' + (po.length > 110 ? po.slice(0, 109) + '…' : po) + '”')); }   // v9: the panel names the student's own work, not only the question
-      body.appendChild(el('p', 'lp-apply-m', 'Your ' + TYPEWORD[r.type].toLowerCase() + ' · ' + lb + (mine.length > 1 ? ' · ' + (mine.length - 1) + ' more from this lesson' : '')));
+      if (r.type === 'decision' && r.state === 'chosen') { var po = picked(r).replace(/\s+/g, ' ').trim(); if (po) body.appendChild(el('p', 'lp-apply-c', 'You chose: \u201c' + (po.length > 110 ? po.slice(0, 109) + '\u2026' : po) + '\u201d')); }
+      body.appendChild(el('p', 'lp-apply-m', 'Your ' + TYPEWORD[r.type].toLowerCase() + ' \u00b7 ' + lb + (mine.length > 1 ? ' \u00b7 ' + (mine.length - 1) + ' more from this lesson' : '')));
       a.appendChild(due ? lookBackLink({ r: r, href: hrefFor(r) }, 'btn', 'Look back') : link(hrefFor(r), 'Open it', 'btn'));
       body.appendChild(a);
-      /* v6: the label on its own line, the two links together on the line below */
-      var alt = el('div', 'lp-apply-alt'); alt.appendChild(el('p', 'lp-apply-altk', 'Or start something new:')); var all = el('p', 'lp-apply-altl'); all.appendChild(link(dHref, 'Think through a decision with it')); all.appendChild(link(fHref, 'Plan a small experiment')); alt.appendChild(all); body.appendChild(alt);
+      body.appendChild(startRows('Or start something new'));
     } else {
-      body.appendChild(el('span', 'label', 'Put this lesson to work'));
-      body.appendChild(el('h2', 'lp-apply-h', 'Where will you use this, this week?'));
-      body.appendChild(el('p', null, 'Optional. If this lesson touches something real for you, take it one step further.'));
-      a.appendChild(link(dHref, 'Think through a decision with it', 'btn'));
-      a.appendChild(link(fHref, 'Plan a small experiment', 'btn ghost'));
-      body.appendChild(a);
+      body.appendChild(el('p', 'lp-apply-h lp-turn-q', 'What will you do with this?'));
+      body.appendChild(el('p', 'lp-turn-hint', 'Optional. If this lesson touches something real for you, take it one step further.'));
+      body.appendChild(startRows(''));
     }
     /* a quiet rise when the panel comes into view, and its top rule draws in (only when the reader allows motion; the panel is never hidden first) */
     drawOnView(b, 0.25);

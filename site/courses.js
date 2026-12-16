@@ -537,11 +537,12 @@
     else if (s !== 'done') bar.appendChild(btn('Skip for now', 'ghost', function () { S.items[i.id] = 'skipped'; save(); toast('Skipped. It stays in your list; you can come back.'); forceFk = PUB ? 'next' : 'stat'; render(); }));
     return bar;
   }
-  function stepBar(c, m, i) {
-    var a = around(c, i), bar = el('nav', 'ctrl stepnav'); bar.setAttribute('aria-label', 'Previous and next');
-    if (a.prev) bar.appendChild(link(itemHref(c, a.prev.m, a.prev.i), '\u2190 ' + (a.prev.m !== m ? 'Previous module: ' : 'Previous: ') + a.prev.i.title, 'btn ghost'));
-    bar.appendChild(link('#module-' + c.slug + '-' + m.id, 'This module', 'btn ghost'));
-    var nx = a.next ? link(itemHref(c, a.next.m, a.next.i), (a.next.m !== m ? 'Next module: ' + a.next.m.title : (a.next.i.lesson ? 'Next lesson' : 'Next: ' + a.next.i.title)) + ' \u2192', 'btn') : link('#done-' + c.slug, 'Finish this course \u2192', 'btn');
+  function stepBar(c, m, i) {   /* v12 redesign 2: course links step down under the lesson's closing section: text links with arrows, no boxes */
+    var a = around(c, i), bar = el('nav', 'ctrl stepnav stepl'); bar.setAttribute('aria-label', 'Previous and next');
+    if (a.prev) bar.appendChild(link(itemHref(c, a.prev.m, a.prev.i), '\u2190 ' + (a.prev.m !== m ? 'Previous module: ' : 'Previous: ') + a.prev.i.title, 'stepl-a stepl-prev'));
+    else bar.appendChild(el('span', 'stepl-a stepl-prev stepl-none'));
+    bar.appendChild(link('#module-' + c.slug + '-' + m.id, 'This module', 'stepl-a stepl-mod'));
+    var nx = a.next ? link(itemHref(c, a.next.m, a.next.i), (a.next.m !== m ? 'Next module: ' + a.next.m.title : (a.next.i.lesson ? 'Next lesson' : 'Next: ' + a.next.i.title)) + ' \u2192', 'stepl-a stepl-next') : link('#done-' + c.slug, 'Finish this course \u2192', 'stepl-a stepl-next');
     nx.setAttribute('data-fk', 'next'); if (a.next && a.next.m === m && a.next.i.lesson) nx.setAttribute('aria-label', 'Next lesson: ' + a.next.i.title); bar.appendChild(nx);
     return bar;
   }
@@ -715,7 +716,7 @@
       if (i.kind === 'workshop') workshopBody(c, m, i);
     }
     if (PUB && window.SULoop && window.SULoop.applyPanel && (i.lesson ? lessons[i.lesson] : i.kind === 'workshop')) root.appendChild(window.SULoop.applyPanel({ href: itemHref(c, m, i), title: i.title, course: c.label }));   // North Star: lesson -> practice
-    var sb = stepBar(c, m, i); sb.style.marginTop = '32px'; root.appendChild(sb);
+    var sb = stepBar(c, m, i); sb.style.marginTop = '64px'; root.appendChild(sb);
     if (PUB) {
       var bb2 = el('nav', 'bottombar'); bb2.setAttribute('aria-label', 'Previous, mark done and next'); var ar = around(c, i);
       if (ar.prev) { var pl = link(itemHref(c, ar.prev.m, ar.prev.i), '\u2190 Previous', 'bb'); pl.setAttribute('aria-label', 'Previous: ' + ar.prev.i.title); bb2.appendChild(pl); } else bb2.appendChild(el('span', 'bb off', '\u2190 Previous'));
