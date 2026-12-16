@@ -588,12 +588,13 @@
     [['Answer', 'Two lines on today\u2019s question. They go to your Journal.'], ['Try it this week', 'Think through a decision, rehearse a scene or plan a small experiment, in Practice.'], ['Look back', 'On the day you set, say what happened and see what changed.']].forEach(function (x) { var li = el('li'); li.appendChild(el('span', 'lp-how-t', x[0])); li.appendChild(el('span', 'lp-how-d', x[1])); ol.appendChild(li); });
     how.appendChild(ol);
     var exf = anyLookBack() ? null : examplePair(); if (exf) { if (WIDE && WIDE.matches) exf.classList.add('lp-example-main'); how.appendChild(exf); }
-    var fc = part('lp-calls lp-close', 'From the lessons');
+    var fc = part('lp-calls lp-close', 'From the lessons'); fc.hidden = true;   // U06 kept in the v12 first-visit Today: shown only once a quote is in it
     getJSON(BASE + 'about-jose.json').then(function (a) {
-      var qs = (a && a.quotes) || []; if (!qs.length) return; var x = qs[dayNum(t) % qs.length];
+      var qs = (a && a.quotes) || []; if (!qs.length) { if (fc.parentNode) fc.parentNode.removeChild(fc); return; } var x = qs[dayNum(t) % qs.length];
       var bq = el('blockquote', 'lp-quote'); bq.appendChild(el('p', null, x.t)); fc.appendChild(bq);
       var sq = el('p', 'lp-src'); sq.appendChild(tn(T('Jos\u00e9, from the lesson '))); sq.appendChild(link(x.h, x.title)); fc.appendChild(sq);
-    }).catch(function () {});
+      fc.hidden = false;
+    }).catch(function () { if (fc.parentNode) fc.parentNode.removeChild(fc); });
     var grid = el('div', 'lp-today lp-today-first'), main = el('div', 'lp-main'); main.appendChild(how); main.appendChild(fc); grid.appendChild(main); rootEl.appendChild(grid);
   }
   function firstAnswer(q, qact) {
