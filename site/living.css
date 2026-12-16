@@ -957,3 +957,16 @@ body.su-loopview .navmenu .lp-navsoon{order:0}
 .lp-ink{--metal-t:#d9a066;--metal:#c9935e}
 /* A filled button inside a dark band keeps dark text on its cream fill: the band's link colour (.lp-band a) was beating .btn (1.05:1 in ink). Ghost buttons keep the light text. */
 .lp-band a.btn:not(.ghost),.lp-band button.btn:not(.ghost){color:#0b0f1a}
+/* round 10: navigation. Current place is shown even when the page lives inside More; the menu marks the page you are on; the "Coming later" line runs the full menu width */
+header.top .navmore:has(.navmenu a[aria-current="page"])>summary{color:var(--cream);background:linear-gradient(var(--grey),var(--grey)) left bottom/100% 1px no-repeat}
+.navmore .navmenu a[aria-current="page"]{color:var(--cream);border-bottom-color:transparent;background:none;box-shadow:inset 2px 0 0 var(--amber);padding-left:16px;margin-left:-16px}
+.navmore>summary:focus-visible{outline:2px solid var(--amber);outline-offset:4px}
+.navmore .navmenu a:focus-visible,.navmore .navmenu .lp-theme-menu:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+.navmenu .lp-navsoon{max-width:none;text-wrap:balance}
+/* round 10: lesson "Use this" panel. The picture sits with the label line, not floating mid-panel; the panel reads top-down like a page */
+.lp-apply{align-items:start}
+.lp-apply-art{margin-top:4px;box-shadow:0 0 0 1px rgba(23,32,39,.12)}
+/* round 10: lesson "where you are" bar. One line, not two: the progress track becomes the bar's own bottom edge, full width, so the amber fill reads as the edge filling up */
+body.inlesson .wherebar{border-bottom:0;padding-bottom:0}
+body.inlesson .wherebar .prog{margin:10px calc(-1 * var(--s2)) 0;height:2px;background:var(--line)}
+body.inlesson .wherebar .prog b{height:2px}

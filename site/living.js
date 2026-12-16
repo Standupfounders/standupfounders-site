@@ -391,7 +391,15 @@
     var mn = sm.parentNode && sm.parentNode.querySelector('.navmenu');
     if (mn && !mn.querySelector('.lp-navsoon')) {
       var names = []; Array.prototype.forEach.call(mn.querySelectorAll('a'), function (a) { var tg = a.querySelector('.tag'); if (tg) { names.push(a.textContent.replace(tg.textContent, '').trim()); a.classList.add('lp-soonlink'); } });
-      if (names.length) mn.appendChild(el('p', 'lp-navsoon', 'Coming later: ' + names.join(', ')));
+      if (names.length) mn.appendChild(el('p', 'lp-navsoon', 'Coming later: ' + names.map(function (n) { return n.replace(/ /g, '\u00a0'); }).join(', ')));   // r10: no-break spaces keep "Daily call" whole
+    }
+    /* r10: the menu closes on Escape (focus back to More), on a click outside it, and when a menu link is chosen */
+    var dm = sm.parentNode;
+    if (dm && !dm.getAttribute('data-r10')) {
+      dm.setAttribute('data-r10', '1');
+      document.addEventListener('keydown', function (e) { if ((e.key === 'Escape' || e.key === 'Esc') && dm.open) { dm.open = false; sm.focus(); } });
+      document.addEventListener('click', function (e) { if (dm.open && (!dm.contains(e.target) || (e.target.closest && e.target.closest('.navmenu a')))) dm.open = false; });
+      window.addEventListener('hashchange', function () { if (dm.open) dm.open = false; });
     }   // v7 round 7: "More" alone at every width (Jose is reached from About, Today's quote and his own item inside More)
   }
   /* loop and lesson footer: one row, with a short link in place of the long privacy paragraph (the page already carries the note) */
