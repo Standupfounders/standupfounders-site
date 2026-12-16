@@ -146,5 +146,40 @@ case('CONFIG[key] with a computed key fails closed', 1, lambda d: edit(d, LJ, la
 case('a second CONFIG object in another site file with a different value fails', 1, lambda d: open(os.path.join(d, 'site', 'extra.js'), 'w').write('var CONFIG = { atlas: true };\n'), 'CONFIG.atlas is set differently')
 case('a missing approved record fails', 1, lambda d: os.remove(os.path.join(d, 'tools', 'APPROVED-RELEASE.json')), 'cannot read the approved record')
 
+# 6. Round 2 (R01 review, part B): CONFIG used as a plain value (alias), other file types, inline scripts
+def put(d, rel, text, mode='w'):
+    p = os.path.join(d, rel)
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p, mode, **({} if 'b' in mode else {'encoding': 'utf8'})) as f: f.write(text)
+
+
+def add_js(line):
+    return lambda d: edit(d, LJ, lambda s: s.replace(AFTER_CFG, line + '\n' + AFTER_CFG, 1))
+
+
+case('E1 alias: var K = CONFIG; K.lens = true fails closed', 1, add_js('  var K = CONFIG; K.lens = true;'), 'CONFIG is used as a plain value')
+case('E5 alias: var K2 = CONFIG; K2.teacherName = accented fails closed', 1, add_js('  var K2 = CONFIG; K2.teacherName = "Jos\\u00e9";'), 'CONFIG is used as a plain value')
+case('return CONFIG (CONFIG handed out as a value) fails closed', 1, add_js('  function getCfg() { return CONFIG; }'), 'CONFIG is used as a plain value')
+case('destructuring var { lens } = CONFIG fails closed', 1, add_js('  var { atlas } = CONFIG;'), 'CONFIG is used as a plain value')
+case('E4 window.CONFIG.lens = true fails closed', 1, add_js('  window.CONFIG.lens = true;'), 'CONFIG is reached through window')
+case("window['CONFIG'] fails closed", 1, add_js("  window['CONFIG'].atlas = true;"), 'CONFIG is reached through a string key')
+case('E2 .mjs file with export const CONFIG = { lens: true } fails', 1, lambda d: put(d, 'site/x.mjs', 'export const CONFIG = { lens: true };\n'), 'CONFIG.lens is true')
+case('.cjs file with a CONFIG write fails', 1, lambda d: put(d, 'site/x.cjs', 'var CONFIG = { atlas: true };\n'), 'CONFIG.atlas is set differently')
+case('E2 .mjs file with a PREVIEW line fails', 1, lambda d: put(d, 'site/y.mjs', '// PREVIEW build\nexport const a = 1;\n'), 'PREVIEW marker line at site/y.mjs:1')
+case('PREVIEW in a .md file fails', 1, lambda d: put(d, 'site/notes.md', 'hello\nPREVIEW only\n'), 'PREVIEW marker line at site/notes.md:2')
+case('PREVIEW in a .map file fails', 1, lambda d: put(d, 'site/living.js.map', '{"version":3,"sourcesContent":["// PREVIEW"]}\n'), 'PREVIEW marker line at site/living.js.map:1')
+case('PREVIEW in a .htm file fails', 1, lambda d: put(d, 'site/a.htm', '<p>PREVIEW</p>\n'), 'PREVIEW marker line at site/a.htm:1')
+case('PREVIEW in a file with no extension fails', 1, lambda d: put(d, 'site/NOTES', 'PREVIEW\n'), 'PREVIEW marker line at site/NOTES:1')
+case('inline <script> in an html file with CONFIG.lens = true fails', 1,
+     lambda d: edit(d, 'site/index.html', lambda s: s.replace('</body>', '<script>\n  var CONFIG = { lens: true };\n</script>\n</body>', 1)), 'CONFIG.lens is true')
+case('inline <script> in an html file with an alias fails closed', 1,
+     lambda d: edit(d, 'site/index.html', lambda s: s.replace('</body>', '<script>var c = CONFIG; c.atlas = true;</script>\n</body>', 1)), 'site/index.html:')
+case('an html event attribute touching CONFIG fails closed', 1,
+     lambda d: edit(d, 'site/index.html', lambda s: s.replace('</body>', '<button onclick="CONFIG.lens = true">x</button>\n</body>', 1)), 'CONFIG in an event attribute')
+case('a binary file (NUL bytes) holding the bytes PREVIEW is not a text file and passes', 0,
+     lambda d: put(d, 'site/img/blob.bin', b'\x00\x01PREVIEW\x00', 'wb'), 'ok release flags')
+case('the ok line names the approved record by absolute path', 0, lambda d: None, 'match /')
+
+
 print('%d passed, %d failed' % (passed, failed))
 sys.exit(1 if failed else 0)

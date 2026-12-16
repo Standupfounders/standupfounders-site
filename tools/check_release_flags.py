@@ -3,22 +3,27 @@
 must equal what was approved (tools/APPROVED-RELEASE.json). Read only. Standard library only. No network.
 
 What it reads from the release tree (default: the repo this file sits in):
-  * every .js file under site/: each object literal assigned to CONFIG (var/let/const CONFIG = {...} or CONFIG = {...}),
+  * every script under site/ (.js, .mjs, .cjs, and each inline <script> in .html/.htm/.xhtml/.svg): each object literal assigned to CONFIG (var/let/const CONFIG = {...} or CONFIG = {...}),
     then every later write to it (CONFIG.x = v, CONFIG['x'] = v), in file order. The result is the effective default CONFIG.
     The JS is tokenised (comments, strings, regex literals and template text are skipped), so spacing, quoting of keys,
     trailing commas and !0 / !1 do not matter. A CONFIG value or write that is not a plain literal, or any other way of
-    changing CONFIG (Object.assign(CONFIG, ...), delete CONFIG.x, CONFIG.x++ ...), fails closed.
+    changing CONFIG (Object.assign(CONFIG, ...), delete CONFIG.x, CONFIG.x++ ...), fails closed. So does any use of CONFIG
+    as a plain value (var K = CONFIG, return CONFIG, var { a } = CONFIG ...), because an alias could change it unseen;
+    CONFIG reached through window/self/globalThis or by a string key (window['CONFIG']); and CONFIG inside an html
+    event attribute (onclick="CONFIG...").
   * the rights inventory: every *rights*.json under site/ (the C02 map is site/data/rights/quote-rights.json when present):
     sha256, sources counted by status, quotes counted by kind.
   * the source inventory: every file under site/data/bundle/ (approved Case Theatre scenes): sha256.
 It fails (exit 1, one plain line per difference) when any of that differs from the approved record, and always when
   * the effective CONFIG.lens is true (the Lens preview switch), or
-  * any file under site/ (js, html, css, json, txt, xml) has a line with the marker word PREVIEW (upper case).
+  * any text file under site/ (any extension or none; a file is text when its first 8 KB hold no NUL byte and are
+    valid UTF-8, so images, fonts, video and PDFs are skipped) has a line with the marker word PREVIEW (upper case).
 Exit 0 when everything is equal. Exit 2 on a usage error.
 
 Usage: python3 -I tools/check_release_flags.py [--root DIR] [--approved FILE] [--current]
   --current prints what the tree holds now (JSON) and exits 0; it never writes the approved record.
 """
+import codecs
 import hashlib
 import json
 import os
@@ -26,7 +31,12 @@ import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SCAN_EXT = ('.js', '.html', '.css', '.json', '.txt', '.xml', '.svg', '.vtt')
+JS_EXT = ('.js', '.mjs', '.cjs')
+HTML_EXT = ('.html', '.htm', '.xhtml', '.svg')
+GLOBAL_NAMES = ('window', 'self', 'globalThis', 'top', 'parent', 'frames')
+SCRIPT_RX = re.compile(r'<script\b[^>]*>(.*?)</script\s*>', re.S | re.I)
+EVENT_ATTR_RX = re.compile(r'\son[a-z]+\s*=\s*("[^"]*"|\'[^\']*\'|[^\s>]+)', re.I)
+CONFIG_RX = re.compile(r'\bCONFIG\b')
 PREVIEW_RX = re.compile(r'\bPREVIEW\b')
 
 
@@ -177,11 +187,16 @@ def config_from(src, rel):
     cfg, found, k = {}, False, 0
     while k < len(toks):
         t = toks[k]
+        if t[0] == 'str' and t[1] == 'CONFIG' and k and toks[k - 1][0] == 'p' and toks[k - 1][1] == '[':
+            raise Fail('%s:%d: CONFIG is reached through a string key ([\'CONFIG\']); the check cannot follow it' % (rel, t[2]))
         if not (t[0] == 'id' and t[1] == 'CONFIG'):
             k += 1; continue
         prev = toks[k - 1] if k else ('p', ';', 0)
-        if prev[0] == 'p' and prev[1] in ('.', '?.'):   # x.CONFIG is some other object
-            k += 1; continue
+        if prev[0] == 'p' and prev[1] in ('.', '?.'):
+            owner = toks[k - 2] if k >= 2 else ('p', ';', 0)
+            if owner[0] == 'id' and owner[1] in GLOBAL_NAMES:
+                raise Fail('%s:%d: CONFIG is reached through %s.CONFIG; the check cannot follow it' % (rel, t[2], owner[1]))
+            k += 1; continue   # x.CONFIG on any other object is not this CONFIG
         nx = toks[k + 1] if k + 1 < len(toks) else ('p', ';', t[2])
         # CONFIG = { ... }  (with or without var/let/const)
         if nx[0] == 'p' and nx[1] == '=':
@@ -212,6 +227,9 @@ def config_from(src, rel):
         # CONFIG passed somewhere it could be changed (Object.assign(CONFIG, ...), f(CONFIG) ...): fail closed
         if prev[0] == 'p' and prev[1] in ('(', ',') and not (nx[0] == 'p' and nx[1] in ('.', '[', '?.')):
             raise Fail('%s:%d: CONFIG is passed to a call; the check cannot tell what that call changes' % (rel, t[2]))
+        if not (nx[0] == 'p' and nx[1] in ('.', '[', '?.')):
+            # var K = CONFIG, return CONFIG, var { a } = CONFIG, export { CONFIG } ...: an alias could change it unseen
+            raise Fail('%s:%d: CONFIG is used as a plain value (not CONFIG.key or its own declaration); an alias could change it, so the check fails closed' % (rel, t[2]))
         k += 1
     return cfg, found
 
@@ -226,24 +244,50 @@ def walk(root):
         for f in sorted(files): yield os.path.join(d, f)
 
 
+def is_text(path):
+    with open(path, 'rb') as f: head = f.read(8192)
+    if b'\0' in head: return False
+    try:
+        codecs.getincrementaldecoder('utf-8')().decode(head, final=False)
+    except UnicodeDecodeError:
+        return False
+    return True
+
+
+def scripts_in(path, rel, text):
+    """Yields (name, source) for each place in a file that can run JS and mentions CONFIG."""
+    if path.endswith(JS_EXT):
+        yield rel, text
+    elif path.lower().endswith(HTML_EXT):
+        for m in SCRIPT_RX.finditer(text):
+            body = m.group(1)
+            if CONFIG_RX.search(body):
+                line = text.count('\n', 0, m.start(1))   # keep line numbers true to the html file
+                yield rel, '\n' * line + body
+        for m in EVENT_ATTR_RX.finditer(text):
+            if CONFIG_RX.search(m.group(1)):
+                raise Fail('%s:%d: CONFIG in an event attribute; the check cannot read it' % (rel, text.count('\n', 0, m.start()) + 1))
+
+
 def current(root):
     site = os.path.join(root, 'site')
     if not os.path.isdir(site): raise Fail('no site/ folder under ' + root)
     cfg, cfg_files, preview = {}, [], []
     for p in walk(site):
         rel = os.path.relpath(p, root).replace(os.sep, '/')
-        if p.endswith(SCAN_EXT):
+        if is_text(p):
             with open(p, encoding='utf8', errors='replace') as f: text = f.read()
             for ln, s in enumerate(text.splitlines(), 1):
                 if PREVIEW_RX.search(s): preview.append('%s:%d' % (rel, ln))
-            if p.endswith('.js') and 'CONFIG' in text:
-                c, found = config_from(text, rel)
+            if 'CONFIG' not in text: continue
+            for name, src in scripts_in(p, rel, text):
+                c, found = config_from(src, name)
                 if found or c:
                     for key, v in c.items():
                         if key in cfg and cfg[key] != v:
                             raise Fail('CONFIG.%s is set differently in two files (%s)' % (key, rel))
                         cfg[key] = v
-                    cfg_files.append(rel)
+                    if rel not in cfg_files: cfg_files.append(rel)
     rights = {}
     for p in walk(site):
         rel = os.path.relpath(p, root).replace(os.sep, '/')
@@ -327,11 +371,11 @@ def main(argv):
     except Fail as e:
         print('FAIL release flags: ' + str(e)); return 1
     if diffs:
-        print('FAIL release flags: %d difference(s) from %s' % (len(diffs), os.path.relpath(approved, root)))
+        print('FAIL release flags: %d difference(s) from %s' % (len(diffs), approved))
         for d in diffs: print('- ' + d)
         return 1
     print('ok release flags: CONFIG (%d flags in %s), rights inventory (%d files), source bundle (%d files) match %s; no PREVIEW line; CONFIG.lens not on'
-          % (len(cur['config']), ', '.join(cur['config_files']), len(cur['rights']), len(cur['bundle']), os.path.relpath(approved, root)))
+          % (len(cur['config']), ', '.join(cur['config_files']), len(cur['rights']), len(cur['bundle']), approved))
     return 0
 
 
