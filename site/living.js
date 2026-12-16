@@ -1694,7 +1694,7 @@
       }
       if (r.state === 'planned') act.appendChild(button('I\u2019m doing it now', isDue() ? 'btn ghost' : 'btn', function () { move(r, 'started'); recOpen = true; drawState(); drawObserve(); }));
       if (r.state === 'draft' || r.state === 'planned') act.appendChild(button('I chose not to do this', 'lp-link', function () {
-        clear(declineW); declineW.hidden = false; var w = el('div', 'lp-field'); var l = el('label', null, 'Why not? (optional)'); l.setAttribute('for', 'fx-decl'); w.appendChild(l); var t = el('textarea'); t.id = 'fx-decl'; t.rows = 2; w.appendChild(t); declineW.appendChild(w);
+        clear(declineW); declineW.hidden = false; var w = el('div', 'lp-field'); var l = el('label', null, 'Why not? (optional)'); l.setAttribute('for', 'fx-decl'); w.appendChild(l); var t = el('textarea'); t.id = 'fx-decl'; t.rows = 2; t.maxLength = MAXS; w.appendChild(t); declineW.appendChild(w);
         declineW.appendChild(button('Save my choice', 'btn', function () { r.data.declineWhy = t.value.slice(0, MAXS); move(r, 'declined'); declineW.hidden = true; drawState(); drawObserve(); toast('Saved. Choosing not to act is a real decision.'); })); t.focus();
       }));
       if (r.state === 'declined' || r.state === 'stopped') act.appendChild(button('Reopen as a draft', 'btn ghost', function () { move(r, 'draft'); drawState(); drawObserve(); }));
