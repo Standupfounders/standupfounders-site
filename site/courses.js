@@ -304,6 +304,48 @@
     r.onload = function () {
       try {
         var o = JSON.parse(r.result); if (!o || o.app !== 'Stand Up Founders' || !o.data) throw new Error('not a Stand Up progress file');
+        // I05: refuse a file that holds keys or values a Stand Up export never writes, instead of importing it with those parts dropped. Nothing is changed when refused.
+        (function () {
+          var FILE_MAX = 2000000, TEXT_MAX = 100000;
+          if (String(r.result).length > FILE_MAX) throw new Error('the file is too large to be a Stand Up progress file');
+          function own(x, k) { return Object.prototype.hasOwnProperty.call(x, k); }
+          function scan(x, depth) {
+            if (depth > 12) throw new Error('the file is nested too deeply');
+            if (typeof x === 'string') { if (x.length > TEXT_MAX) throw new Error('the file holds a text longer than any saved answer can be');
+              return; }
+            if (!x || typeof x !== 'object') return;
+            if (own(x, '__proto__') || own(x, 'constructor') || own(x, 'prototype')) throw new Error('the file holds a key a Stand Up progress file never has');
+            (Array.isArray(x) ? x : Object.keys(x).map(function (k) { return x[k]; })).forEach(function (v) { scan(v, depth + 1); });
+          }
+          scan(o, 0);
+          if (typeof o.data !== 'object' || Array.isArray(o.data)) throw new Error('not a Stand Up progress file');
+          var isObj = function (v) { return !!v && typeof v === 'object' && !Array.isArray(v); };
+          var idOk = /^[A-Za-z0-9_-]+$/;
+          var cd = o.data[KEY];
+          if (cd !== undefined) {
+            if (!isObj(cd)) throw new Error('the course progress in the file has the wrong shape');
+            ['items', 'ex', 'check', 'lc', 'watched', 'days'].forEach(function (f) { if (cd[f] !== undefined && !isObj(cd[f])) throw new Error('the course progress in the file has the wrong shape (' + f + ')'); });
+            if (isObj(cd.items)) Object.keys(cd.items).forEach(function (id) { if (typeof cd.items[id] !== 'string') throw new Error('a lesson state in the file is not text'); });
+            if (isObj(cd.ex)) Object.keys(cd.ex).forEach(function (id) { if (typeof cd.ex[id] !== 'string') throw new Error('an exercise answer in the file is not text'); });
+            if (isObj(cd.lc)) Object.keys(cd.lc).forEach(function (id) { if (!isObj(cd.lc[id])) throw new Error('a saved place in the file has the wrong shape'); });
+            if (cd.last !== undefined && cd.last !== null && !isObj(cd.last)) throw new Error('the last lesson in the file has the wrong shape');
+            if (cd.start !== undefined && cd.start !== null && typeof cd.start !== 'string') throw new Error('the start date in the file is not text');
+          }
+          var ed = o.data[EKEY];
+          if (ed !== undefined) {
+            if (!isObj(ed)) throw new Error('the daily goal and badges in the file have the wrong shape');
+            ['daily', 'badges', 'seen'].forEach(function (f) { if (ed[f] !== undefined && !isObj(ed[f])) throw new Error('the daily goal and badges in the file have the wrong shape (' + f + ')'); });
+          }
+          var pd2 = o.data[PKEY];
+          if (pd2 !== undefined && !isObj(pd2)) throw new Error('the business plan answers in the file have the wrong shape');
+          var ld2 = o.data[LKEY];
+          if (ld2 !== undefined) {
+            if (!isObj(ld2)) throw new Error('the Journal in the file has the wrong shape');
+            ['records', 'trash'].forEach(function (f) { if (ld2[f] !== undefined && !Array.isArray(ld2[f])) throw new Error('the Journal in the file has the wrong shape (' + f + ')'); });
+          }
+          var xd = o.data[CKEY];
+          if (xd !== undefined && !isObj(xd)) throw new Error('the Lens choices in the file have the wrong shape');
+        })();
         // fix round 1: a file is accepted if it holds at least one known key (courses progress, engage, plan).
         // Everything is checked first, so a refused file changes nothing. A key that is absent (or fails its check) is kept as it is in this browser.
         var cd = o.data[KEY], hasC = !!(cd && cd.schema === 1 && typeof cd === 'object');
