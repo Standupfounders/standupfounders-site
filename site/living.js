@@ -1886,9 +1886,9 @@
     }
     function editInline(li, r, after) {
       after = after || draw;
-      clear(li); var w = el('div', 'lp-field'); var l = el('label', null, 'Edit ' + TYPEWORD[r.type].toLowerCase()); l.setAttribute('for', 'ed-' + r.id); w.appendChild(l); var t = el('textarea'); t.id = 'ed-' + r.id; t.rows = 4; t.value = r.data.text || ''; w.appendChild(t); li.appendChild(w);
+      clear(li); var w = el('div', 'lp-field'); var l = el('label', null, 'Edit ' + TYPEWORD[r.type].toLowerCase()); l.setAttribute('for', 'ed-' + r.id); w.appendChild(l); var t = el('textarea'); t.id = 'ed-' + r.id; t.rows = 4; t.value = r.data.text || ''; t.maxLength = Math.max(MAXS, t.value.length); w.appendChild(t); li.appendChild(w);
       var a = el('div', 'lp-actions lp-small'); li.appendChild(a);
-      a.appendChild(button('Save', 'btn', function () { r = find(r.id) || r; var v = t.value.trim(); if (!v) { toast('Nothing to save: the text is empty. Use Delete to remove it.'); t.focus(); return; } if (r.type === 'principle' && (r.data.text || '') && r.data.text !== v) r.versions = (r.versions || []).concat({ text: r.data.text, at: r.updated || r.created || nowISO() }).slice(-20);   // R05: the previous wording is kept as a version with its date
+      a.appendChild(button('Save', 'btn', function () { r = find(r.id) || r; var v = t.value.trim(); if (!v) { toast('Nothing to save: the text is empty. Use Delete to remove it.'); t.focus(); return; } if (v.length > Math.max(MAXS, (r.data.text || '').length)) { toast('This is longer than ' + MAXS.toLocaleString('en-US') + ' characters. Shorten it to save. Nothing was changed.'); t.focus(); return; } if (r.type === 'principle' && (r.data.text || '') && r.data.text !== v) r.versions = (r.versions || []).concat({ text: r.data.text, at: r.updated || r.created || nowISO() }).slice(-20);   // R05: the previous wording is kept as a version with its date
           r.data.text = v; r.title = v.slice(0, 300); touch(r); if (r.type === 'principle' && canMove('principle', r.state, 'revised')) { r.state = 'revised'; r.history.push({ s: 'revised', at: r.updated }); } persist(); after(); toast('Saved.'); }));
       a.appendChild(button('Cancel', 'btn ghost', function () { after(); })); t.focus();
     }
