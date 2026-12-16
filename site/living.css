@@ -272,7 +272,7 @@ details.lp-setup[open]{padding-bottom:24px}
 .lp-steps a.lp-done::before{content:"\2713";background:var(--sage);color:#fff;border-color:var(--sage)}
 .lp-steps a.lp-now{color:var(--ink);font-weight:600;border-left-color:var(--metal)}
 .lp-steps a.lp-off{opacity:.45;cursor:not-allowed}
-.lp-allbtn{font-size:.85rem;font-weight:400}
+.lp-allbtn{font-size:.85rem;font-weight:400;min-height:44px}
 .lp-stage .lp-block{display:none;border-top:2px solid var(--ink);padding-top:26px}
 .lp-stage .lp-block.lp-cur,.lp-all .lp-stage .lp-block{display:block}
 .lp-all .lp-stepnav{display:none}
@@ -451,7 +451,7 @@ details.lp-revisit .lp-actions{margin-top:0;gap:0 20px}
  .lp-segs .lp-seg-done{background:var(--sage)}
  .lp-segs .lp-seg-now{background:var(--metal)}
  .lp-dr{margin-top:20px}
- .lp-allbtn{min-height:40px;padding:6px 0}
+ .lp-allbtn{min-height:44px;padding:6px 0}
 }
 .lp-door-art{background:#1a1f2b}
 /* 10. navigation + footer */

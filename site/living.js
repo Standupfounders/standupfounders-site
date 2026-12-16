@@ -48,6 +48,49 @@
     if (!s || typeof s !== 'object' || typeof s.href !== 'string' || !ROUTE.test(s.href)) return null;
     return { href: s.href, title: str(s.title, 300), course: str(s.course, 80) };
   }
+  /* ---------- R01 (M3) "Challenge this": the no-AI template version ----------
+     Three fixed questions per kind of assumption, written by the Stand Up team as general thinking prompts. The student picks the kind;
+     the site never reads their words to pick one. Nothing here calls a model or sends anything, and nothing is saved until the student presses Save. */
+  var CHALLENGE = [
+    { id: 'people', label: 'About people', qs: ['What have they said or done that supports this?', 'How could you find out if they see it differently?', 'What changes if one of them acts otherwise?'] },
+    { id: 'money', label: 'About money', qs: ['Where does this number come from?', 'What happens if it costs more or brings in less?', 'What could you check before any money is spent?'] },
+    { id: 'time', label: 'About time', qs: ['What is this timing based on?', 'What happens if it takes twice as long?', 'What has to happen first, and who controls it?'] },
+    { id: 'market', label: 'About customers or the market', qs: ['Who have you heard this from directly?', 'What would someone who says no tell you?', 'What small test could show whether it holds?'] },
+    { id: 'self', label: 'About yourself', qs: ['When have you done something like this before?', 'What would someone who knows you well say about it?', 'What would you need to learn, or get help with?'] },
+    { id: 'other', label: 'Something else', qs: ['What is this belief based on?', 'What would you notice if it were wrong?', 'How could you check it soon?'] }
+  ];
+  var CHALLENGE_IDS = CHALLENGE.map(function (c) { return c.id; }), CHMAX = 12, CHAT = /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/;
+  function challengeOf(type) { for (var i = 0; i < CHALLENGE.length; i++) if (CHALLENGE[i].id === type) return { id: CHALLENGE[i].id, label: CHALLENGE[i].label, qs: CHALLENGE[i].qs.slice() }; return null; }
+  /* the credit line shown above the questions: the team wrote them; they are not the teacher's words */
+  function challengeCredit() { return 'General thinking questions written by the ' + CONFIG.schoolName + ' team, not ' + CONFIG.teacherName + '’s words.'; }
+  /* each line the student wrote under "What you're assuming" is one assumption (split on line breaks only; the words are not read) */
+  function assumptionList(text) { return String(text || '').split(/\r?\n/).map(function (x) { return x.replace(/\s+/g, ' ').trim(); }).filter(Boolean).slice(0, CHMAX); }
+  /* the rows step 3 lists: each current line, then any saved challenge whose line the student has since edited or deleted (gone: true),
+     so it can still be opened and removed. Compares whole lines only; the words are not read. */
+  function challengeRows(text, challenges) {
+    var list = assumptionList(text), saved = Array.isArray(challenges) ? challenges : [];
+    var rows = list.map(function (a) { return { a: a, had: saved.filter(function (x) { return x.a === a; })[0] || null, gone: false }; });
+    saved.forEach(function (x) { if (list.indexOf(x.a) < 0) rows.push({ a: x.a, had: x, gone: true }); });
+    return rows;
+  }
+  function cleanChallenges(a) {
+    return a.slice(0, CHMAX).filter(function (x) { return x && typeof x === 'object' && CHALLENGE_IDS.indexOf(x.type) >= 0 && typeof x.a === 'string' && x.a.trim(); })
+      .map(function (x) { var ans = Array.isArray(x.answers) ? x.answers : []; return { a: str(x.a, 1000), type: x.type, answers: [0, 1, 2].map(function (i) { return str(ans[i]); }), at: typeof x.at === 'string' && CHAT.test(x.at) ? x.at.slice(0, 40) : '' }; });
+  }
+  /* Save: stores the student's answers with the kind they picked on the decision itself (export, delete and the Journal follow the record).
+     Refuses (and changes nothing) without a decision, a kind from the list, the assumption's words, or at least one answer. */
+  function saveChallenge(r, a, type, answers, at) {
+    if (!r || r.type !== 'decision' || !r.data || CHALLENGE_IDS.indexOf(type) < 0) return false;
+    a = str(String(a || '').replace(/\s+/g, ' ').trim(), 1000); if (!a) return false;
+    var ans = [0, 1, 2].map(function (i) { return str(answers && answers[i]); }); if (!ans.some(function (x) { return x.trim(); })) return false;
+    var list = (Array.isArray(r.data.challenges) ? r.data.challenges : []).filter(function (x) { return x.a !== a; });
+    list.push({ a: a, type: type, answers: ans, at: typeof at === 'string' && CHAT.test(at) ? at : '' }); r.data.challenges = list.slice(-CHMAX); return true;
+  }
+  function removeChallenge(r, a) {
+    if (!r || r.type !== 'decision' || !Array.isArray(r.data.challenges)) return false;
+    var n = r.data.challenges.length, list = r.data.challenges.filter(function (x) { return x.a !== a; }); if (list.length === n) return false;
+    if (list.length) r.data.challenges = list; else delete r.data.challenges; return true;
+  }
   function cleanRecord(r) {
     if (!r || typeof r !== 'object' || TYPES.indexOf(r.type) < 0 || typeof r.id !== 'string' || !ID.test(r.id)) return null;
     var st = TRANS[r.type][r.state] ? r.state : null; if (!st) return null;
@@ -56,6 +99,7 @@
     FIELDS[r.type].forEach(function (f) { if (typeof d[f] === 'string' && d[f]) o.data[f] = str(d[f]); });
     if (o.data.reviewOn && !DATE.test(o.data.reviewOn)) delete o.data.reviewOn;
     if (r.type === 'decision' && Array.isArray(d.options)) o.data.options = d.options.slice(0, 8).filter(function (x) { return x && typeof x === 'object'; }).map(function (x) { return { text: str(x.text, 1000), protects: str(x.protects, 1000), risks: str(x.risks, 1000) }; });
+    if (r.type === 'decision' && Array.isArray(d.challenges)) { var cc = cleanChallenges(d.challenges); if (cc.length) o.data.challenges = cc; }   // R01 (M3): only what the student saved
     if (r.type === 'experiment' && Array.isArray(d.bounds)) o.data.bounds = d.bounds.slice(0, 4).map(function (b) { return b === true; });
     if (r.type === 'case') {
       if (Array.isArray(d.attempts)) o.data.attempts = d.attempts.slice(0, 12).filter(function (x) { return x && typeof x === 'object'; }).map(function (x) { return { choice: str(x.choice, 20), own: str(x.own), missing: str(x.missing), say: str(x.say), at: str(x.at, 40) }; });
@@ -332,7 +376,7 @@
     }
     return { list: list, include: include, exclude: exclude, edit: edit, revokeAll: revokeAll, 'delete': del, forRequest: forRequest };
   }
-  var Core = { LKEY: LKEY, CKEY: CKEY, CDAYS: CDAYS, cfresh: cfresh, cclean: cclean, contextStore: contextStore, ctxOrigin: ctxOrigin, suggestPrinciples: suggestPrinciples, manualText: manualText, evidenceKind: evidenceKind, stampFirst: stampFirst, HCAP: HCAP, shareKind: shareKind, shareFilter: shareFilter, fresh: fresh, clean: clean, cleanRecord: cleanRecord, canMove: canMove, recommend: recommend, matchLessons: matchLessons, tokens: tokens, addDays: addDays, ymd: ymd, dayNum: dayNum, uid: uid, ics: ics, openRecords: openRecords, TRANS: TRANS, FIRST: FIRST, sceneOf: sceneOf, caseHref: caseHref, sceneIdOf: sceneIdOf, bundleRows: bundleRows, bundleScene: bundleScene };
+  var Core = { LKEY: LKEY, CKEY: CKEY, CDAYS: CDAYS, cfresh: cfresh, cclean: cclean, contextStore: contextStore, ctxOrigin: ctxOrigin, suggestPrinciples: suggestPrinciples, manualText: manualText, evidenceKind: evidenceKind, stampFirst: stampFirst, HCAP: HCAP, shareKind: shareKind, shareFilter: shareFilter, fresh: fresh, clean: clean, cleanRecord: cleanRecord, canMove: canMove, recommend: recommend, matchLessons: matchLessons, tokens: tokens, addDays: addDays, ymd: ymd, dayNum: dayNum, uid: uid, ics: ics, openRecords: openRecords, TRANS: TRANS, FIRST: FIRST, sceneOf: sceneOf, caseHref: caseHref, sceneIdOf: sceneIdOf, bundleRows: bundleRows, bundleScene: bundleScene, CHALLENGE: CHALLENGE, challengeOf: challengeOf, challengeCredit: challengeCredit, assumptionList: assumptionList, challengeRows: challengeRows, saveChallenge: saveChallenge, removeChallenge: removeChallenge };
   if (typeof module !== 'undefined' && module.exports) { module.exports = Core; return; }
 
   /* ---------------- browser part ---------------- */
@@ -1024,7 +1068,55 @@
     var b3 = block(left, 'dr-3', '3', 'What you know');
     b3.appendChild(field('What you know', 'Facts you could show someone.', 'textarea', r, 'facts'));
     b3.appendChild(field('What you don\u2019t know yet', null, 'textarea', r, 'unknowns'));
-    b3.appendChild(field('What you\u2019re assuming', 'The beliefs this decision rests on. Which one would hurt most if it were wrong?', 'textarea', r, 'assumptions'));
+    b3.appendChild(field('What you’re assuming', 'The beliefs this decision rests on, one per line. Which one would hurt most if it were wrong?', 'textarea', r, 'assumptions', { after: function () { if (!chOpen) drawChallenge(); } }));
+    /* R01-UI (M3): "Challenge this", optional and closed by default. The student picks the kind of assumption; three fixed questions follow.
+       Skip and No thanks change nothing; only Save (and Remove) write to the decision. No request, no model, works with the Lens off. */
+    var chWrapC = el('div', 'lp-field'); b3.appendChild(chWrapC);
+    var chOpen = null, chDeclined = false;
+    function drawChallenge() {
+      clear(chWrapC); if (chDeclined) return;
+      var rows = challengeRows(r.data.assumptions, r.data.challenges);
+      if (!rows.length) return;
+      chWrapC.appendChild(el('span', 'label', 'Challenge an assumption (optional)'));
+      chWrapC.appendChild(el('p', 'lp-hint', 'Pick one belief and answer three short questions about it. Nothing is kept unless you press Save.'));
+      var ul = el('ul', 'lp-list');
+      rows.forEach(function (row) {
+        var a = row.a, had = row.had, li = el('li'); li.appendChild(el('span', null, a));
+        if (chOpen && chOpen.a === a) { li.appendChild(challengePanel(a, had)); ul.appendChild(li); return; }
+        if (had) li.appendChild(el('span', 'lp-meta', 'Challenged · ' + challengeOf(had.type).label + (row.gone ? ' · no longer in your list' : '')));
+        li.appendChild(button(had ? 'See or change' : 'Challenge this', 'lp-link', function () { chOpen = { a: a, type: had ? had.type : '', answers: had ? had.answers.slice() : ['', '', ''] }; drawChallenge(); }));
+        ul.appendChild(li);
+      });
+      chWrapC.appendChild(ul);
+      if (!chOpen) chWrapC.appendChild(button('No thanks, hide this', 'lp-link', function () { chDeclined = true; drawChallenge(); }));
+    }
+    function challengePanel(a, had) {
+      var pn = el('div', 'lp-compare'), qs = el('div'), sk = el('div', 'lp-actions');
+      pn.appendChild(radios('What kind of assumption is it?', 'dr-ch-' + r.id, CHALLENGE.map(function (c) { return [c.id, c.label]; }), chOpen.type, function (v) { chOpen.type = v; if (sk.parentNode) sk.parentNode.removeChild(sk); drawQs(); }));
+      pn.appendChild(qs);
+      function drawQs() {
+        clear(qs); var c = challengeOf(chOpen.type); if (!c) return;
+        qs.appendChild(el('p', 'lp-hint', challengeCredit()));
+        c.qs.forEach(function (q, i) {
+          var w = el('div', 'lp-field'), id = 'dr-chq-' + r.id + '-' + i, lb = el('label', null, q), ta = el('textarea'); lb.setAttribute('for', id); ta.id = id; ta.rows = 2; ta.maxLength = MAXS; ta.value = chOpen.answers[i] || '';
+          ta.addEventListener('input', function () { chOpen.answers[i] = ta.value.slice(0, MAXS); });
+          w.appendChild(lb); w.appendChild(ta); qs.appendChild(w);
+        });
+        var err = errorBox(); qs.appendChild(err);
+        var ac = el('div', 'lp-actions'); qs.appendChild(ac);
+        ac.appendChild(button('Save', 'btn', function () {
+          if (!saveChallenge(r, a, chOpen.type, chOpen.answers, nowISO())) { sayError(err, 'Answer at least one question to save, or press Skip.'); return; }
+          touch(r); persist(); chOpen = null; drawChallenge(); drawReview(); toast('Saved with this decision.');
+        }));
+        ac.appendChild(button('Skip', 'btn ghost', function () { chOpen = null; drawChallenge(); }));
+        if (had) ac.appendChild(button('Remove', 'lp-link', function () { if (removeChallenge(r, a)) { touch(r); persist(); } chOpen = null; drawChallenge(); drawReview(); toast('Removed.'); }));
+      }
+      drawQs();
+      if (!chOpen.type) { sk.appendChild(button('Skip', 'btn ghost', function () { chOpen = null; drawChallenge(); })); pn.appendChild(sk); }
+      return pn;
+    }
+    drawChallenge();
+    /* /R01-UI */
     var b4 = block(right, 'dr-4', '4', 'Before you choose');
     b4.appendChild(radios('How easy is it to undo?', 'dr-rev-' + r.id, [['easy', 'Easy to undo'], ['partly', 'Partly'], ['hard', 'Hard to undo'], ['unsure', 'Not sure']], r.data.reversible || '', function (v) { r.data.reversible = v; touch(r); persist(); }));
     b4.appendChild(field('Who does it affect, and how?', 'Roles are enough, e.g. \u201cmy team\u201d, \u201ca client\u201d.', 'textarea', r, 'affects', { rows: 2 }));
@@ -1112,6 +1204,7 @@
       var hs = r.history || [], when = '', ch = chosenText(), wasChosen = false;
       for (var hi = hs.length - 1; hi >= 0; hi--) { if (hs[hi].s === 'chosen' || hs[hi].s === 'deferred') { when = localDay(hs[hi].at); wasChosen = hs[hi].s === 'chosen'; break; } }
       if (when && (ch || !wasChosen)) { var ec = el('div', 'lp-echo'); ec.appendChild(el('p', 'lp-echo-k', wasChosen ? 'On ' + longDate(when) + ', you chose' : 'On ' + longDate(when) + ', you deferred this decision')); if (wasChosen) ec.appendChild(el('p', 'lp-echo-c', ch)); b6.appendChild(ec); }
+      challengedList(r, b6);   // R01 (M3): the assumptions the student challenged, with their own answers
       if (r.state === 'reviewed' && r.data.compare) b6.appendChild(resultLine(r));   // v5: once saved, what you expected and how it went, as one ruled pair
       else if (r.data.prediction) { var pv = el('div', 'lp-compare'); pv.appendChild(el('span', 'label', 'You expected')); pv.appendChild(el('p', null, r.data.prediction)); b6.appendChild(pv); }
       b6.appendChild(radios('How did it turn out?', 'dr-cmp-' + r.id, [['as', 'About as I expected'], ['diff', 'Differently'], ['unknown', 'Too early to tell'], ['noact', 'I didn\u2019t act'], ['changed', 'I changed my mind']], r.data.compare || '', function (v) { r.data.compare = v; touch(r); persist(); var ol = b6.querySelector('.lp-result'); if (ol) ol.parentNode.replaceChild(resultLine(r), ol); }));
@@ -1176,6 +1269,13 @@
     });
     return b;
   }
+  /* R01 (M3): the saved challenges, shown at the look-back. The questions are the team's; the answers are the student's own words. */
+  function challengedList(r, into) {
+    var cs = r.data.challenges || []; if (!cs.length) return;
+    var w = el('div', 'lp-compare'); w.appendChild(el('span', 'label', 'Assumptions you challenged'));
+    cs.forEach(function (c) { var k = challengeOf(c.type); w.appendChild(el('p', null, '“' + c.a + '”')); w.appendChild(el('p', 'lp-meta', k.label + (c.at ? ' · ' + niceDate(c.at) : ''))); k.qs.forEach(function (q, i) { if (c.answers[i]) { w.appendChild(el('p', 'lp-meta', q)); w.appendChild(el('p', null, c.answers[i])); } }); });
+    w.appendChild(el('p', 'lp-hint', challengeCredit())); into.appendChild(w);
+  }
   function recordText(r) {
     var L = [], d = r.data; L.push('Stand Up Founders \u2014 ' + TYPEWORD[r.type] + ' (' + stateWords(r) + ')'); L.push('Saved ' + niceDate(r.updated) + '. This file holds your private notes: keep it somewhere safe.'); L.push('');
     function add(k, v) { if (v) { L.push(k + ':'); L.push(v); L.push(''); } }
@@ -1183,7 +1283,7 @@
     if (r.type === 'decision') {
       add('Decision', d.question); add('Outcome wanted', d.outcome);
       (d.options || []).forEach(function (o, i) { add('Option ' + (i + 1) + (String(i) === d.choice ? ' (chosen)' : ''), [o.text, o.protects ? 'Protects: ' + o.protects : '', o.risks ? 'Risks: ' + o.risks : ''].filter(Boolean).join('\n')); });
-      add('What I know', d.facts); add('What I don\u2019t know', d.unknowns); add('Assumptions', d.assumptions); add('Undo', d.reversible); add('Who it affects', d.affects); add('Prediction', d.prediction); add('What would change my mind', d.changeMind); add('Next step', d.next); add('Look back on', d.reviewOn); add('How it turned out', d.compare); add('What happened', d.actual); add('What I take from it', d.learned);
+      add('What I know', d.facts); add('What I don\u2019t know', d.unknowns); add('Assumptions', d.assumptions); (d.challenges || []).forEach(function (c) { var k = challengeOf(c.type); add('Challenged assumption (' + k.label + ')', [c.a].concat(k.qs.map(function (q, i) { return c.answers[i] ? q + '\n' + c.answers[i] : ''; })).filter(Boolean).join('\n')); }); add('Undo', d.reversible); add('Who it affects', d.affects); add('Prediction', d.prediction); add('What would change my mind', d.changeMind); add('Next step', d.next); add('Look back on', d.reviewOn); add('How it turned out', d.compare); add('What happened', d.actual); add('What I take from it', d.learned);
     } else if (r.type === 'experiment') {
       add('Question', d.question); add('Action', d.action); add('Prediction', d.prediction); add('Time', d.minutes ? d.minutes + ' minutes' : ''); add('Evidence to look for', d.evidence); add('Look back on', d.reviewOn); add('Why I chose not to', d.declineWhy); add('What happened', d.happened); add('Unexpected', d.surprise); add('Confidence', d.confidence); add('Conclusion', d.conclusion); add('Still open', d.open); add('Principle', d.principle);
     } else if (r.type === 'case') {
