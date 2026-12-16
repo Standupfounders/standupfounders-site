@@ -1141,7 +1141,7 @@
     }
     if (JUMP === r.id) recOpen = true;
     drawState(); drawObserve();
-    if (JUMP === r.id) { JUMP = null; var sj = obs.querySelector('summary') || obs.querySelector('h2'); if (sj) { setTimeout(function () { try { sj.focus({ preventScroll: true }); } catch (x) {} window.scrollTo(0, Math.max(0, obs.getBoundingClientRect().top + window.scrollY - 90)); }, 0); } }
+    if (JUMP === r.id) { JUMP = null; var sj = obs.querySelector('summary') || obs.querySelector('h2'); if (sj) { setTimeout(function () { try { sj.setAttribute('data-su-placed', '1'); sj.focus({ preventScroll: true }); } catch (x) {} window.scrollTo(0, Math.max(0, obs.getBoundingClientRect().top + window.scrollY - 90)); }, 0); } }
     var foot = el('div', 'lp-foot'); rootEl.appendChild(foot);
     foot.appendChild(button('Download this experiment (.txt)', 'lp-link', function () { download('stand-up-experiment.txt', recordText(r), 'text/plain'); }));
     foot.appendChild(deleteBtn(r));
