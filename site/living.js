@@ -1332,25 +1332,35 @@
         var ckd = el('details', 'lp-setup lp-checkd'); ckd.open = true;   // R02: the self-check and the comparison are the debrief, so the fold opens (it stays optional)
         var cks = el('summary', null, 'Check your response (optional)'); cks.appendChild(el('span', 'lp-sub', 'Four short questions about what you did in this scene')); ckd.appendChild(cks);
         var rb = el('div', 'lp-rubric lp-sentences'); ckd.appendChild(rb);
-        rb.appendChild(el('p', 'lp-meta lp-rb-who', 'Fictional scene. These criteria were written by the Stand Up team for practice.'));   // R02: who wrote the criteria, and the fiction label again beside the debrief
-        rb.appendChild(el('p', 'lp-hint', 'A check of observable choices in this scene, not a score of you. You can disagree with it.'));
+        rb.appendChild(el('p', 'lp-hint', 'Fictional scene. A check of observable choices, written by the Stand Up team for practice. It is not a score of you, and you can disagree with it.'));   // R02 round 2: one hint, with the fiction label and who wrote the criteria
         var ai = r.data.attempts.length - 1; if (!a.rb) a.rb = ai === 0 || !r.data.attempts.some(function (x) { return x.rb; }) ? JSON.parse(JSON.stringify(r.data.rubric)) : {};   // R02: an attempt saved before per-attempt checks takes the old record-level answers once
-        sc.rubric.forEach(function (k) { var row = el('div', 'lp-srow'); rb.appendChild(row); row.appendChild(radios(k[1] + ': ' + k[2], 'rb-' + k[0], [['0', 'Not yet'], ['1', 'Partly'], ['2', 'Clearly']], a.rb[k[0]] || '', function (v) { a.rb[k[0]] = v; r.data.rubric[k[0]] = v; touch(r); persist(); drawCmp(); }, 'lp-seg')); });
-        /* R02: compare this attempt with the alternative one, criterion by criterion, in the student's own ratings. No model, no score. */
-        var cmpW = el('div', 'lp-debrief lp-cmp'); cmpW.setAttribute('aria-live', 'polite'); rb.appendChild(cmpW);
+        sc.rubric.forEach(function (k) { var row = el('div', 'lp-srow'); rb.appendChild(row); row.appendChild(radios(k[1] + ': ' + k[2], 'rb-' + k[0], [['0', 'Not yet'], ['1', 'Partly'], ['2', 'Clearly']], a.rb[k[0]] || '', function (v) { a.rb[k[0]] = v; r.data.rubric[k[0]] = v; touch(r); persist(); drawCmp(k[0]); }, 'lp-seg')); });
+        /* R02: compare this attempt with the alternative one, criterion by criterion, in the student's own ratings. No model, no score.
+           Round 2: it sits after the self-check, outside .lp-sentences; the picker is built once so focus stays on it; only the rows are redrawn; one short status line speaks the one change. */
+        var cmpW = el('div', 'lp-debrief lp-cmp'); ckd.appendChild(cmpW);
+        cmpW.appendChild(el('h3', 'lp-h3', 'Compare with your other attempt'));
         var cmpJ = altAttempt(r.data.attempts, ai);
         var aLabel = function (x) { var cc = sc.choices.filter(function (y) { return y.id === x.choice; })[0]; return cc ? cc.label : 'My own response: ' + (x.own || ''); };
-        var drawCmp = function () {
-          clear(cmpW);
-          cmpW.appendChild(el('h3', 'lp-h3', 'Compare with your other attempt'));
-          if (cmpJ < 0) { cmpW.appendChild(el('p', 'lp-hint', 'Choose “Try another approach”, then answer the same questions, to compare the two attempts here.')); return; }
-          var others = []; r.data.attempts.forEach(function (x, n) { if (n !== ai) others.push([String(n), 'Attempt ' + (n + 1)]); });
-          if (others.length > 1) cmpW.appendChild(radios('Compare with', 'rb-cmp', others, String(cmpJ), function (v) { cmpJ = +v; drawCmp(); }, 'lp-seg'));
-          var oq = el('p', 'lp-meta'); oq.appendChild(tn('Attempt ' + (cmpJ + 1) + ': ')); oq.appendChild(el('span', null, aLabel(r.data.attempts[cmpJ]))); cmpW.appendChild(oq);
+        var cmpPick = el('div', 'lp-cmp-pick'); cmpW.appendChild(cmpPick);
+        var cmpBody = el('div', 'lp-cmp-body'); cmpW.appendChild(cmpBody);
+        var cmpRows = el('div'); cmpBody.appendChild(cmpRows);
+        var cmpSt = el('p', 'lp-meta'); cmpSt.setAttribute('role', 'status'); cmpBody.appendChild(cmpSt);   // stays in place between redraws, so the change it holds is announced
+        var others = []; r.data.attempts.forEach(function (x, n) { if (n !== ai) others.push([String(n), 'Attempt ' + (n + 1)]); });
+        if (cmpJ >= 0 && others.length > 1) cmpPick.appendChild(radios('Compare with', 'rb-cmp', others, String(cmpJ), function (v) { cmpJ = +v; drawCmp(); }, 'lp-seg'));
+        var drawCmp = function (changed) {
+          clear(cmpRows); cmpSt.textContent = '';
+          if (cmpJ < 0) { cmpRows.appendChild(el('p', 'lp-hint', 'Choose “Try another approach”, then answer the same questions, to compare the two attempts here.')); return; }
+          var oq = el('p', 'lp-meta'); oq.appendChild(tn('Attempt ' + (cmpJ + 1) + ': ')); oq.appendChild(el('span', null, aLabel(r.data.attempts[cmpJ]))); cmpRows.appendChild(oq);
           var rows = compareAttempts(sc.rubric, r.data.attempts, ai, cmpJ), ul = el('ul', 'lp-list');
-          rows.forEach(function (x) { var li = el('li'); li.appendChild(el('b', null, x.label + ': ')); li.appendChild(tn('this attempt ' + x.mineWord.toLowerCase() + ', attempt ' + (cmpJ + 1) + ' ' + x.otherWord.toLowerCase() + (x.change === 'same' ? ' (the same)' : x.change === 'higher' ? ' (you rated this one higher)' : x.change === 'lower' ? ' (you rated this one lower)' : '') + '.')); ul.appendChild(li); });
-          cmpW.appendChild(ul);
-          cmpW.appendChild(el('p', 'lp-hint', 'Your own ratings, side by side. Where they differ, ask what you did differently.'));
+          rows.forEach(function (x) {
+            var li = el('li'); li.appendChild(el('b', null, x.label));
+            li.appendChild(el('span', 'lp-meta', 'This attempt: ' + x.mineWord + ' · Attempt ' + (cmpJ + 1) + ': ' + x.otherWord +
+              (x.change === 'same' ? ' · Same' : x.change === 'higher' ? ' · You rated this one higher' : x.change === 'lower' ? ' · You rated this one lower' : '')));
+            ul.appendChild(li);
+          });
+          cmpRows.appendChild(ul);
+          cmpRows.appendChild(el('p', 'lp-hint', 'Your own ratings, side by side. Where they differ, ask what you did differently.'));
+          if (changed) { var x = rows.filter(function (y) { return y.id === changed; })[0]; if (x) cmpSt.textContent = x.label + ': this attempt ' + x.mineWord + ', attempt ' + (cmpJ + 1) + ' ' + x.otherWord + '.'; }
         };
         drawCmp();
         if (sc.rubric.length !== 4) cks.lastChild.textContent = sc.rubric.length === 1 ? 'One short question about what you did in this scene' : ['Two', 'Three'][sc.rubric.length - 2] + ' short questions about what you did in this scene';
