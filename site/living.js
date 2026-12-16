@@ -264,6 +264,7 @@
     Object.keys(o.items).slice(0, MAXREC + 1).forEach(function (k) {
       var x = o.items[k]; if (!CID.test(k) || !x || typeof x !== 'object') return;
       var y = { included: dropIncluded ? false : x.included === true, expiresAt: typeof x.expiresAt === 'string' && ISO.test(x.expiresAt) ? x.expiresAt.slice(0, 40) : '', updatedAt: typeof x.updatedAt === 'string' && ISO.test(x.updatedAt) ? x.updatedAt.slice(0, 40) : '' };
+      if (!y.expiresAt) y.included = false;   // every inclusion has an end date; one without a valid date is not included (30-day rule)
       if (typeof x.text === 'string' && x.text.trim()) y.text = str(x.text);
       c.items[k] = y;
     });
@@ -296,7 +297,9 @@
     }
     function item(x) {
       var e = entry(x.id) || {}, t = e.text || x.text;
-      return { id: x.id, kind: x.kind, recordId: x.recordId, origin: x.origin, included: e.included === true, expiresAt: e.expiresAt || '', updatedAt: e.updatedAt || '', date: x.date, excerpt: excerpt(t), edited: !!e.text, text: t };
+      /* inspect shows what the Lens would actually get: an inclusion past its end date (or with none) is not included */
+      var on = e.included === true && typeof e.expiresAt === 'string' && ISO.test(e.expiresAt) && e.expiresAt > now();
+      return { id: x.id, kind: x.kind, recordId: x.recordId, origin: x.origin, included: on, expiresAt: e.expiresAt || '', updatedAt: e.updatedAt || '', date: x.date, excerpt: excerpt(t), edited: !!e.text, text: t };
     }
     function set(id, patch) {
       if (!raw().some(function (x) { return x.id === id; })) return null;
@@ -324,7 +327,7 @@
     /* only included, unexpired, student-owned items; the taskId is accepted for the M3 contract and not used */
     function forRequest(taskId) {
       void taskId; var t = now();
-      return list().filter(function (x) { return x.included && (!x.expiresAt || x.expiresAt > t) && ['student', 'self-report', 'accepted-suggestion'].indexOf(x.origin) >= 0; })
+      return list().filter(function (x) { return x.included && ISO.test(x.expiresAt) && x.expiresAt > t && ['student', 'self-report', 'accepted-suggestion'].indexOf(x.origin) >= 0; })
         .map(function (x) { return { id: x.id, kind: x.kind, recordId: x.recordId, origin: x.origin, included: true, expiresAt: x.expiresAt, updatedAt: x.updatedAt, text: x.text }; });
     }
     return { list: list, include: include, exclude: exclude, edit: edit, revokeAll: revokeAll, 'delete': del, forRequest: forRequest };
@@ -1835,7 +1838,7 @@
     var items = CTX.list(), on = items.filter(function (x) { return x.included; }).length;
     var s = part('lp-context', null, null);
     var sum = el('p', 'lp-meta', on ? on + ' of ' + items.length + ' included. Each inclusion ends after ' + CDAYS + ' days unless you include it again.' : 'Nothing is included. The Lens uses only the lessons.'); sum.setAttribute('role', 'status'); s.appendChild(sum);
-    s.appendChild(el('p', 'lp-hint', 'Nothing here leaves this browser. Nothing on this page is sent anywhere, and no AI reads it.'));
+    s.appendChild(el('p', 'lp-hint lp-ctx-safe', 'Nothing on this page leaves this browser, and no AI reads it now. Include only marks what the Lens may use.'));
     if (!items.length) { s.appendChild(el('p', null, 'You have no records yet. Decisions, practice, experiments, reflections, principles you keep and your focus on Today will be listed here.')); s.appendChild(link('#journal', 'Back to Journal', 'lp-link')); return; }
     var top = el('div', 'lp-actions');
     var rv = button('Revoke all', 'btn ghost', function () { CTX.revokeAll(); show(cur); toast('Nothing is included now.'); var h = rootEl.querySelector('h1'); if (h) { h.setAttribute('tabindex', '-1'); h.focus(); } });
@@ -1845,7 +1848,9 @@
     items.forEach(function (x) {
       var li = el('li'); li.setAttribute('data-id', x.id); var hid = 'ctx-' + x.id;
       var hd = el('span', 'lp-kind', CTX_WORD[x.kind]); hd.id = hid; li.appendChild(hd);
-      li.appendChild(el('span', 'lp-meta', (x.date ? niceDate(x.date) + ' · ' : '') + ORIGIN_WORD[x.origin] + (x.included ? ' · Included until ' + niceDate(x.expiresAt) : ' · Not included') + (x.edited ? ' · The Lens gets your edited copy' : '')));
+      if (x.included) li.classList.add('lp-on');
+      li.appendChild(el('span', 'lp-state' + (x.included ? ' on' : ''), x.included ? '✓ Included until ' + niceDate(x.expiresAt) : (x.expiresAt ? 'Inclusion ended on ' + niceDate(x.expiresAt) : 'Not included')));
+      li.appendChild(el('span', 'lp-meta', (x.date ? niceDate(x.date) + ' · ' : '') + ORIGIN_WORD[x.origin] + (x.edited ? ' · The Lens gets your edited copy' : '')));
       li.appendChild(el('span', 'lp-excerpt', x.excerpt || 'Untitled'));
       var row = el('div', 'lp-actions lp-small'), name = ' ' + (x.excerpt || CTX_WORD[x.kind]).slice(0, 60);
       var tg = button(x.included ? 'Exclude' : 'Include', 'btn' + (x.included ? ' ghost' : ''), function () { if (x.included) CTX.exclude(x.id); else CTX.include(x.id); show(cur); var b = rootEl.querySelector('[data-id="' + x.id + '"] button'); if (b) b.focus(); });

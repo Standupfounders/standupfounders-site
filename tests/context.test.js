@@ -173,4 +173,45 @@ t('nothing in the context code calls the network or a model', function () {
   [core, page].forEach(function (s) { assert.ok(!/fetch\(|XMLHttpRequest|sendBeacon|WebSocket|getJSON\(|getBytes\(/.test(s)); });
 });
 
+/* Reid I02 round 2: M1 inspect after expiry, M2 no inclusion without an end date */
+t('M1 expiry: include, move the clock 31 days, list() shows not included and forRequest returns 0', function () {
+  var w = sample(); w.store.include('jjjjjj1');
+  var x = w.store.list().filter(function (y) { return y.id === 'jjjjjj1'; })[0];
+  assert.strictEqual(x.included, true); assert.strictEqual(w.store.forRequest().length, 1);
+  w.now = new Date(Date.parse(NOW) + 31 * 86400000).toISOString();
+  x = w.store.list().filter(function (y) { return y.id === 'jjjjjj1'; })[0];
+  assert.strictEqual(x.included, false, 'inspect shows the inclusion has ended');
+  assert.ok(x.expiresAt && x.expiresAt < w.now, 'the past end date is kept so the page can say when it ended');
+  assert.strictEqual(w.store.list().filter(function (y) { return y.included; }).length, 0);
+  assert.strictEqual(w.store.forRequest().length, 0);
+});
+t('M1 expiry: 29 days later the inclusion still holds in list() and forRequest', function () {
+  var w = sample(); w.store.include('jjjjjj1'); w.now = new Date(Date.parse(NOW) + 29 * 86400000).toISOString();
+  assert.strictEqual(w.store.list().filter(function (y) { return y.included; }).length, 1); assert.strictEqual(w.store.forRequest().length, 1);
+});
+t('M2 no end date: a stored inclusion with a missing or invalid expiresAt is not included and never sent', function () {
+  ['bogus', '', undefined, 12345].forEach(function (bad) {
+    var w = sample(), raw = { schema: 1, items: { jjjjjj1: { included: true, updatedAt: NOW } } };
+    if (bad !== undefined) raw.items.jjjjjj1.expiresAt = bad;
+    w.cs = C.cclean(raw);
+    assert.strictEqual(w.cs.items.jjjjjj1.included, false, 'cclean drops it: ' + bad);
+    assert.strictEqual(w.store.forRequest().length, 0); assert.strictEqual(w.store.list().filter(function (y) { return y.included; }).length, 0);
+    w.cs = { schema: 1, items: { jjjjjj1: { included: true, expiresAt: bad === undefined ? '' : bad, updatedAt: NOW } } };   // even if the cleaner were skipped
+    assert.strictEqual(w.store.forRequest().length, 0, 'forRequest requires an end date: ' + bad);
+    assert.strictEqual(w.store.list().filter(function (y) { return y.included; }).length, 0);
+  });
+});
+t('M2 a valid future end date survives the cleaner', function () {
+  var c = C.cclean({ schema: 1, items: { jjjjjj1: { included: true, expiresAt: '2027-01-15T10:00:00.000Z', updatedAt: NOW } } });
+  assert.strictEqual(c.items.jjjjjj1.included, true);
+});
+t('page: state tag, inclusion-ended wording and the set-apart safety line are in the context page code', function () {
+  var src = fs.readFileSync(path.join(__dirname, '..', 'site', 'living.js'), 'utf8');
+  var a2 = src.indexOf('function pageContext()'), b2 = src.indexOf('  function show(hash) {'), page = src.slice(a2, b2);
+  assert.ok(page.indexOf("'lp-state'") >= 0 && page.indexOf('Inclusion ended on ') >= 0 && page.indexOf('lp-ctx-safe') >= 0);
+  assert.ok(page.indexOf("' · Included until '") < 0, 'state is no longer hidden in the meta line');
+  var css = fs.readFileSync(path.join(__dirname, '..', 'site', 'living.css'), 'utf8');
+  assert.ok(css.indexOf('.lp-context .btn:disabled') >= 0 && css.indexOf('.lp-ctx li.lp-on') >= 0 && css.indexOf('min-width:44px') >= 0);
+});
+
 console.log('1..' + n + '\n# ' + n + ' passed');
