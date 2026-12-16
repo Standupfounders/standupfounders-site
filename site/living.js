@@ -145,18 +145,8 @@
     return res.slice(0, n || 3);
   }
   function openRecords(st) { return st.records.filter(function (r) { return (r.type === 'decision' && ['draft', 'considered', 'chosen', 'deferred', 'reopened'].indexOf(r.state) >= 0) || (r.type === 'experiment' && ['draft', 'planned', 'started', 'observed', 'stopped'].indexOf(r.state) >= 0) || (r.type === 'case' && ['started', 'saved', 'completed'].indexOf(r.state) >= 0); }); }
-  /* Today never echoes saved learner text back if that text trips the safety check (screenPractice, used here only as a first filter):
-     the 'Pick up where you left off' line then names the kind of work instead of the learner's words. The 988 line on Today stays. */
-  function recordTrips(r) {
-    if (!r || typeof screenPractice !== 'function') return false;
-    var parts = [], d = r.data || {};
-    if (typeof r.title === 'string') parts.push(r.title);
-    Object.keys(d).forEach(function (k) { if (typeof d[k] === 'string' && k !== 'fromId' && k !== 'reviewOn' && k !== 'scene') parts.push(d[k]); });
-    (Array.isArray(d.options) ? d.options : []).forEach(function (x) { if (x) [x.text, x.protects, x.risks].forEach(function (v) { if (typeof v === 'string') parts.push(v); }); });
-    (Array.isArray(d.attempts) ? d.attempts : []).forEach(function (x) { if (x) [x.own, x.missing, x.say].forEach(function (v) { if (typeof v === 'string') parts.push(v); }); });
-    var src = parts.filter(Boolean).join(String.fromCharCode(10));
-    return src ? !screenPractice(src).ok : false;
-  }
+  /* 'Pick up where you left off' never repeats the learner's saved words: a word screen misses some unsafe text (about half of judge set 4),
+     so the line always names the kind of saved work instead. The saved words stay on the record's own page. The 988 line on Today stays. */
   function neutralName(r) { return r.type === 'decision' ? 'your saved decision' : r.type === 'experiment' ? 'your saved experiment' : r.type === 'case' ? 'your saved scene' : 'your saved work'; }
   function shortT(r, n) { var t = r.title || (r.data && (r.data.question || r.data.text)) || ''; t = t.replace(/\s+/g, ' ').trim(); n = n || 70; return t.length > n ? t.slice(0, n - 1) + '\u2026' : (t || 'Untitled'); }
   /* ---------- v7 (O06): Case Theatre scenes from the approved bundle (pure checks; the fetching is in the browser part) ----------
@@ -213,7 +203,7 @@
       else if (r.type === 'decision' && due && (r.state === 'chosen' || r.state === 'deferred')) c.push({ key: 'rev-' + r.id, kind: 'review', title: 'Look back on a decision: ' + shortT(r), why: 'You set ' + when + ' to compare what you expected with what happened.', minutes: 5, href: '#decide-' + r.id, score: 95 });
       else if ((r.type === 'decision' && ['draft', 'considered', 'reopened'].indexOf(r.state) >= 0) || (r.type === 'experiment' && r.state === 'draft') || (r.type === 'case' && (r.state === 'started' || r.state === 'saved'))) {
         var age = r.updated ? Math.max(0, dayNum(today) - dayNum(r.updated.slice(0, 10))) : 0;
-        if (age <= 21) c.push({ key: 'open-' + r.id, kind: 'resume', title: 'Pick up where you left off: ' + (recordTrips(r) ? neutralName(r) : shortT(r)), why: 'You started this ' + (age === 0 ? 'today' : age === 1 ? 'yesterday' : age + ' days ago') + ' and it is not finished.', minutes: 10, href: r.type === 'decision' ? '#decide-' + r.id : r.type === 'experiment' ? '#field-' + r.id : caseHref(r), score: 70 - age });
+        if (age <= 21) c.push({ key: 'open-' + r.id, kind: 'resume', title: 'Pick up where you left off: ' + neutralName(r), why: 'You started this ' + (age === 0 ? 'today' : age === 1 ? 'yesterday' : age + ' days ago') + ' and it is not finished.', minutes: 10, href: r.type === 'decision' ? '#decide-' + r.id : r.type === 'experiment' ? '#field-' + r.id : caseHref(r), score: 70 - age });
       }
     });
     var anyOpenDecision = st.records.some(function (r) { return r.type === 'decision' && ['draft', 'considered', 'reopened', 'chosen', 'deferred'].indexOf(r.state) >= 0; });
@@ -1157,7 +1147,7 @@
     openP.sort(function (x, y) { var dx = !!(x.data.reviewOn && x.data.reviewOn <= t0), dy = !!(y.data.reviewOn && y.data.reviewOn <= t0); return dx !== dy ? (dx ? -1 : 1) : ((x.updated || '') < (y.updated || '') ? 1 : -1); });
     if (openP.length) {
       var pu = el('section', 'lp-pickup'); pu.setAttribute('aria-label', 'Pick up where you left off'); var r0 = openP[0];
-      var pa = link(hrefFor(r0), '', 'lp-pickup-row'); pa.appendChild(el('span', 'lp-pickup-k', 'Pick up where you left off')); pa.appendChild(el('span', 'lp-pickup-t', recordTrips(r0) ? neutralName(r0).charAt(0).toUpperCase() + neutralName(r0).slice(1) : shortT(r0, 90))); pa.appendChild(el('span', 'lp-meta', ROOM[r0.type] + ' \u00b7 ' + stateWords(r0) + (openP.length > 1 ? ' \u00b7 ' + (openP.length - 1) + ' more open, listed below' : '')));
+      var pa = link(hrefFor(r0), '', 'lp-pickup-row'); pa.appendChild(el('span', 'lp-pickup-k', 'Pick up where you left off')); pa.appendChild(el('span', 'lp-pickup-t', neutralName(r0).charAt(0).toUpperCase() + neutralName(r0).slice(1))); pa.appendChild(el('span', 'lp-meta', ROOM[r0.type] + ' \u00b7 ' + stateWords(r0) + (openP.length > 1 ? ' \u00b7 ' + (openP.length - 1) + ' more open, listed below' : '')));
       pu.appendChild(pa); rootEl.appendChild(pu);
     }
     var g = el('div', 'lp-doors lp-doors2'); rootEl.appendChild(g);
