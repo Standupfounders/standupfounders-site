@@ -38,7 +38,7 @@
   var aboutData = null, aboutTried = false;
   function renderAbout() {
     var road = $('about-road'), qs = $('about-quotes'); if (!road || !qs) return;
-    if (aboutData === null) { if (aboutTried) return; aboutTried = true; getJSON('about-jose.json').then(function (a) { aboutData = a; renderAbout(); }).catch(function () { aboutData = { road: [], quotes: [] }; }); return; }
+    if (aboutData === null) { if (aboutTried) return; aboutTried = true; getJSON('about-jose.json').then(function (a) { aboutData = a; renderAbout(); }).catch(function () { aboutTried = false; }); return; }   /* U06: a failed load leaves the page's two parts hidden (no empty heading) and the next visit asks again */
     if (road.getAttribute('data-done')) return; road.setAttribute('data-done', '1');
     if (aboutData.road && aboutData.road.length) {
       road.hidden = false; var h = el('h2', 'h2', 'His path'); h.style.cssText = 'font-size:1.7rem;margin:42px 0 6px'; road.appendChild(h);
@@ -593,21 +593,33 @@
     list.appendChild(g);
   }
 
+  var listening = false;
   function boot() {
-    getJSON('site.json').then(function (site) {
+    return getJSON('site.json').then(function (site) {
       D.site = site;
       renderWatch('videos-wrap', 'videos-list'); renderHome();
-      window.addEventListener('hashchange', route);
-      window.addEventListener('su-courses-ready', function () { renderHome(); renderWatch('videos-wrap', 'videos-list'); });
-      window.addEventListener('su-progress', renderHome);
-      window.addEventListener('su-progress', flowDecorate);
+      if (!listening) {   // U06: Try again can run boot() a second time; the listeners are added once
+        listening = true;
+        window.addEventListener('hashchange', route);
+        window.addEventListener('su-courses-ready', function () { renderHome(); renderWatch('videos-wrap', 'videos-list'); });
+        window.addEventListener('su-progress', renderHome);
+        window.addEventListener('su-progress', flowDecorate);
+      }
       flowLoad();
       route();
-    }).catch(function () {
-      var m = $('main'); clear(m);
-      var n = el('div', 'note'); n.appendChild(el('p', null, 'We could not load Stand Up Founders. Check your connection and reload this page.')); m.appendChild(n);
     });
   }
-  boot();
+  /* U06: if the site data cannot load (offline with only the page cached, a stalled network, a server error), the page parts are hidden, not removed,
+     and one calm line with a Try again button takes their place. Try again loads it in place, with no reload, so an offline reload cannot
+     replace the page with the browser's error page. Saved work is never read or written here. */
+  boot().catch(function (e) {
+    var m = $('main'); if (!m) return;
+    if (!window.suLoader) { clear(m); var n = el('div', 'note'); n.appendChild(el('p', null, 'We could not load Stand Up Founders. Check your connection and reload this page.')); m.appendChild(n); return; }
+    var shown = Array.prototype.filter.call(m.children, function (k) { return !k.hidden; }); shown.forEach(function (k) { k.hidden = true; });
+    var box = window.suLoader({ failed: e, loading: 'Loading Stand Up Founders...', what: 'This page', cls: 'su-load-site', pCls: '',
+      run: boot,
+      done: function (x, retried) { if (box.parentNode) box.parentNode.removeChild(box); shown.forEach(function (k) { k.hidden = false; }); setTitle(); if (retried) setTimeout(focusHeading, 0); } });
+    m.insertBefore(box, m.firstChild);
+  });
 })();
 

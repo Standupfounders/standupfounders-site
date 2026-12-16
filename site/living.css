@@ -957,3 +957,10 @@ body.su-loopview .navmenu .lp-navsoon{order:0}
 .lp-ink{--metal-t:#d9a066;--metal:#c9935e}
 /* A filled button inside a dark band keeps dark text on its cream fill: the band's link colour (.lp-band a) was beating .btn (1.05:1 in ink). Ghost buttons keep the light text. */
 .lp-band a.btn:not(.ghost),.lp-band button.btn:not(.ghost){color:#0b0f1a}
+/* U06: a load that is slow or fails. One calm line, then a real Try again button (courses.js suLoader; living.js retryBtn). Same tokens as .note and .btn. */
+.su-load{margin:20px 0}
+.su-load>p{margin:0}
+.su-load.su-failed{border:1px dashed var(--grey);padding:14px 16px}
+.su-load .su-retry,.searchbox .su-retry{margin-top:12px}
+.su-load-site{margin:56px 0 24px}
+.lp-related .lp-retry{margin-top:10px}
