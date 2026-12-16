@@ -30,6 +30,7 @@
   function focusHeading() {
     var h1 = document.querySelector('[data-view].on h1'); if (!h1) return;
     var ae = document.activeElement; if (ae && ['INPUT', 'TEXTAREA', 'SELECT'].indexOf(ae.tagName) >= 0) return;
+    if (ae && ae.tagName !== 'H1' && ae.getAttribute('tabindex') === '-1' && ae.closest('[data-view].on')) return;   /* a room that already placed focus inside itself (e.g. the Journal count line) keeps it */
     h1.setAttribute('tabindex', '-1'); try { h1.focus({ preventScroll: true }); } catch (e) {}
   }
   var routedOnce = false;

@@ -950,3 +950,9 @@ body.su-loopview .navmenu .lp-navsoon{order:0}
  .lp-band-tall:has(.lp-return) .lp-head{padding-top:0}
  .lp-band .lp-return .lp-src{margin-bottom:12px}
 }
+
+/* Contrast (creative review round 9 + automated check contrast.py): in the ink theme the brown label colour (--metal-t, made for paper) sat on the dark page at 2.9:1;
+   give ink its own light metal tones, so every rule that uses them is fixed at once. */
+.lp-ink{--metal-t:#d9a066;--metal:#c9935e}
+/* A filled button inside a dark band keeps dark text on its cream fill: the band's link colour (.lp-band a) was beating .btn (1.05:1 in ink). Ghost buttons keep the light text. */
+.lp-band a.btn:not(.ghost),.lp-band button.btn:not(.ghost){color:#0b0f1a}
