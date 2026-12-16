@@ -306,12 +306,12 @@
         var o = JSON.parse(r.result); if (!o || o.app !== 'Stand Up Founders' || !o.data) throw new Error('not a Stand Up progress file');
         // I05: refuse a file that holds keys or values a Stand Up export never writes, instead of importing it with those parts dropped. Nothing is changed when refused.
         (function () {
-          var FILE_MAX = 2000000, TEXT_MAX = 100000;
+          var FILE_MAX = 20000000, TEXT_MAX = 100000;
           if (String(r.result).length > FILE_MAX) throw new Error('the file is too large to be a Stand Up progress file');
           function own(x, k) { return Object.prototype.hasOwnProperty.call(x, k); }
           function scan(x, depth) {
             if (depth > 12) throw new Error('the file is nested too deeply');
-            if (typeof x === 'string') { if (x.length > TEXT_MAX) throw new Error('the file holds a text longer than any saved answer can be');
+            if (typeof x === 'string') { if (x.length > TEXT_MAX) throw new Error('the file holds a text longer than 100,000 characters');
               return; }
             if (!x || typeof x !== 'object') return;
             if (own(x, '__proto__') || own(x, 'constructor') || own(x, 'prototype')) throw new Error('the file holds a key a Stand Up progress file never has');
@@ -725,7 +725,7 @@
       var ex = el('section', 'lgroup box'); ex.id = 'sec-write'; ex.appendChild(el('span', 'label', 'Exercise \u00b7 ' + L.exercise.title));
       var ol = el('ol', 'steps'); L.exercise.steps.forEach(function (t) { ol.appendChild(el('li', null, t)); }); ex.appendChild(ol);
       var lab = el('label', null, 'Write here. It is saved only in this browser.'); lab.setAttribute('for', 'ex-' + L.id); ex.appendChild(lab);
-      var ta = el('textarea'); ta.id = 'ex-' + L.id; areaSave('ex-' + L.id, ta); ex.appendChild(ta); root.appendChild(ex);
+      var ta = el('textarea'); ta.maxLength = 100000; ta.id = 'ex-' + L.id; areaSave('ex-' + L.id, ta); ex.appendChild(ta); root.appendChild(ex);
       ta.addEventListener('input', function () { stepTick('sec-write', !!ta.value.trim()); });
     }
     if (L.check && L.check.length) {
@@ -794,7 +794,7 @@
     var b = el('section', 'lgroup box'); b.appendChild(el('span', 'label', 'Write one line for each'));
     var ol = el('ol', 'steps'); i.steps.forEach(function (t) { ol.appendChild(el('li', null, t)); }); b.appendChild(ol);
     var lab = el('label', null, 'Write here. It is saved only in this browser.'); lab.setAttribute('for', 'ws-' + i.id); b.appendChild(lab);
-    var ta = el('textarea'); ta.id = 'ws-' + i.id; areaSave('ws-' + i.id, ta); b.appendChild(ta); root.appendChild(b);
+    var ta = el('textarea'); ta.maxLength = 100000; ta.id = 'ws-' + i.id; areaSave('ws-' + i.id, ta); b.appendChild(ta); root.appendChild(b);
     if (i.worksheet) { var wp = el('p'); wp.style.marginTop = '14px'; var wa = el('a', 'btn ghost', 'Download worksheet (PDF)'); wa.href = i.worksheet; wa.download = i.id + '.pdf'; wp.appendChild(wa); root.appendChild(wp); }
   }
   /* A narrated video on an item. Data field i.video = {src, label, captions?, transcript?, poster?}. With a poster it shows a thumbnail card that opens the player (captions on); without one the player shows at once. */
