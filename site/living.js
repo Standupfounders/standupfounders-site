@@ -75,7 +75,7 @@
   }
   function cleanChallenges(a) {
     return a.slice(0, CHMAX).filter(function (x) { return x && typeof x === 'object' && CHALLENGE_IDS.indexOf(x.type) >= 0 && typeof x.a === 'string' && x.a.trim(); })
-      .map(function (x) { var ans = Array.isArray(x.answers) ? x.answers : []; return { a: str(x.a, 1000), type: x.type, answers: [0, 1, 2].map(function (i) { return str(ans[i]); }), at: typeof x.at === 'string' && CHAT.test(x.at) ? x.at.slice(0, 40) : '' }; });
+      .map(function (x) { var ans = Array.isArray(x.answers) ? x.answers : []; return { a: str(x.a, 1000), type: x.type, answers: [0, 1, 2].map(function (i) { return typeof ans[i] === 'string' ? ans[i] : ''; }), at: typeof x.at === 'string' && CHAT.test(x.at) ? x.at.slice(0, 40) : '' }; });
   }
   /* Save: stores the student's answers with the kind they picked on the decision itself (export, delete and the Journal follow the record).
      Refuses (and changes nothing) without a decision, a kind from the list, the assumption's words, or at least one answer. */
@@ -102,7 +102,7 @@
     if (r.type === 'decision' && Array.isArray(d.challenges)) { var cc = cleanChallenges(d.challenges); if (cc.length) o.data.challenges = cc; }   // R01 (M3): only what the student saved
     if (r.type === 'experiment' && Array.isArray(d.bounds)) o.data.bounds = d.bounds.slice(0, 4).map(function (b) { return b === true; });
     if (r.type === 'case') {
-      if (Array.isArray(d.attempts)) o.data.attempts = d.attempts.slice(0, 12).filter(function (x) { return x && typeof x === 'object'; }).map(function (x) { var o2 = { choice: str(x.choice, 20), own: str(x.own), missing: str(x.missing), say: str(x.say), at: str(x.at, 40) }; if (x.rb && typeof x.rb === 'object') { o2.rb = {}; RUBRIC.forEach(function (k) { if (['0', '1', '2'].indexOf(x.rb[k]) >= 0) o2.rb[k] = x.rb[k]; }); } return o2; });   // R02: each attempt keeps its own self-check
+      if (Array.isArray(d.attempts)) o.data.attempts = d.attempts.slice(0, 12).filter(function (x) { return x && typeof x === 'object'; }).map(function (x) { var o2 = { choice: str(x.choice, 20), own: typeof x.own === 'string' ? x.own : '', missing: typeof x.missing === 'string' ? x.missing : '', say: typeof x.say === 'string' ? x.say : '', at: str(x.at, 40) }; if (x.rb && typeof x.rb === 'object') { o2.rb = {}; RUBRIC.forEach(function (k) { if (['0', '1', '2'].indexOf(x.rb[k]) >= 0) o2.rb[k] = x.rb[k]; }); } return o2; });   // R02: each attempt keeps its own self-check
       if (d.rubric && typeof d.rubric === 'object') { o.data.rubric = {}; RUBRIC.forEach(function (k) { if (['0', '1', '2'].indexOf(d.rubric[k]) >= 0) o.data.rubric[k] = d.rubric[k]; }); }
     }
     if (r.type === 'decision' && typeof d.predAt === 'string' && /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(d.predAt)) o.data.predAt = d.predAt.slice(0, 40);   // R06: when the prediction was last changed (set by the site on every edit)
