@@ -11,6 +11,10 @@ What it reads from the release tree (default: the repo this file sits in):
     as a plain value (var K = CONFIG, return CONFIG, var { a } = CONFIG ...), because an alias could change it unseen;
     CONFIG reached through window/self/globalThis or by a string key (window['CONFIG']); and CONFIG inside an html
     event attribute (onclick="CONFIG...").
+    Round 3: every script is tokenised (not only those that spell CONFIG), and it fails closed on a backslash in code
+    (CONF\\u0049G), on CONFIG inside a template ${...}, on CONFIG (also \\u-spelled) inside a string, regex, template
+    text or a comment that does not open at the start of its line, and on a / after ) } ++ -- whose regex reading would
+    hold a comment opener, quote or backtick (the tokenizer could otherwise skip real code).
   * the rights inventory: every *rights*.json under site/ (the C02 map is site/data/rights/quote-rights.json when present):
     sha256, sources counted by status, quotes counted by kind.
   * the source inventory: every file under site/data/bundle/ (approved Case Theatre scenes): sha256.
@@ -74,9 +78,36 @@ def unescape(body):
     return ''.join(out)
 
 
-def tokenize(src, name):
-    """Tokens as (kind, value, line): kind in id, num, str, tpl, regex, p (punctuation)."""
-    toks, i, n, line = [], 0, len(src), 1
+UESC_RX = re.compile(r'\\u\{([0-9a-fA-F]+)\}|\\u([0-9a-fA-F]{4})')
+AMBIG_BEFORE_SLASH = (')', '}', '++', '--')
+SKIP_OPENERS = ('/*', '//', "'", '"', '`')
+
+
+def names_config(text):
+    """True when text names CONFIG, also when it is spelled with \\u escapes (CONF\\u0049G)."""
+    return bool(CONFIG_RX.search(UESC_RX.sub(lambda m: chr(int(m.group(1) or m.group(2), 16)), text)))
+
+
+def regex_span(src, i):
+    """End index (after the closing /) if src[i] could start a regex literal that closes on the same line, else None."""
+    j, n, cls = i + 1, len(src), False
+    while j < n:
+        if src[j] == '\\': j += 2; continue
+        if src[j] in '\r\n': return None
+        if src[j] == '[': cls = True
+        elif src[j] == ']': cls = False
+        elif src[j] == '/' and not cls: return j + 1 if j > i + 1 else None
+        j += 1
+    return None
+
+
+def tokenize(src, name, start=0, line=1, expr=False):
+    """Tokens as (kind, value, line): kind in id, num, str, tpl, regex, p (punctuation).
+    Round 3: fails closed on (N1) a backslash in code (\\u escapes in names), (N2) CONFIG inside a template ${...},
+    (N3) CONFIG in anything the tokenizer skips (comment, string, regex, template text), except a comment that opens
+    at the start of its line, and on a / after ) } ++ -- whose regex reading would hide a comment, quote or backtick.
+    With expr=True it reads one template ${...} part and returns (tokens, index of its closing brace, line)."""
+    toks, i, n, depth = [], start, len(src), 0
 
     def regex_ok():
         if not toks: return True
@@ -85,6 +116,14 @@ def tokenize(src, name):
         if k == 'id': return v in REGEX_AFTER_WORDS
         return v not in (')', ']', '}')
 
+    def line_start(at):
+        b = src.rfind('\n', 0, at)
+        return src[b + 1:at].strip() == ''
+
+    def hidden(text, what, ln):
+        if names_config(text):
+            raise Fail('%s:%d: CONFIG inside a %s; the check skips that text, so it fails closed' % (name, ln, what))
+
     while i < n:
         c = src[i]
         if c == '\n':
@@ -92,10 +131,13 @@ def tokenize(src, name):
         elif c.isspace():
             i += 1
         elif src.startswith('//', i):
-            j = src.find('\n', i); i = n if j < 0 else j
+            j = src.find('\n', i); j = n if j < 0 else j
+            if not line_start(i): hidden(src[i:j], 'comment', line)
+            i = j
         elif src.startswith('/*', i):
             j = src.find('*/', i + 2)
             if j < 0: raise Fail('%s:%d: unclosed comment' % (name, line))
+            if not line_start(i): hidden(src[i:j], 'comment', line)
             line += src.count('\n', i, j); i = j + 2
         elif c in '"\'':
             j = i + 1
@@ -104,24 +146,39 @@ def tokenize(src, name):
                 elif src[j] == '\n': raise Fail('%s:%d: unclosed string' % (name, line))
                 j += 1
             if j >= n: raise Fail('%s:%d: unclosed string' % (name, line))
-            toks.append(('str', unescape(src[i + 1:j]), line)); i = j + 1
+            v = unescape(src[i + 1:j])
+            if v != 'CONFIG': hidden(src[i + 1:j], 'string', line)   # the exact key 'CONFIG' is judged in config_from
+            toks.append(('str', v, line)); i = j + 1
         elif c == '`':
-            j, depth = i + 1, 0
-            while j < n:   # template text; ${ ... } parts are skipped by brace depth (strings inside them are rare here)
-                if src[j] == '\\': j += 2; continue
-                if depth == 0 and src[j] == '`': break
-                if src.startswith('${', j): depth += 1; j += 2; continue
-                if depth and src[j] == '}': depth -= 1
-                j += 1
-            if j >= n: raise Fail('%s:%d: unclosed template' % (name, line))
-            line += src.count('\n', i, j); toks.append(('tpl', src[i + 1:j], line)); i = j + 1
+            j, l0, text = i + 1, line, []
+            while True:
+                if j >= n: raise Fail('%s:%d: unclosed template' % (name, l0))
+                if src[j] == '\\': text.append(src[j:j + 2]); j += 2; continue
+                if src[j] == '`': break
+                if src.startswith('${', j):
+                    sub, j, line = tokenize(src, name, j + 2, line, expr=True)
+                    if any(t[0] == 'id' and t[1] == 'CONFIG' or t[0] == 'str' and names_config(t[1]) for t in sub):
+                        raise Fail('%s:%d: CONFIG inside a template literal ${...}; the check fails closed' % (name, line))
+                    text.append('${}'); j += 1; continue
+                if src[j] == '\n': line += 1
+                text.append(src[j]); j += 1
+            raw = ''.join(text)
+            hidden(raw, 'template literal', l0)
+            toks.append(('tpl', raw, line)); i = j + 1
+        elif c == '\\':
+            raise Fail('%s:%d: a backslash escape in code (for example \\u in a name); the check cannot read it' % (name, line))
         elif c.isalpha() or c in '_$':
             j = i
             while j < n and (src[j].isalnum() or src[j] in '_$'): j += 1
+            if j < n and src[j] == '\\':
+                raise Fail('%s:%d: a backslash escape in a name; the check cannot read it' % (name, line))
             toks.append(('id', src[i:j], line)); i = j
         elif c.isdigit() or (c == '.' and i + 1 < n and src[i + 1].isdigit()):
             m = re.match(r'0[xX][0-9a-fA-F_]+|0[bB][01_]+|0[oO][0-7_]+|(?:\d[\d_]*\.?[\d_]*|\.\d[\d_]*)(?:[eE][+-]?\d+)?', src[i:])
             toks.append(('num', m.group(0), line)); i += len(m.group(0))
+        elif c == '/' and toks and toks[-1][0] == 'p' and toks[-1][1] in AMBIG_BEFORE_SLASH and \
+                (lambda e: e is not None and any(o in src[i + 1:e - 1] for o in SKIP_OPENERS))(regex_span(src, i)):
+            raise Fail('%s:%d: a / after "%s" could start a regex that holds a comment, quote or backtick; the check cannot tell how JS reads it' % (name, line, toks[-1][1]))
         elif c == '/' and regex_ok():
             j, cls = i + 1, False
             while j < n:
@@ -133,13 +190,19 @@ def tokenize(src, name):
                 j += 1
             j += 1
             while j < n and src[j].isalpha(): j += 1
+            hidden(src[i:j], 'regex', line)
             toks.append(('regex', src[i:j], line)); i = j
         else:
+            if expr and c == '}' and depth == 0:
+                return toks, i, line
+            if c == '{': depth += 1
+            elif c == '}': depth -= 1
             for p in PUNCT:
                 if src.startswith(p, i):
                     toks.append(('p', p, line)); i += len(p); break
             else:
                 toks.append(('p', c, line)); i += 1
+    if expr: raise Fail('%s:%d: unclosed ${ in a template' % (name, line))
     return toks
 
 
@@ -187,8 +250,10 @@ def config_from(src, rel):
     cfg, found, k = {}, False, 0
     while k < len(toks):
         t = toks[k]
-        if t[0] == 'str' and t[1] == 'CONFIG' and k and toks[k - 1][0] == 'p' and toks[k - 1][1] == '[':
-            raise Fail('%s:%d: CONFIG is reached through a string key ([\'CONFIG\']); the check cannot follow it' % (rel, t[2]))
+        if t[0] == 'str' and t[1] == 'CONFIG':
+            if k and toks[k - 1][0] == 'p' and toks[k - 1][1] == '[':
+                raise Fail('%s:%d: CONFIG is reached through a string key ([\'CONFIG\']); the check cannot follow it' % (rel, t[2]))
+            raise Fail('%s:%d: CONFIG inside a string; it could be used as a key at run time, so the check fails closed' % (rel, t[2]))
         if not (t[0] == 'id' and t[1] == 'CONFIG'):
             k += 1; continue
         prev = toks[k - 1] if k else ('p', ';', 0)
@@ -261,7 +326,7 @@ def scripts_in(path, rel, text):
     elif path.lower().endswith(HTML_EXT):
         for m in SCRIPT_RX.finditer(text):
             body = m.group(1)
-            if CONFIG_RX.search(body):
+            if names_config(body) or '\\' in body:
                 line = text.count('\n', 0, m.start(1))   # keep line numbers true to the html file
                 yield rel, '\n' * line + body
         for m in EVENT_ATTR_RX.finditer(text):
@@ -279,7 +344,6 @@ def current(root):
             with open(p, encoding='utf8', errors='replace') as f: text = f.read()
             for ln, s in enumerate(text.splitlines(), 1):
                 if PREVIEW_RX.search(s): preview.append('%s:%d' % (rel, ln))
-            if 'CONFIG' not in text: continue
             for name, src in scripts_in(p, rel, text):
                 c, found = config_from(src, name)
                 if found or c:

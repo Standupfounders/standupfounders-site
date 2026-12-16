@@ -87,7 +87,7 @@ def rights_approved(d):
 def reformat(s):
     m = re.search(r'var CONFIG = \{.*?\n  \};\n', s, re.S)
     block = m.group(0)
-    nb = block.replace('var CONFIG = {', "const   CONFIG={ // CONFIG.atlas = true in a comment is not a write\n /* CONFIG.lens = true */")
+    nb = block.replace('var CONFIG = {', "const   CONFIG={ // a comment\n  // CONFIG.atlas = true in a comment on its own line is not a write\n /* CONFIG.lens = true */")
     nb = nb.replace("teacherName: 'Jose'", '"teacherName"   :   "Jose"').replace('bundle: true', "'bundle':!0").replace('atlas: false', 'atlas:!1')
     nb = nb.replace('\n  };\n', ',\n  };\n')   # trailing comma after the last entry
     return s.replace(block, nb)
@@ -180,6 +180,21 @@ case('a binary file (NUL bytes) holding the bytes PREVIEW is not a text file and
      lambda d: put(d, 'site/img/blob.bin', b'\x00\x01PREVIEW\x00', 'wb'), 'ok release flags')
 case('the ok line names the approved record by absolute path', 0, lambda d: None, 'match /')
 
+
+# 7. Round 3 (Reid, part B must-fix): N1 escapes in names, N2 CONFIG inside ${...}, N3 CONFIG in text the tokenizer skipped
+case('N1 unicode escape in the name: CONF\\u0049G.lens = true fails closed', 1, add_js('  CONF\\u0049G.lens = true;'), 'backslash')
+case('N1 escape in a separate .js file that never spells CONFIG fails closed', 1, lambda d: put(d, 'site/z.js', 'CONF\\u{49}G.atlas = true;\n'), 'backslash')
+case('N2 write inside a template literal ${CONFIG.lens = true} fails closed', 1, add_js('  var _t = `${CONFIG.lens = true}`;'), 'template literal')
+case('N2 read inside a template literal ${CONFIG.atlas} fails closed', 1, add_js('  var _t2 = `a ${ {b: CONFIG.atlas}.b } c`;'), 'template literal')
+case('N2 escaped name inside ${...} fails closed', 1, add_js('  var _t3 = `${CONF\\u0049G.lens = true}`;'), 'backslash')
+case('N3 regex read as division after } hides a write behind /* fails closed', 1,
+     add_js('  if (1) {}\n  /[/*]/.test(""); CONFIG.lens = true; // */'), 'site/living.js:')
+case('N3 regex after ) holding a quote hides a write in a fake string fails closed', 1,
+     add_js('  if (1) /[\']/.test(""); CONFIG.lens = true; //\''), 'site/living.js:')
+case('N3 regex after } holding a backtick hides a write in a fake template fails closed', 1,
+     add_js('  if (1) {}\n  /[`]/.test(""); CONFIG.lens = true; //`'), 'site/living.js:')
+case('CONFIG named inside a string (var k = "CONFIG"; window[k]) fails closed', 1, add_js('  var kq = "CONFIG"; window[kq].lens = true;'), 'CONFIG inside a string')
+case('CONFIG inside a mid-line comment fails closed', 1, add_js('  var q1 = 1; /* CONFIG.lens = true */'), 'CONFIG inside a comment')
 
 print('%d passed, %d failed' % (passed, failed))
 sys.exit(1 if failed else 0)
