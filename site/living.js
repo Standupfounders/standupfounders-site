@@ -33,7 +33,7 @@
     reflection: ['text', 'question']
   };
   var RUBRIC = ['clarity', 'evidence', 'listening', 'alternatives'];
-  var ROUTE = /^#[a-z0-9-]+$/, DATE = /^\d{4}-\d{2}-\d{2}$/, ID = /^[a-z0-9]{6,40}$/;
+  var ROUTE = /^#[a-z0-9-]+$/, DATE = /^\d{4}-\d{2}-\d{2}$/, ID = /^[a-z0-9]{6,40}$/, WKEY = /^[A-Za-z0-9_.:-]{1,200}$/;
 
   function str(v, n) { return typeof v === 'string' ? v.slice(0, n || MAXS) : ''; }
   function pad(n) { return (n < 10 ? '0' : '') + n; }
@@ -41,7 +41,7 @@
   function addDays(s, n) { var p = s.split('-'), d = new Date(+p[0], +p[1] - 1, +p[2] + n); return ymd(d); }
   function dayNum(s) { var p = s.split('-'); return Math.floor(Date.UTC(+p[0], +p[1] - 1, +p[2]) / 86400000); }
   function uid() { var a = ''; for (var i = 0; i < 10; i++) a += 'abcdefghijklmnopqrstuvwxyz0123456789'.charAt(Math.floor(Math.random() * 36)); return 'r' + Date.now().toString(36) + a; }
-  function fresh() { return { schema: SCHEMA, epoch: uid(), prefs: { minutes: 0, mode: '', focus: '', theme: 'paper' }, records: [], trash: [], notToday: {} }; }
+  function fresh() { return { schema: SCHEMA, epoch: uid(), prefs: { minutes: 0, mode: '', focus: '', theme: 'paper' }, records: [], trash: [], notToday: {}, privW: [] }; }
   function canMove(type, from, to) { var t = TRANS[type]; return !!(t && t[from] && t[from].indexOf(to) >= 0); }
 
   function cleanSource(s) {
@@ -61,7 +61,12 @@
       if (Array.isArray(d.attempts)) o.data.attempts = d.attempts.slice(0, 12).filter(function (x) { return x && typeof x === 'object'; }).map(function (x) { return { choice: str(x.choice, 20), own: str(x.own), missing: str(x.missing), say: str(x.say), at: str(x.at, 40) }; });
       if (d.rubric && typeof d.rubric === 'object') { o.data.rubric = {}; RUBRIC.forEach(function (k) { if (['0', '1', '2'].indexOf(d.rubric[k]) >= 0) o.data.rubric[k] = d.rubric[k]; }); }
     }
-    if (Array.isArray(r.history)) o.history = r.history.slice(-50).filter(function (h) { return h && typeof h.s === 'string' && TRANS[r.type][h.s]; }).map(function (h) { return { s: h.s, at: str(h.at, 40) }; });
+    if (r.type === 'decision' && typeof d.predAt === 'string' && /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(d.predAt)) o.data.predAt = d.predAt.slice(0, 40);   // R06: when the prediction was last changed (set by the site on every edit)
+    if (r.type === 'decision') ['firstChosenAt', 'firstReviewedAt'].forEach(function (k) { if (typeof r[k] === 'string' && /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(r[k])) o[k] = r[k].slice(0, 40); });   // R06 r4: sticky first-choice and first look-back times, set once by the site, never changed
+    if (r.private === true) o.private = true;   // R06: the student marked it Private; never in a shared file
+    if (r.type === 'principle' && Array.isArray(r.versions)) o.versions = r.versions.slice(-20).filter(function (x) { return x && typeof x === 'object' && typeof x.text === 'string' && x.text; }).map(function (x) { return { text: str(x.text), at: str(x.at, 40) }; });   // R05: earlier wordings, oldest first
+    if (Array.isArray(r.history)) o.history = r.history.slice(-HCAP).filter(function (h) { return h && typeof h.s === 'string' && TRANS[r.type][h.s]; }).map(function (h) { return { s: h.s, at: str(h.at, 40) }; });
+    if (r.type === 'decision' && (r.legacy === true || (!o.firstChosenAt && (o.firstReviewedAt || !PRECHOICE[st] || !freshHist(o))))) o.legacy = true;   // R06 r5: a decision saved before sticky times (or past its first choice without one) can never be Checked; kept once set
     return o;
   }
   /* strict cleaner: used on load and on import. Unknown keys dropped, strings capped, routes must be in-page. */
@@ -76,6 +81,7 @@
     var seen = {};
     (Array.isArray(o.records) ? o.records.slice(0, MAXREC) : []).forEach(function (r) { var x = cleanRecord(r); if (x && !seen[x.id]) { seen[x.id] = 1; c.records.push(x); } });
     (Array.isArray(o.trash) ? o.trash.slice(0, 20) : []).forEach(function (r) { var x = cleanRecord(r); if (x && !seen[x.id]) { seen[x.id] = 1; c.trash.push(x); } });
+    if (Array.isArray(o.privW)) c.privW = o.privW.slice(0, 500).filter(function (k, i, a) { return typeof k === 'string' && WKEY.test(k) && a.indexOf(k) === i; });   // R06: lesson-writing keys the student marked Private
     if (o.notToday && typeof o.notToday === 'object') Object.keys(o.notToday).slice(-14).forEach(function (k) { if (DATE.test(k) && Array.isArray(o.notToday[k])) c.notToday[k] = o.notToday[k].slice(0, 30).filter(function (x) { return typeof x === 'string' && x.length < 80; }); });
     return c;
   }
@@ -170,7 +176,83 @@
     function esc(s) { return String(s).replace(/\\/g, '\\\\').replace(/([,;])/g, '\\$1').replace(/\n/g, '\\n'); }
     return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Stand Up Founders//Reality Loop//EN', 'BEGIN:VEVENT', 'UID:' + id + '-' + d + '@standupfounders.com', 'DTSTAMP:' + now, 'DTSTART;VALUE=DATE:' + d, 'DTEND;VALUE=DATE:' + e, 'SUMMARY:' + esc(summary), 'DESCRIPTION:' + esc('Open standupfounders.com/#today in the same browser to record what happened. Your notes are not in this file.'), 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
   }
-  var Core = { LKEY: LKEY, fresh: fresh, clean: clean, cleanRecord: cleanRecord, canMove: canMove, recommend: recommend, matchLessons: matchLessons, tokens: tokens, addDays: addDays, ymd: ymd, dayNum: dayNum, uid: uid, ics: ics, openRecords: openRecords, TRANS: TRANS, FIRST: FIRST, sceneOf: sceneOf, caseHref: caseHref, sceneIdOf: sceneIdOf, bundleRows: bundleRows, bundleScene: bundleScene };
+  /* ---------- R05 Operating Manual: suggestions are the student's own words from their own records, never in the manual until accepted ---------- */
+  var SUGGEST_FROM = { experiment: ['conclusion'], decision: ['learned'], 'case': ['transfer'] };
+  var KEPT = ['accepted', 'edited', 'revised'];
+  function suggestPrinciples(st) {
+    var linked = {}; st.records.concat(st.trash || []).forEach(function (p) { if (p.type === 'principle' && p.data && p.data.fromId) linked[p.data.fromId] = 1; });
+    var out = [];
+    st.records.forEach(function (r) {
+      var fs = SUGGEST_FROM[r.type]; if (!fs || linked[r.id]) return;
+      if (r.type === 'experiment' && r.data.principle) return;   // already offered as a principle on the experiment page
+      for (var i = 0; i < fs.length; i++) { var t = (r.data[fs[i]] || '').replace(/\s+/g, ' ').trim(); if (t.length >= 8) { out.push({ fromId: r.id, field: fs[i], text: t.slice(0, 300) }); return; } }
+    });
+    return out;
+  }
+  function manualText(st, find2, stamp) {
+    var kept = st.records.filter(function (r) { return r.type === 'principle' && KEPT.indexOf(r.state) >= 0; });
+    var L = ['MY OPERATING MANUAL', 'Stand Up Founders. ' + (stamp || '') + ' These are my own words, kept only in my browser.', ''];
+    if (!kept.length) L.push('(No principles accepted yet.)');
+    kept.forEach(function (r, i) {
+      L.push((i + 1) + '. ' + (r.data.text || r.title));
+      var o = r.data.fromId && find2 ? find2(r.data.fromId) : null;
+      if (o) L.push('   Origin: my ' + (TYPEWORD0[o.type] || 'record').toLowerCase() + ' “' + (o.title || '').slice(0, 120) + '”');
+      if (r.source && r.source.title) L.push('   Teaching: ' + r.source.title);
+      (r.versions || []).forEach(function (v, j) { L.push('   Version ' + (j + 1) + ' (' + (v.at || '').slice(0, 10) + '): ' + v.text); });
+      L.push('');
+    });
+    return L.join('\n');
+  }
+  var TYPEWORD0 = { decision: 'Decision', 'case': 'Practice', experiment: 'Experiment', principle: 'Principle', reflection: 'Reflection' };
+  /* ---------- R06 Book of Evidence ---------- */
+  /* "checked" only where the site itself checked something: a decision whose prediction was last changed (data.predAt, stamped by the site on every edit)
+     before the FIRST 'chosen' move in the record's history, with no look-back ('reviewed') on record at or before that prediction was saved, and a
+     look-back after the choice. Reopening and re-predicting can never earn it: the edit is later than the first choice. A record with no predAt
+     (older records), or anything else, is the student's own account: Self-report. */
+  /* R06 r4: the history keeps only the last 50 moves, so the first choice and first look-back can fall off it. stampFirst sets firstChosenAt and
+     firstReviewedAt once, on the first such move, and nothing changes them after. evidenceKind uses those; a record without them falls back to its
+     history only while the history is under the cap (so nothing can have fallen off), otherwise Self-report. */
+  /* R06 r5: a decision is "fresh" only while its whole history is still there (it starts with the creation entry) and holds no choice, look-back or
+     reopen. A decision without firstChosenAt that is not fresh was saved before this build: the cleaner marks it legacy (kept once set) and stampFirst
+     marks it too if its first choice comes late, so an older record can never earn Checked. */
+  var HCAP = 50, PRECHOICE = { draft: 1, considered: 1, deferred: 1 };
+  function freshHist(r) {
+    var hs = r.history || [];
+    return hs.length > 0 && hs[0].s === FIRST[r.type] && hs[0].at === r.created && hs.every(function (h) { return PRECHOICE[h.s]; });
+  }
+  function stampFirst(r, to, at) {
+    if (!r || r.type !== 'decision') return;
+    if (to === 'chosen' && !r.firstChosenAt) { if (!freshHist(r) || r.firstReviewedAt) r.legacy = true; r.firstChosenAt = at; }
+    if (to === 'reviewed' && !r.firstReviewedAt) r.firstReviewedAt = at;
+  }
+  function evidenceKind(r) {
+    if (r && r.type === 'decision' && r.state === 'reviewed' && r.data.prediction && r.data.predAt && ['as', 'diff'].indexOf(r.data.compare) >= 0) {
+      var hs = r.history || [], p = r.data.predAt, first = '', firstRev = '', revAfter = false;
+      if (r.legacy === true) return 'self';   // R06 r5: saved before sticky times
+      if (r.firstChosenAt && r.firstReviewedAt) { first = r.firstChosenAt; firstRev = r.firstReviewedAt; }
+      else return 'self';
+      hs.forEach(function (h) { if (h.s === 'reviewed' && first && h.at > first) revAfter = true; });
+      if (firstRev > first) revAfter = true;
+      if (first && firstRev && p < first && firstRev > p && revAfter) return 'checked';
+    }
+    return 'self';
+  }
+  /* the Share selected row label: a principle not yet accepted is a Suggestion, never a Principle */
+  function shareKind(r) {
+    if (r.type === 'principle' && r.state === 'proposed') return 'Suggestion';
+    if (r.type === 'principle' && r.state === 'rejected') return 'Suggestion (rejected)';
+    return TYPEWORD0[r.type] || 'Entry';
+  }
+  /* the share filter: only what the student selected, never a Private record or Private lesson writing */
+  function shareFilter(st, ids, writings) {
+    var want = {}; (ids || []).forEach(function (k) { want[k] = 1; });
+    var priv = {}; (st.privW || []).forEach(function (k) { priv[k] = 1; });
+    var recs = st.records.filter(function (r) { return want[r.id] && r.private !== true; });
+    var ws = (writings || []).filter(function (w) { return want['w:' + w.id] && !priv[w.id]; });
+    var left = st.records.filter(function (r) { return r.private === true; }).length + (writings || []).filter(function (w) { return priv[w.id]; }).length;
+    return { records: recs, writings: ws, privateLeftOut: left };
+  }
+  var Core = { LKEY: LKEY, suggestPrinciples: suggestPrinciples, manualText: manualText, evidenceKind: evidenceKind, stampFirst: stampFirst, HCAP: HCAP, shareKind: shareKind, shareFilter: shareFilter, fresh: fresh, clean: clean, cleanRecord: cleanRecord, canMove: canMove, recommend: recommend, matchLessons: matchLessons, tokens: tokens, addDays: addDays, ymd: ymd, dayNum: dayNum, uid: uid, ics: ics, openRecords: openRecords, TRANS: TRANS, FIRST: FIRST, sceneOf: sceneOf, caseHref: caseHref, sceneIdOf: sceneIdOf, bundleRows: bundleRows, bundleScene: bundleScene };
   if (typeof module !== 'undefined' && module.exports) { module.exports = Core; return; }
 
   /* ---------------- browser part ---------------- */
@@ -296,13 +378,13 @@
     ST.records.unshift(r); persist(); return r;
   }
   function touch(r) { r.updated = nowISO(); r.v = (r.v || 1) + 1; }
-  function move(r, to) { if (!canMove(r.type, r.state, to)) return false; r.state = to; touch(r); r.history.push({ s: to, at: r.updated }); r.history = r.history.slice(-50); persist(); return true; }
+  function move(r, to) { if (!canMove(r.type, r.state, to)) return false; r.state = to; touch(r); stampFirst(r, to, r.updated); r.history.push({ s: to, at: r.updated }); r.history = r.history.slice(-HCAP); persist(); return true; }
   function removeRec(r) { ST.records = ST.records.filter(function (x) { return x.id !== r.id; }); ST.trash.unshift(r); ST.trash = ST.trash.slice(0, 20); persist(); }
   function restoreRec(id) { var r = null; ST.trash = ST.trash.filter(function (x) { if (x.id === id) { r = x; return false; } return true; }); if (r) { ST.records.unshift(r); persist(); } return r; }
   /* bind a text control to r.data[f]; saves 0.4 s after typing stops and at once on change */
   function bind(r, f, ctl, after) {
     ctl.value = r.data[f] || '';
-    ctl.addEventListener('input', function () { r.data[f] = ctl.value.slice(0, MAXS); if (f === 'question' || f === 'text') r.title = ctl.value.replace(/\s+/g, ' ').trim().slice(0, 300); touch(r); soon(); if (after) after(); });
+    ctl.addEventListener('input', function () { r.data[f] = ctl.value.slice(0, MAXS); if (f === 'prediction' && r.type === 'decision') r.data.predAt = nowISO(); if (f === 'question' || f === 'text') r.title = ctl.value.replace(/\s+/g, ' ').trim().slice(0, 300); touch(r); soon(); if (after) after(); });
     ctl.addEventListener('change', function () { persist(); });
     return ctl;
   }
@@ -553,7 +635,7 @@
 
     // your thread
     var th = part('lp-thread', 'Your thread');
-    var lastEntry = ST.records.filter(function (r) { return r.type === 'reflection' || r.type === 'principle' || (r.type === 'experiment' && r.data.happened); })[0];
+    var lastEntry = ST.records.filter(function (r) { return r.type === 'reflection' || (r.type === 'principle' && KEPT.indexOf(r.state) >= 0) || (r.type === 'experiment' && r.data.happened); })[0];
     /* v7 round 7: one home for the counts: the calibration (from three look-backs on) and this month's tally in one short paragraph; no streaks, no scores */
     var tl = tally(t), cb = calibration();
     if (tl || cb) { var cp = el('p', 'lp-tally lp-counts'); if (cb) cp.appendChild(calibNode('span', 'lp-counts-c')); if (tl) cp.appendChild(el('span', 'lp-counts-m', (cb ? ' ' : '') + tl)); th.appendChild(cp); }
@@ -1292,8 +1374,9 @@
       var ps = part('lp-principles', null, 'Principles I keep'); var pl = el('ol', 'lp-plist');
       kept.forEach(function (r) { var li = el('li'); li.id = 'lp-p-' + r.id; li.setAttribute('data-id', r.id); li.setAttribute('tabindex', '-1'); drawPrinciple(li, r); pl.appendChild(li); });
       ps.appendChild(pl);
-      var pp = el('div', 'lp-actions lp-small lp-pprint'); pp.appendChild(button('Print my principles', 'lp-link', printPrinciples)); ps.appendChild(pp);
+      var pp = el('div', 'lp-actions lp-small lp-pprint'); pp.appendChild(button('Print my principles', 'lp-link', printPrinciples)); pp.appendChild(button('Download my manual (.txt)', 'lp-link', function () { download('my-operating-manual.txt', manualText(ST, find, 'Exported ' + niceDate(nowISO()) + '.'), 'text/plain'); })); ps.appendChild(pp);
     }
+    drawSuggestions();
     var bar = el('div', 'lp-jbar'); rootEl.appendChild(bar);
     var sw = el('div', 'lp-field lp-search'); var sl = el('label', null, 'Search your journal'); sl.setAttribute('for', 'j-q'); sw.appendChild(sl); var sq = el('input'); sq.type = 'search'; sq.id = 'j-q'; sq.value = jQuery; sw.appendChild(sq); bar.appendChild(sw);
     var cdj = calibData(); if (jFilter === 'differed' && !cdj) jFilter = 'all';
@@ -1322,8 +1405,8 @@
         var day = x.at ? niceDate(x.at, true) : 'Saved with your lessons';   // v10: prose dates (Tuesday, December 8), as the principles above them already use
         if (day !== lastDay) { var drow = el('div', 'lp-dayrow'); drow.appendChild(el('h2', 'lp-day', day)); ul = el('ul', 'lp-entries'); drow.appendChild(ul); listW.appendChild(drow); lastDay = day; }
         var li = el('li', 'lp-entry'); if (x.r) li.setAttribute('data-id', x.r.id);
-        if (x.w) { li.appendChild(el('span', 'lp-kind', 'Lesson writing')); li.appendChild(link(x.w.href, x.w.title + (x.w.course ? ' (' + x.w.course + ')' : ''))); li.appendChild(el('p', 'lp-excerpt', x.w.text.length > 240 ? x.w.text.slice(0, 239) + '\u2026' : x.w.text)); ul.appendChild(li); return; }
-        var r = x.r; li.appendChild(el('span', 'lp-kind', TYPEWORD[r.type] + ' \u00b7 ' + stateWords(r)));
+        if (x.w) { li.appendChild(el('span', 'lp-kind', 'Lesson writing')); li.appendChild(evTags(x)); li.appendChild(link(x.w.href, x.w.title + (x.w.course ? ' (' + x.w.course + ')' : ''))); li.appendChild(el('p', 'lp-excerpt', x.w.text.length > 240 ? x.w.text.slice(0, 239) + '\u2026' : x.w.text)); var wa = el('div', 'lp-actions lp-small'); wa.appendChild(privBtn(x)); li.appendChild(wa); ul.appendChild(li); return; }
+        var r = x.r; li.appendChild(el('span', 'lp-kind', TYPEWORD[r.type] + ' \u00b7 ' + stateWords(r))); li.appendChild(evTags(x));
         if (r.type === 'principle' && kept.indexOf(r) >= 0) {
           li.appendChild(el('p', 'lp-pline', r.data.text || r.title));   // its words in one serif line, so the row is not hollow
           var up = button('Kept as a principle \u2191', 'lp-link lp-up', function () { var tgt = $('lp-p-' + r.id); if (tgt) { tgt.scrollIntoView({ block: 'center' }); tgt.focus({ preventScroll: true }); } });
@@ -1334,13 +1417,57 @@
           if (r.data.why) li.appendChild(el('p', 'lp-meta', r.data.why));
           var ed = el('div', 'lp-actions lp-small');
           var eB = button('Edit', 'lp-link', function () { editInline(li, r); }); eB.setAttribute('data-act', 'edit'); ed.appendChild(eB);
-          if (r.type === 'principle' && r.state !== 'archived') ed.appendChild(button('Mark as no longer true for me', 'lp-link', function () { move(r, 'archived'); draw(); toast('Archived. Its history is kept.'); }));
+          if (r.type === 'principle' && canMove('principle', r.state, 'archived')) ed.appendChild(button('Mark as no longer true for me', 'lp-link', function () { move(r, 'archived'); draw(); toast('Archived. Its history is kept.'); }));
           if (r.type === 'principle' && r.data.fromId) { var o = find(r.data.fromId); if (o) ed.appendChild(link(hrefFor(o), 'Where it came from', 'lp-link')); }
-          ed.appendChild(deleteBtn(r)); li.appendChild(ed);
-        } else { li.appendChild(link(hrefFor(r), shortT(r, 120))); if (r.type === 'decision' && r.state === 'reviewed' && r.data.compare) li.appendChild(resultLine(r)); }
+          ed.appendChild(privBtn(x)); ed.appendChild(deleteBtn(r)); li.appendChild(ed);
+        } else { li.appendChild(link(hrefFor(r), shortT(r, 120))); if (r.type === 'decision' && r.state === 'reviewed' && r.data.compare) li.appendChild(resultLine(r)); var pa = el('div', 'lp-actions lp-small'); pa.appendChild(privBtn(x)); li.appendChild(pa); }
         if (r.source) { var s = el('p', 'lp-meta'); s.appendChild(tn('Teaching: ')); s.appendChild(link(r.source.href, r.source.title)); li.appendChild(s); }
         ul.appendChild(li);
       });
+    }
+    /* R05: suggestions are the student's own sentences from their own records. They are not in the manual until accepted; a rejected one stays out and can be undone. */
+    /* R06: every artifact says whose account it is, and can be kept Private (never in a shared file) */
+    function isPriv(x) { return x.w ? ST.privW.indexOf(x.w.id) >= 0 : x.r.private === true; }
+    function evTags(x) {
+      var s = el('span', 'lp-evtags'), k = x.r ? evidenceKind(x.r) : 'self';
+      var e = el('span', 'lp-ev lp-ev-' + k, k === 'checked' ? 'Checked' : 'Self-report'); e.title = k === 'checked' ? 'The site checked that your prediction was saved before you chose and not changed after. How it went is still your own account.' : 'Your own writing or ratings. Nothing here was checked by the site.'; s.appendChild(e);
+      if (isPriv(x)) s.appendChild(el('span', 'lp-ev lp-ev-priv', 'Private'));
+      return s;
+    }
+    function privBtn(x) {
+      var on = isPriv(x), b = button(on ? 'Private: allow sharing' : 'Mark private', 'lp-link', function () {
+        if (x.w) { if (on) ST.privW = ST.privW.filter(function (k) { return k !== x.w.id; }); else ST.privW.push(x.w.id); }
+        else { if (on) delete x.r.private; else x.r.private = true; touch(x.r); }
+        persist(); draw(); toast(on ? 'It can be chosen for sharing again.' : 'Private. It is never put in a shared file.');
+      });
+      b.setAttribute('aria-pressed', on ? 'true' : 'false'); return b;
+    }
+    function drawSuggestions() {
+      var derived = suggestPrinciples(ST), proposed = ST.records.filter(function (r) { return r.type === 'principle' && r.state === 'proposed'; }), setAside = ST.records.filter(function (r) { return r.type === 'principle' && r.state === 'rejected'; });
+      if (!derived.length && !proposed.length && !setAside.length) return;
+      var sg = part('lp-suggest', null, 'Suggested from your own words');
+      sg.appendChild(el('p', 'lp-hint', 'Sentences you wrote in your own records that may be worth keeping. A suggestion is not in your manual until you accept it.'));
+      var ul = el('ul', 'lp-entries');
+      function row(text, o, accept, reject) {
+        var li = el('li', 'lp-entry lp-sugg'); li.appendChild(el('span', 'lp-kind', 'Suggestion · not in your manual'));
+        li.appendChild(el('p', 'lp-pline', text));
+        var m = el('p', 'lp-meta'); if (o) { m.appendChild(tn('Your words, from your ' + TYPEWORD[o.type].toLowerCase() + ': ')); m.appendChild(link(hrefFor(o), shortT(o, 80))); } else m.appendChild(tn('Its source record is no longer here.')); li.appendChild(m);
+        var a = el('div', 'lp-actions lp-small'); a.appendChild(button('Accept into my manual', 'lp-link', accept)); a.appendChild(button('Reject', 'lp-link', reject)); li.appendChild(a); ul.appendChild(li);
+      }
+      derived.forEach(function (x) {
+        var o = find(x.fromId); if (!o) return;
+        function mk(to) { var p = create('principle', x.text, o.source, { text: x.text, fromId: o.id, why: 'Your words, from your ' + TYPEWORD[o.type].toLowerCase() + ': ' + shortT(o, 80) }); move(p, to); return p; }
+        row(x.text, o, function () { mk('accepted'); show(cur); toast('Accepted into your manual.'); }, function () { var p = mk('rejected'); show(cur); toast('Rejected. It stays out of your manual.', function () { move(p, 'proposed'); show(cur); }); });
+      });
+      proposed.forEach(function (r) {
+        row(r.data.text || r.title, r.data.fromId ? find(r.data.fromId) : null, function () { move(r, 'accepted'); show(cur); toast('Accepted into your manual.'); }, function () { move(r, 'rejected'); show(cur); toast('Rejected. It stays out of your manual.', function () { move(r, 'proposed'); show(cur); }); });
+      });
+      if (ul.firstChild) sg.appendChild(ul); else sg.appendChild(el('p', 'lp-meta', 'No new suggestions.'));
+      if (setAside.length) {
+        var d = el('details', 'lp-revisit'); d.appendChild(el('summary', null, 'Rejected suggestions (' + setAside.length + ')')); var rl = el('ul', 'lp-list');
+        setAside.forEach(function (r) { var li = el('li'); li.appendChild(el('span', null, shortT(r, 100) + ' ')); li.appendChild(button('Undo reject', 'lp-link', function () { move(r, 'proposed'); show(cur); toast('Back among your suggestions.'); })); rl.appendChild(li); });
+        d.appendChild(rl); sg.appendChild(d);
+      }
     }
     function drawPrinciple(li, r) {
       clear(li); li.appendChild(el('p', 'lp-ptext', r.data.text || r.title)); var o = r.data.fromId ? find(r.data.fromId) : null; var m = el('p', 'lp-meta'); m.appendChild(tn((o ? 'From ' + (o.type === 'experiment' ? 'an experiment' : o.type === 'decision' ? 'a decision' : 'a practice scene') + ' \u00b7 ' : '') + longDate(localDay(r.updated)) + (r.source ? ' \u00b7 ' : ''))); if (r.source) m.appendChild(link(r.source.href, r.source.title)); li.appendChild(m);   // v9: prose dates, as on Today
@@ -1349,12 +1476,14 @@
       ed.appendChild(button('Mark as no longer true for me', 'lp-link', function () { move(r, 'archived'); show(cur); toast('Archived. Its history is kept.'); }));
       if (o) ed.appendChild(link(hrefFor(o), 'Where it came from', 'lp-link'));
       ed.appendChild(deleteBtn(r)); li.appendChild(dd);
+      if (r.versions && r.versions.length) { var vd = el('details', 'lp-revisit'); vd.appendChild(el('summary', null, 'Earlier versions (' + r.versions.length + ')')); var vl = el('ol', 'lp-list'); r.versions.forEach(function (v) { var vi = el('li'); vi.appendChild(el('p', 'lp-meta', longDate(localDay(v.at)) || 'Earlier')); vi.appendChild(el('p', null, v.text)); vl.appendChild(vi); }); vd.appendChild(vl); li.appendChild(vd); }
     }
     function editInline(li, r, after) {
       after = after || draw;
       clear(li); var w = el('div', 'lp-field'); var l = el('label', null, 'Edit ' + TYPEWORD[r.type].toLowerCase()); l.setAttribute('for', 'ed-' + r.id); w.appendChild(l); var t = el('textarea'); t.id = 'ed-' + r.id; t.rows = 4; t.value = r.data.text || ''; w.appendChild(t); li.appendChild(w);
       var a = el('div', 'lp-actions lp-small'); li.appendChild(a);
-      a.appendChild(button('Save', 'btn', function () { r = find(r.id) || r; var v = t.value.trim(); if (!v) { toast('Nothing to save: the text is empty. Use Delete to remove it.'); t.focus(); return; } r.data.text = v; r.title = v.slice(0, 300); touch(r); if (r.type === 'principle' && canMove('principle', r.state, 'revised')) { r.state = 'revised'; r.history.push({ s: 'revised', at: r.updated }); } persist(); after(); toast('Saved.'); }));
+      a.appendChild(button('Save', 'btn', function () { r = find(r.id) || r; var v = t.value.trim(); if (!v) { toast('Nothing to save: the text is empty. Use Delete to remove it.'); t.focus(); return; } if (r.type === 'principle' && (r.data.text || '') && r.data.text !== v) r.versions = (r.versions || []).concat({ text: r.data.text, at: r.updated || r.created || nowISO() }).slice(-20);   // R05: the previous wording is kept as a version with its date
+          r.data.text = v; r.title = v.slice(0, 300); touch(r); if (r.type === 'principle' && canMove('principle', r.state, 'revised')) { r.state = 'revised'; r.history.push({ s: 'revised', at: r.updated }); } persist(); after(); toast('Saved.'); }));
       a.appendChild(button('Cancel', 'btn ghost', function () { after(); })); t.focus();
     }
     draw();
@@ -1385,9 +1514,37 @@
     a.appendChild(button('Full backup of everything (.json)', 'btn ghost', function () { if (window.SUCourses && window.SUCourses.exportAll) window.SUCourses.exportAll(); }));
     a.appendChild(link('#progress', 'Import a backup', 'lp-link'));
     a.appendChild(button('Print', 'lp-link', function () { window.print(); }));
+    shareBox(ex);
     privacyLine();
   }
 
+  /* R06: Share selected. A file the student downloads (no network) with only the entries they tick. Private entries are never offered and never written. */
+  function shareBox(parent) {
+    var box = el('div', 'lp-share'); parent.appendChild(box);
+    box.appendChild(el('h3', 'lp-h3', 'Share selected'));
+    box.appendChild(el('p', 'lp-hint', 'Tick the entries to put in a file you can give to someone. Private entries are never included. Each entry says whether it is your own account (Self-report) or something the site checked (Checked).'));
+    var ws = lessonWriting(), fs = el('fieldset', 'lp-sharelist'); fs.appendChild(el('legend', 'lp-meta', 'Entries')); box.appendChild(fs);
+    var nPriv = 0;
+    function addRow(key, label, priv) {
+      if (priv) { nPriv++; return; }
+      var lb = el('label', 'lp-check'), c = el('input'); c.type = 'checkbox'; c.value = key; lb.appendChild(c); lb.appendChild(el('span', null, label)); fs.appendChild(lb);
+    }
+    ST.records.forEach(function (r) { addRow(r.id, shareKind(r) + ' · ' + (evidenceKind(r) === 'checked' ? 'Checked' : 'Self-report') + ': ' + shortT(r, 80), r.private === true); });
+    ws.forEach(function (w) { addRow('w:' + w.id, 'Lesson writing · Self-report: ' + w.title, ST.privW.indexOf(w.id) >= 0); });
+    if (!fs.querySelector('input')) fs.appendChild(el('p', 'lp-meta', 'Nothing to share yet.'));
+    if (nPriv) box.appendChild(el('p', 'lp-meta', nPriv + ' private ' + (nPriv === 1 ? 'entry is' : 'entries are') + ' not listed and will not be included.'));
+    var err = errorBox(); box.appendChild(err);
+    var a = el('div', 'lp-actions'); box.appendChild(a);
+    a.appendChild(button('Download selected (.txt)', 'btn ghost', function () {
+      var ids = Array.prototype.map.call(fs.querySelectorAll('input:checked'), function (c) { return c.value; });
+      if (!ids.length) { sayError(err, 'Tick at least one entry first.'); return; }
+      var sel = shareFilter(ST, ids, ws);
+      var L = ['STAND UP FOUNDERS — SHARED FROM MY JOURNAL', 'Made ' + niceDate(nowISO()) + '. Only the entries I chose are here. Private entries are never included' + (sel.privateLeftOut ? ' (' + sel.privateLeftOut + ' left out)' : '') + '.', 'Self-report: my own writing or ratings. Checked: the site checked that my prediction was saved before I chose and not changed after.', '', ''];
+      sel.records.forEach(function (r) { L.push('[' + (evidenceKind(r) === 'checked' ? 'Checked' : 'Self-report') + ']'); L.push(recordText(r)); L.push('----------------------------------------'); L.push(''); });
+      sel.writings.forEach(function (w) { L.push('[Self-report]'); L.push('Lesson writing: ' + w.title); L.push(w.text); L.push('----------------------------------------'); L.push(''); });
+      download('stand-up-shared.txt', L.join('\n'), 'text/plain'); toast('Downloaded ' + (sel.records.length + sel.writings.length) + ' selected ' + (sel.records.length + sel.writings.length === 1 ? 'entry' : 'entries') + '. Nothing private is in it.');
+    }));
+  }
   /* the Book of principles: a printed page with only the principles, each with where it came from and when it was kept */
   function principleBook(kept) {
     var b = el('section', 'lp-pbook'); b.setAttribute('aria-hidden', 'true');
