@@ -188,7 +188,6 @@
   function niceDate(s, withDay) { if (!s || !DATE.test(s.slice(0, 10))) return ''; var p = localDay(s).split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]), o = withDay ? { weekday: 'long', month: 'long', day: 'numeric' } : { month: 'short', day: 'numeric', year: 'numeric' }; if (withDay && +p[0] !== new Date().getFullYear()) o.year = 'numeric'; return d.toLocaleDateString('en-US', o); }   /* from 1 January, last year's entries carry their year */
   /* one date format in prose: "Tuesday, December 22" (year only when it is not this year); the month and day never split across lines */
   function longDate(s) { if (!s || !DATE.test(s.slice(0, 10))) return ''; var p = localDay(s).split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]), o = { weekday: 'long', month: 'long', day: 'numeric' }; if (+p[0] !== new Date().getFullYear()) o.year = 'numeric'; return d.toLocaleDateString('en-US', o).replace(/([A-Za-z]+) (\d{1,2})\b/, '$1\u00a0$2'); }
-  function localDay(iso) { var d = iso ? new Date(iso) : null; return d && !isNaN(d.getTime()) ? ymd(d) : ''; }
   var fetched = {};
   /* O01: the painting at the top of the room loads first; big look-ups that are not on screen yet wait for it (at most 2.5 s) */
   function afterHero() {

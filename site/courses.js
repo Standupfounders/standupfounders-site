@@ -3,7 +3,9 @@
   'use strict';
   /* O01 speed. This file runs first of the three scripts, before site.json is asked for.
      1) On #today and #journal, start the room's painting now (same files and sizes as living.js picture(), ART.today and ART.journal), so it no longer waits for all three scripts and site.json.
-     2) On any page but home, stop the home painting, which is hidden there; it comes back when the student opens home. */
+     2) On Today, Journal, Practice and lesson pages only (pages that never show the home painting), stop the hidden home painting.
+        It comes back on any move to another page (home, About, an unknown address that shows home) and 6 s after the page has loaded,
+        so opening home later is instant. Reid 16 Dec: About draws the same picture, and unknown addresses show home. */
   (function () {
     try {
       var h = location.hash || '#home';
@@ -13,13 +15,16 @@
         l.setAttribute('imagesrcset', 'img/lite/sm/' + art + '.webp 800w, img/lite/' + art + '.webp 1200w'); l.setAttribute('imagesizes', '100vw'); l.setAttribute('fetchpriority', 'high');
         document.head.appendChild(l);
       }
-      if (h !== '#home') {
+      var strip = function (x) { return x === '#today' || x === '#journal' || x === '#practice' || /^#lesson-/.test(x); };
+      if (strip(h)) {
         var fig = document.querySelector('section[data-view="home"] figure.paint'), so = fig && fig.querySelector('source'), im = fig && fig.querySelector('img');
         if (so && im) {
           var ss = so.getAttribute('srcset'), src = im.getAttribute('src');
           so.removeAttribute('srcset'); im.removeAttribute('src');
-          var back = function () { if ((location.hash || '#home') !== '#home') return; window.removeEventListener('hashchange', back); so.setAttribute('srcset', ss); im.setAttribute('src', src); };
-          window.addEventListener('hashchange', back);
+          var done = false, back = function () { if (done) return; done = true; window.removeEventListener('hashchange', onHash); so.setAttribute('srcset', ss); im.setAttribute('src', src); };
+          var onHash = function () { if (!strip(location.hash || '#home')) back(); };
+          window.addEventListener('hashchange', onHash);
+          window.addEventListener('load', function () { setTimeout(back, 6000); });
         }
       }
     } catch (e) {}
