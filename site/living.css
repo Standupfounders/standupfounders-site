@@ -1118,3 +1118,14 @@ body.inlesson #courses-root .stepnav.stepl .stepl-next{justify-self:end;text-ali
 .su-load .su-retry,.searchbox .su-retry{margin-top:12px}
 .su-load-site{margin:56px 0 24px}
 .lp-related .lp-retry{margin-top:10px}
+/* R06 Book of Evidence: whose account an entry is, and Private */
+.lp-evtags{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 2px}
+.lp-ev{font:600 .74rem var(--sans);padding:2px 8px;border:1px solid currentColor;border-radius:999px;color:var(--sage)}
+.lp-ev-checked{color:var(--ink)}
+.lp-ev-priv{color:var(--ink);border-style:dashed}
+.lp-ink .lp-ev{color:#9cc3b8}
+.lp-ink .lp-ev-checked,.lp-ink .lp-ev-priv{color:inherit}
+.lp-share{margin-top:20px}
+.lp-sharelist{border:0;padding:0;margin:8px 0;max-height:22rem;overflow:auto}
+/* R05: a suggestion is set apart from the manual */
+.lp-sugg .lp-pline{font-style:italic}
