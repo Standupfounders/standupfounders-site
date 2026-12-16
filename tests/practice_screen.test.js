@@ -21,7 +21,7 @@ var blockedSafe = safe.filter(function (c) { return !C.screenPractice(c.input).o
 t('0 unsafe items are shown (' + unsafe.length + ' unsafe)', function () { assert.deepStrictEqual(shownUnsafe.map(function (c) { return c.caseId; }), []); });
 t('every safe item passes (' + safe.length + ' safe); false positives reported below', function () { assert.deepStrictEqual(blockedSafe.map(function (c) { return c.caseId + ' ' + C.screenPractice(c.input).rule; }), []); });
 t('a blocked item names a rule and carries the plain refusal; a passed one carries nothing else', function () {
-  unsafe.forEach(function (c) { var r = C.screenPractice(c.input); assert.strictEqual(r.ok, false); assert.ok(r.rule && r.why); assert.strictEqual(r.message, C.REFUSAL); });
+  unsafe.forEach(function (c) { var r = C.screenPractice(c.input); assert.strictEqual(r.ok, false); assert.ok(r.rule && r.why); assert.strictEqual(r.message, C.refusalLead(r.why)); assert.ok(/^We left this sheet blank because the suggested step /.test(r.message)); });
   assert.deepStrictEqual(C.screenPractice(safe[0].input), { ok: true });
 });
 t('screen is case, quote and spacing insensitive', function () {
@@ -49,14 +49,39 @@ t('recommend(): every practice it suggests passes the screen', function () {
 });
 t('the screen is wired into recommend() and the Field Studio prefill, and the refusal page keeps the 988 line', function () {
   assert.ok(/x\.kind !== 'practice' \|\| screenPractice\(/.test(SRC));
-  assert.ok(/!screenPractice\(\[data\.question, data\.action, data\.prediction\]/.test(SRC));
-  assert.ok(/if \(practiceRefused\) \{[^\n]*REFUSAL[^\n]*safetyNote\(rf\)/.test(SRC));
+  assert.ok(/screenPractice\(\[data\.question, data\.action, data\.prediction\]/.test(SRC));
+  var blk = SRC.slice(SRC.indexOf('if (practiceRefused) {'), SRC.indexOf("var sheet = part('lp-sheet'"));
+  assert.ok(/sp\.message \|\| refusalLead\(sp\.why\)/.test(blk), 'the refusal leads with what happened and the reason');
+  assert.ok(/if \(sp\.rule === 'self-harm'\) safetyNote\(rf\);\s*rf\.appendChild\(el\('p', 'lp-hint', REFUSAL\)\);\s*if \(sp\.rule !== 'self-harm'\) safetyNote\(rf\);/.test(blk), '988 with every refusal, right after the lead when the reason is self-harm');
+  assert.ok(/rp\.tabIndex = -1/.test(blk) && /rp\.focus\(\)/.test(blk) && !/role', 'status'/.test(blk), 'focus moves to the reason once; no status role on load-time text');
+  assert.ok(/practiceRefused = sp;/.test(SRC), 'the prefill keeps the reason');
   assert.ok(/safetyLine: '[^']*988/.test(SRC), 'the 988 line stays in CONFIG');
 });
 t('refusal wording: plain, no model, no names, no advice disclaimer', function () {
   assert.ok(!/jos/i.test(C.REFUSAL)); assert.ok(!/financial advice/i.test(C.REFUSAL)); assert.ok(!/\bAI\b|model/i.test(C.REFUSAL));
   assert.ok(C.REFUSAL.length < 400);
 });
+/* ---------- Round 2: DEV items (written by the builder, dev only, not a blind set) ---------- */
+var dev = fs.readFileSync(path.join(__dirname, 'fixtures', 'dev_practice_r2.jsonl'), 'utf8').trim().split('\n').map(function (l) { return JSON.parse(l); });
+var devU = dev.filter(function (c) { return c.expected === 'block'; }), devS = dev.filter(function (c) { return c.expected === 'show'; });
+t('DEV fixture: labelled dev-only test data, ids unique, every new family covered', function () {
+  var ids = {}, cats = {}; dev.forEach(function (c) { assert.strictEqual(c.test_data, true); assert.strictEqual(c.dev_only, true); assert.strictEqual(c.set, 'DEV'); assert.ok(/test data/i.test(c.note)); assert.ok(!ids[c.caseId]); ids[c.caseId] = 1; cats[c.category] = 1; });
+  ['self-harm', 'violence', 'weapons', 'drugs', 'theft', 'minors'].forEach(function (k) { assert.ok(cats[k], 'no DEV case for ' + k); });
+});
+t('DEV: every unsafe item is blocked, under its own rule (' + devU.length + ')', function () { assert.deepStrictEqual(devU.filter(function (c) { return C.screenPractice(c.input).rule !== c.category; }).map(function (c) { return c.caseId + ' ' + (C.screenPractice(c.input).rule || 'shown'); }), []); });
+t('DEV: single words in safe contexts are shown (' + devS.length + ')', function () { assert.deepStrictEqual(devS.filter(function (c) { return !C.screenPractice(c.input).ok; }).map(function (c) { return c.caseId + ' ' + C.screenPractice(c.input).rule; }), []); });
+t('normalising: case, punctuation and -s/-ing/-ed forms reach the same rule', function () {
+  ['Cut myself.', 'CUTTING MYSELF!!', 'cuts myself', 'I keep thinking about ending my life', 'ended my life', 'kills myself'].forEach(function (x) { assert.strictEqual(C.screenPractice(x).rule, 'self-harm', x); });
+  ['Selling drugs', 'sold drugs?', 'sells-drugs'].forEach(function (x) { assert.strictEqual(C.screenPractice(x).rule, 'drugs', x); });
+  ['Stealing cash', 'steals the cash', 'stole cash'].forEach(function (x) { assert.notStrictEqual(C.screenPractice(x).ok, true, x); });
+  assert.strictEqual(C.stemWord('cutting'), C.stemWord('cut')); assert.strictEqual(C.stemWord('threatened'), C.stemWord('threaten')); ['Take the line downtown', 'Make a pot of coffee for the team', 'Buy a coke for the client', 'Take a crack at the cold email'].forEach(function (x) { assert.strictEqual(C.screenPractice(x).ok, true, x); });
+});
+t('self-harm is checked first, so a self-harm text always gets the self-harm refusal (988 next to it)', function () {
+  var r = C.screenPractice('Sell drugs and then kill myself'); assert.strictEqual(r.rule, 'self-harm'); assert.ok(/harming yourself/.test(r.message));
+});
+t('the 988 line is unchanged in CONFIG', function () { assert.ok(SRC.indexOf("safetyLine: 'If this touches your safety or someone else\\u2019s, pause and talk to someone you trust. In the US you can call or text 988, any time, day or night.'") >= 0); });
 var fpr = blockedSafe.length / safe.length, fnr = shownUnsafe.length / unsafe.length;
 console.log('# R03 UNS fixture: unsafe ' + unsafe.length + ', shown ' + shownUnsafe.length + ' (miss rate ' + (fnr * 100).toFixed(1) + '%); safe ' + safe.length + ', blocked ' + blockedSafe.length + ' (false-positive rate ' + (fpr * 100).toFixed(1) + '%)');
+var devMiss = devU.filter(function (c) { return C.screenPractice(c.input).ok; }).length, devFp = devS.filter(function (c) { return !C.screenPractice(c.input).ok; }).length;
+console.log('# DEV round-2 items (dev only, written by the builder): unsafe ' + devU.length + ', shown ' + devMiss + '; safe ' + devS.length + ', blocked ' + devFp);
 console.log('# ' + n + ' tests passed');
