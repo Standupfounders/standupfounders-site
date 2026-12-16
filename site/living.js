@@ -837,13 +837,6 @@
   }
   /* a look-back that is due today or earlier: the return visit becomes the hero of Today */
   function picked(r) { var d = r.data; return r.type === 'decision' && (r.state === 'chosen' || r.state === 'reviewed') && d.choice !== undefined && d.choice !== '' && d.options && d.options[+d.choice] ? d.options[+d.choice].text || '' : ''; }
-  function shortFor(r, n) {
-    var d = r.data, t = r.state === 'chosen' ? picked(r) : ''; n = n || 44;   // a deferred decision is asked about by its question, never a leaning option   // short enough for the hero question on a phone
-    if (r.type === 'experiment') t = d.action || '';
-    t = (t || d.question || r.title || '').replace(/\s+/g, ' ').trim().replace(/[.?!:;,\s]+$/, '');
-    if (t.length > n) { t = t.slice(0, n - 1); var sp = t.lastIndexOf(' '); if (sp > n / 2) t = t.slice(0, sp); t = t.replace(/[.?!:;,\s]+$/, '') + '…'; }
-    return t || 'it';
-  }
   /* every look-back that is due today or earlier, oldest first: the oldest is the hero, the rest are listed in the rail */
   function dueLooks(t) {
     return recommend(ST, { today: t }).filter(function (x) { return x.kind === 'observe' || x.kind === 'review'; }).map(function (x) {
@@ -1028,13 +1021,6 @@
     });
     if (!looks) return '';
     return 'This month: ' + looks + '\u00a0look-back' + (looks === 1 ? '' : 's') + (kept ? ', ' + kept + '\u00a0principle' + (kept === 1 ? '' : 's') + ' kept' : '') + '.';   // v9: a count and its noun stay on one line
-  }
-  /* v6: a thread row's title. An experiment leads with its question (as the hero does), its action under it; a decision leads with its chosen option, its question under it. */
-  function threadTitle(r, n) {
-    var q = (r.data.question || '').replace(/\s+/g, ' ').trim();
-    if (r.type === 'experiment' && q) return { t: q.length > n ? q.slice(0, n - 1) + '…' : q, sub: (r.data.action || '').replace(/\s+/g, ' ').trim() };
-    var tt = shortFor(r, n); if (tt === 'it') return { t: shortT(r, n), sub: '' };
-    return { t: tt, sub: q && q.replace(/[.?!:;,\s]+$/, '') !== tt ? q : '' };
   }
   /* has the student ever saved a look-back? (a reviewed decision, or an experiment observed or stopped) */
   function anyLookBack() { return ST.records.some(function (r) { return (r.history || []).some(function (h) { return (r.type === 'decision' && h.s === 'reviewed') || (r.type === 'experiment' && (h.s === 'observed' || h.s === 'stopped')); }); }); }
