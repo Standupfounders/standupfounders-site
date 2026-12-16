@@ -2,14 +2,15 @@
 (function () {
   'use strict';
   /* O01 speed. This file runs first of the three scripts, before site.json is asked for.
-     1) On #today, start the Today painting now (same files and sizes as living.js picture('today'), ART.today), so it no longer waits for all three scripts and site.json.
+     1) On #today and #journal, start the room's painting now (same files and sizes as living.js picture(), ART.today and ART.journal), so it no longer waits for all three scripts and site.json.
      2) On any page but home, stop the home painting, which is hidden there; it comes back when the student opens home. */
   (function () {
     try {
       var h = location.hash || '#home';
-      if (h === '#today') {
+      var art = { '#today': 'module-m-c16', '#journal': 'module-m-d9' }[h];
+      if (art) {
         var l = document.createElement('link'); l.rel = 'preload'; l.as = 'image'; l.type = 'image/webp';
-        l.setAttribute('imagesrcset', 'img/lite/sm/module-m-c16.webp 800w, img/lite/module-m-c16.webp 1200w'); l.setAttribute('imagesizes', '100vw'); l.setAttribute('fetchpriority', 'high');
+        l.setAttribute('imagesrcset', 'img/lite/sm/' + art + '.webp 800w, img/lite/' + art + '.webp 1200w'); l.setAttribute('imagesizes', '100vw'); l.setAttribute('fetchpriority', 'high');
         document.head.appendChild(l);
       }
       if (h !== '#home') {
@@ -758,13 +759,13 @@
     watchTrack(vid, videoKey(v.src));
     return vid;
   }
-  function videoBlock(v) {
+  function videoBlock(v, first) {   /* first: the lesson's own video, the page's main picture on phones (O01) */
     var box = el('div', 'box'); box.style.marginTop = '20px';
     box.appendChild(el('span', 'label', 'Video'));
     var mount = el('div'); box.appendChild(mount);
     if (v.poster) {
       var btn = el('button', 'vcard'); btn.type = 'button'; btn.setAttribute('aria-label', 'Play video: ' + v.label);
-      var fig = el('span', 'vfig'), im = el('img'); suSetImg(im, v.poster); im.alt = ''; im.loading = 'lazy'; fig.appendChild(im); fig.appendChild(el('span', 'vbadge', 'Play')); btn.appendChild(fig);
+      var fig = el('span', 'vfig'), im = el('img'); if (first) { im.setAttribute('fetchpriority', 'high'); suLoadImg(im, v.poster); } else { suSetImg(im, v.poster); im.loading = 'lazy'; } im.alt = ''; fig.appendChild(im); fig.appendChild(el('span', 'vbadge', 'Play')); btn.appendChild(fig);
       btn.appendChild(el('span', 'vtitle', v.label));
       btn.addEventListener('click', function () { var vid = videoPlayer(v); mount.removeChild(btn); mount.appendChild(vid); vid.setAttribute('tabindex', '-1'); vid.focus(); var pr = vid.play(); if (pr && pr.catch) pr.catch(function () {}); });
       mount.appendChild(btn);
@@ -788,7 +789,7 @@
     var bar = controls(c, m, i); bar.style.marginTop = '20px'; root.appendChild(bar);
     if (PUB && i.lesson) bar.appendChild(btn('Copy link', 'ghost', function () { copyLink(location.origin + '/lesson/' + i.lesson + '/'); }));
     if (!storageOK) root.appendChild(saveNote());
-    if (i.video) root.appendChild(videoBlock(i.video));
+    if (i.video) root.appendChild(videoBlock(i.video, true));
     if (i.video_soon) {
       var vs = el('div', 'box'); vs.style.marginTop = '20px'; vs.appendChild(el('span', 'label', 'Video'));
       vs.appendChild(el('p', null, 'Video coming soon. The words are below.'));
@@ -800,7 +801,7 @@
       if (lessons[i.lesson]) lessonBody(c, m, i, lessons[i.lesson]);
       else {   /* U06: times out after 12 s of no progress, then a calm line and a Try again button (window.suLoader); a success after Try again puts focus on the lesson's heading */
         root.appendChild(window.suLoader({ loading: 'Loading the lesson...', what: 'This lesson', cls: 'su-load-lesson',
-          run: function () { return getData('lessons/' + i.lesson + '.json'); },
+          run: function () { var p = preL[i.lesson]; if (p) { delete preL[i.lesson]; return p; } return getData('lessons/' + i.lesson + '.json'); },
           done: function (L, retried) { lessons[i.lesson] = L; if (retried) forceFk = 'su-none'; render(); } }));
       }
     } else {
@@ -1098,7 +1099,18 @@
         for (var d = 0; d < m.items.length; d++) if (m.items[d].id === L.item) return { ts: L.ts || 0, title: m.items[d].title, text: c.label + ' \u00b7 ' + m.title + ' \u00b7 ' + m.items[d].title, href: itemHref(c, m, m.items[d]) }; } }
     return null;
   }
+  /* O01 speed: on a lesson page, the lesson file is asked for next to site.json, not after all 8 course files and a first render.
+     The name is read from the address (item i-x -> lessons/lesson-x.json; 489 of 491 lessons follow it). A wrong guess only
+     costs one failed request: the page then loads the lesson the usual way. Stored under its own file name, so it is never misfiled. */
+  var preL = {};
+  function preLesson() {
+    var h = location.hash || '', k = h.lastIndexOf('-i-'); if (h.indexOf('#lesson-') !== 0 || k < 0) return;
+    var name = 'lesson-' + h.slice(k + 3); if (!/^lesson-[a-z0-9-]+$/.test(name) || lessons[name] || preL[name]) return;
+    var p = getData('lessons/' + name + '.json').then(function (L) { lessons[name] = L; return L; });
+    preL[name] = p; p.catch(function () { if (preL[name] === p) delete preL[name]; });
+  }
   function boot() {
+    try { preLesson(); } catch (e) {}
     return getData('site.json').then(function (site) {
       return Promise.all((site.courses || []).map(function (id) { return getData('courses/' + id + '.json'); }));
     }).then(function (cs) { courses = cs; window.dispatchEvent(new Event('su-courses-ready')); });
