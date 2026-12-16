@@ -148,6 +148,10 @@
   /* 'Pick up where you left off' never repeats the learner's saved words: a word screen misses some unsafe text (about half of judge set 4),
      so the line always names the kind of saved work instead. The saved words stay on the record's own page. The 988 line on Today stays. */
   function neutralName(r) { return r.type === 'decision' ? 'your saved decision' : r.type === 'experiment' ? 'your saved experiment' : r.type === 'case' ? 'your saved scene' : 'your saved work'; }
+  /* 16 Dec: the same neutral name with the day the record was saved ('your saved decision from December 1'), so two saved items of one kind can be told apart
+     without showing the learner's words. Lists of the learner's own records (Today Open threads, Practice Also open and the door lines) use it too. */
+  function neutralDated(r) { var d = longDate(r.created || r.updated || ''); return neutralName(r) + (d ? ' from ' + d : ''); }
+  function capN(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
   function shortT(r, n) { var t = r.title || (r.data && (r.data.question || r.data.text)) || ''; t = t.replace(/\s+/g, ' ').trim(); n = n || 70; return t.length > n ? t.slice(0, n - 1) + '\u2026' : (t || 'Untitled'); }
   /* ---------- v7 (O06): Case Theatre scenes from the approved bundle (pure checks; the fetching is in the browser part) ----------
      A scene id is the item id without "practice-case-" ("practice-case-the-empty-table" -> "the-empty-table"); routes are #case-<scene> and #case-<scene>-<record id>.
@@ -847,7 +851,6 @@
     }).filter(Boolean).sort(function (a, b) { var x = a.r.data.reviewOn, y = b.r.data.reviewOn, u = a.r.updated || '', v = b.r.updated || ''; return x < y ? -1 : x > y ? 1 : u < v ? -1 : u > v ? 1 : a.r.id < b.r.id ? -1 : 1; });
   }
   /* v9: the size class for a student's own words in the hero: the largest type up to 72 characters, then two steps down, and past 240 characters reading size in the body serif (the words are never cut) */
-  function ownSize(t) { return t.length > 240 ? ' lp-q-read' : t.length > 150 ? ' lp-q-xlong' : t.length > 72 ? ' lp-q-long' : ''; }
   var JUMP = null;   // a record to open straight at its look-back step
   function lookBackLink(due, cls, text) {
     var a = link(due.href, text || 'Look back', cls || 'btn');
@@ -864,18 +867,13 @@
     var q, qh, qsrc, qact;
     if (due) {
       q = part('lp-question lp-return', due.r.type === 'decision' ? 'Look back on a decision' : 'Look back on an experiment'); head.appendChild(q);
-      /* v5: an experiment is asked about as "your experiment", with its question (as typed) on a second serif line, never a cut action;
-         a deferred decision keeps the student's own punctuation; a chosen decision names the option */
-      var dq0 = (due.r.data.question || due.r.title || '').replace(/\s+/g, ' ').trim(), dq1 = dq0.length > 120 ? dq0.slice(0, 119) + '…' : dq0;
-      /* v9: an experiment is student first too: a lead line, then the student's own question in full at the largest size (a long one steps down, then to reading size); the planned action sits quietly under it */
+      var dq0 = (due.r.data.question || due.r.title || '').replace(/\s+/g, ' ').trim();
       if (due.r.type === 'experiment') {
-        if (dq0) { q.appendChild(el('p', 'lp-qlead', 'It’s ' + longDate(t) + '. How did your experiment go?')); q.appendChild(el('p', 'lp-q lp-q-own', 'Your saved experiment')); }
+        if (dq0) { q.appendChild(el('p', 'lp-qlead', 'It’s ' + longDate(t) + '. How did your experiment go?')); q.appendChild(el('p', 'lp-q lp-q-own', capN(neutralDated(due.r)))); }
         else q.appendChild(el('p', 'lp-q', 'It’s ' + longDate(t) + '. How did your experiment go?'));
       }
-      /* v6: a deferred decision: a short lead line, then the student's own question at the largest size (their words keep the biggest type) */
-      else if (due.r.state === 'deferred') { var dqv = dq0 || shortFor(due.r); q.appendChild(el('p', 'lp-qlead', 'It’s ' + longDate(t) + '. You put this off:')); q.appendChild(el('p', 'lp-q lp-q-own', 'Your saved decision')); var dat = ''; (due.r.history || []).forEach(function (h) { if (h.s === 'deferred' && (h.at || '') > dat) dat = h.at; }); if (dat && niceDate(dat)) q.appendChild(el('p', 'lp-q2', 'You put it off on ' + longDate(dat) + '.')); }   // v10 (the date is the one in the record\'s own history): the deferred question is whole too, with the same size steps as the other two return heroes
-      /* v7 round 7: a chosen decision, student first: a lead line, then the chosen option in full at the largest size. Never cut: a long option steps down a size instead */
-      else { var dop = picked(due.r).replace(/\s+/g, ' ').trim() || dq0; if (dop) { q.appendChild(el('p', 'lp-qlead', 'It’s ' + longDate(t) + '. How did it go?')); q.appendChild(el('p', 'lp-q lp-q-own', 'Your saved decision')); } else q.appendChild(el('p', 'lp-q', 'It’s ' + longDate(t) + '. How did your decision go?')); }   // v9: the question stays under the option, quiet, so a short option still says what it is about
+      else if (due.r.state === 'deferred') { q.appendChild(el('p', 'lp-qlead', 'It’s ' + longDate(t) + '. You put this off:')); q.appendChild(el('p', 'lp-q lp-q-own', capN(neutralDated(due.r)))); var dat = ''; (due.r.history || []).forEach(function (h) { if (h.s === 'deferred' && (h.at || '') > dat) dat = h.at; }); if (dat && niceDate(dat)) q.appendChild(el('p', 'lp-q2', 'You put it off on ' + longDate(dat) + '.')); }   // v10 (the date is the one in the record\'s own history): the deferred question is whole too, with the same size steps as the other two return heroes
+      else { var dop = picked(due.r).replace(/\s+/g, ' ').trim() || dq0; if (dop) { q.appendChild(el('p', 'lp-qlead', 'It’s ' + longDate(t) + '. How did it go?')); q.appendChild(el('p', 'lp-q lp-q-own', capN(neutralDated(due.r)))); } else q.appendChild(el('p', 'lp-q', 'It’s ' + longDate(t) + '. How did your decision go?')); }
       q.appendChild(el('p', 'lp-src', due.late <= 0 ? 'Today is the day you set to look back. Two minutes is enough, and “I didn’t do it” is a fine answer.' : 'You set ' + longDate(due.r.data.reviewOn) + ' to look back. It is not too late, and “I didn’t do it” is a fine answer.'));
       qact = el('div', 'lp-actions'); q.appendChild(qact); qact.appendChild(lookBackLink(due));
       qact.appendChild(button('Not today', 'lp-link lp-band-skip', function () { var k = due.key; ST.notToday[t] = (ST.notToday[t] || []).concat([k]); persist(); show(cur); bandFocus(); toast('Set aside for today. It can come back tomorrow.', function () { ST.notToday[t] = (ST.notToday[t] || []).filter(function (x) { return x !== k; }); persist(); if (cur === '#today') { show(cur); bandFocus(); } }); }));   // only redraw if the student is still on Today
@@ -924,7 +922,7 @@
     var md = null;
     if (dues.length > 1) {
       md = part('lp-moredue', (dues.length - 1) + ' more to look back on'); var mul = el('ul', 'lp-list');
-      dues.slice(1).forEach(function (x) { var li = el('li'); var nt = neutralName(x.r); li.appendChild(lookBackLink(x, 'lp-thread-t', nt.charAt(0).toUpperCase() + nt.slice(1))); li.appendChild(el('span', 'lp-meta', ROOM[x.r.type] + ' · ' + (x.late <= 0 ? 'due today' : 'due since ' + longDate(x.r.data.reviewOn)))); mul.appendChild(li); });
+      dues.slice(1).forEach(function (x) { var li = el('li'); li.appendChild(lookBackLink(x, 'lp-thread-t', capN(neutralDated(x.r)))); li.appendChild(el('span', 'lp-meta', ROOM[x.r.type] + ' · ' + (x.late <= 0 ? 'due today' : 'due since ' + longDate(x.r.data.reviewOn)))); mul.appendChild(li); });
       md.appendChild(mul);
     }
 
@@ -934,9 +932,8 @@
     if (open.length) {
       om = part('lp-onmind lp-threads', 'Open threads'); var ul = el('ul', 'lp-list');
       open.slice(0, 6).forEach(function (r) {
-        var li = el('li'), tt = threadTitle(r, 90);   // the hero's kind of title (an experiment's question, a decision's chosen option); the other line under it
-        li.appendChild(link(hrefFor(r), tt.t, 'lp-thread-t'));
-        if (tt.sub) li.appendChild(el('span', 'lp-thread-q', tt.sub.length > 110 ? tt.sub.slice(0, 109) + '…' : tt.sub));
+        var li = el('li');   // 16 Dec: names the kind of saved work and the day saved, never the learner's words (those stay on the record's own page)
+        li.appendChild(link(hrefFor(r), capN(neutralDated(r)), 'lp-thread-t'));
         var meta = TYPEWORD[r.type] + ' · ' + stateWords(r) + (r.data.reviewOn && ['chosen', 'deferred', 'planned', 'started'].indexOf(r.state) >= 0 ? ' · look back ' + (r.data.reviewOn <= t ? 'now' : 'on ' + longDate(r.data.reviewOn)) : (localDay(r.updated) ? ' · updated ' + longDate(localDay(r.updated)) : '')); li.appendChild(el('span', 'lp-meta', meta)); ul.appendChild(li);
       });
       om.appendChild(ul);
@@ -1178,7 +1175,7 @@
       var ul2 = el('ul', 'lp-list'); SCENES.forEach(function (sid) { var sc = CASES[sid]; var li = el('li'); li.appendChild(el('span', 'lp-kind', 'Case Theatre')); li.appendChild(link('#case-' + sid, sc.title, 'lp-scene-t')); li.appendChild(el('span', 'lp-meta', 'Fictional scene · About ' + sc.minutes + ' minute' + (sc.minutes === 1 ? '' : 's'))); ul2.appendChild(li); }); more.appendChild(ul2);
     }
     loadBundle().then(function () { if (cur === '#practice') drawScenes(); });   // always after this page is built (a resolved promise still waits for it), so the list sits above the privacy line
-    var open = openP.slice(1); if (open.length) { var s = part('lp-onmind', 'Also open'); var ul = el('ul', 'lp-list'); open.forEach(function (r) { var li = el('li'); li.appendChild(el('span', 'lp-kind', ROOM[r.type])); li.appendChild(link(hrefFor(r), shortT(r, 90))); li.appendChild(el('span', 'lp-meta', stateWords(r))); ul.appendChild(li); }); s.appendChild(ul); pl.appendChild(s); }
+    var open = openP.slice(1); if (open.length) { var s = part('lp-onmind', 'Also open'); var ul = el('ul', 'lp-list'); open.forEach(function (r) { var li = el('li'); li.appendChild(el('span', 'lp-kind', ROOM[r.type])); li.appendChild(link(hrefFor(r), capN(neutralDated(r)))); li.appendChild(el('span', 'lp-meta', stateWords(r))); ul.appendChild(li); }); s.appendChild(ul); pl.appendChild(s); }
     var n = part('lp-note'); n.appendChild(el('p', 'lp-hint', 'Practice here is general thinking support. For legal, medical, money or safety decisions, use it to prepare questions for a qualified person, not to replace one.')); safetyNote(n); pr.appendChild(n);
     privacyLine(pl);
   }
@@ -1189,7 +1186,7 @@
     var look = rs.filter(function (r) { return r.data.reviewOn && (r.type === 'decision' ? r.state === 'chosen' || r.state === 'deferred' : r.state === 'planned' || r.state === 'started'); }).sort(function (a, b) { return a.data.reviewOn < b.data.reviewOn ? -1 : a.data.reviewOn > b.data.reviewOn ? 1 : 0; });
     var more = rs.length - 1, tail = more ? ' \u00b7 ' + more + ' more open' : '';
     if (look.length) return (look[0].data.reviewOn <= t ? 'Look back due now' : 'Look back due ' + longDate(look[0].data.reviewOn)) + tail;
-    return 'Under way: ' + shortFor(rs[0], 40) + tail;
+    return 'Under way: ' + neutralDated(rs[0]) + tail;
   }
 
   /* ---------- Decision Room ---------- */
