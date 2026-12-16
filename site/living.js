@@ -1849,7 +1849,7 @@
       var li = el('li'); li.setAttribute('data-id', x.id); var hid = 'ctx-' + x.id;
       var hd = el('span', 'lp-kind', CTX_WORD[x.kind]); hd.id = hid; li.appendChild(hd);
       if (x.included) li.classList.add('lp-on');
-      li.appendChild(el('span', 'lp-state' + (x.included ? ' on' : ''), x.included ? '✓ Included until ' + niceDate(x.expiresAt) : (x.expiresAt ? 'Inclusion ended on ' + niceDate(x.expiresAt) : 'Not included')));
+      li.appendChild(el('span', 'lp-state' + (x.included ? ' on' : ''), x.included ? '✓ Included until ' + niceDate(x.expiresAt) : (x.expiresAt && x.expiresAt <= new Date().toISOString() ? 'Inclusion ended on ' + niceDate(x.expiresAt) : 'Not included')));
       li.appendChild(el('span', 'lp-meta', (x.date ? niceDate(x.date) + ' · ' : '') + ORIGIN_WORD[x.origin] + (x.edited ? ' · The Lens gets your edited copy' : '')));
       li.appendChild(el('span', 'lp-excerpt', x.excerpt || 'Untitled'));
       var row = el('div', 'lp-actions lp-small'), name = ' ' + (x.excerpt || CTX_WORD[x.kind]).slice(0, 60);

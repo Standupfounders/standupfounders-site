@@ -214,4 +214,10 @@ t('page: state tag, inclusion-ended wording and the set-apart safety line are in
   assert.ok(css.indexOf('.lp-context .btn:disabled') >= 0 && css.indexOf('.lp-ctx li.lp-on') >= 0 && css.indexOf('min-width:44px') >= 0);
 });
 
+t('M3 an excluded item with a future end date (e.g. after an import) reads "Not included", never "Inclusion ended on" a future date', function () {
+  var src = fs.readFileSync(path.join(__dirname, "..", "site/living.js"), 'utf8');
+  assert.ok(src.indexOf("(x.expiresAt && x.expiresAt <= new Date().toISOString() ? 'Inclusion ended on '") > 0);
+  assert.ok(src.indexOf("(x.expiresAt ? 'Inclusion ended on '") < 0);
+});
+
 console.log('1..' + n + '\n# ' + n + ' passed');
