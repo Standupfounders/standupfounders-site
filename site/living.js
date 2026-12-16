@@ -358,11 +358,11 @@
     journal: ['module-m-d9', 'Oil painting: a woman writes at a lamplit desk among books.'],
     practice: ['module-m-d14', 'Oil painting: a lighthouse throws its beam across a night sea.']
   };
-  function picture(key, cls, eager) {
+  function picture(key, cls, eager, first) {   /* first: only the room's top painting is fetched at high priority */
     var a = ART[key]; if (!a) return null;
     var pic = document.createElement('picture'); if (cls) pic.className = cls;
     var so = document.createElement('source'); so.srcset = 'img/lite/sm/' + a[0] + '.webp 800w, img/lite/' + a[0] + '.webp 1200w'; so.sizes = '100vw'; so.type = 'image/webp';   /* O01: phones get the 800 px copy (about 35 KB instead of 90) */ pic.appendChild(so);
-    var im = el('img'); im.src = 'img/' + a[0] + '.jpg'; im.alt = a[1]; im.width = 1400; im.height = 787; im.decoding = 'async'; if (!eager) im.loading = 'lazy'; else im.setAttribute('fetchpriority', 'high'); pic.appendChild(im);
+    var im = el('img'); im.src = 'img/' + a[0] + '.jpg'; im.alt = a[1]; im.width = 1400; im.height = 787; im.decoding = 'async'; if (!eager) im.loading = 'lazy'; if (first) im.setAttribute('fetchpriority', 'high'); pic.appendChild(im);
     return pic;
   }
   function safetyNote(parent) { if (!CONFIG.safetyLine) return null; var p = el('p', 'lp-safety', CONFIG.safetyLine); (parent || rootEl).appendChild(p); return p; }
@@ -404,9 +404,10 @@
     if (label !== title) head.appendChild(eb);
     var h1 = el('h1', 'lp-h1' + (opts.big ? ' lp-big' : ''), title); head.appendChild(h1);
     if (lede) head.appendChild(el('p', 'lp-lede', lede));
+    if (!opts.saved && !storageOK) { var sb = el('p', 'lp-saved lp-bad', 'This browser is blocking storage, so nothing you write here can be kept. You can still read and think it through.'); sb.setAttribute('role', 'status'); head.appendChild(sb); }   /* U06: every room says so, not only the ones that save */
     if (opts.saved) { savedEl = el('p', 'lp-saved', storageOK ? 'Saved only in this browser, on this device.' : 'This browser is blocking storage, so nothing here can be kept. You can still read and think it through.'); savedEl.setAttribute('role', 'status'); savedEl.setAttribute('aria-live', 'polite'); if (!storageOK) savedEl.classList.add('lp-bad'); head.appendChild(savedEl); }
     rootEl.className = (opts.art ? 'lp-hasband' : '') + (opts.col1 ? ' lp-col1' : '');
-    if (opts.art) { var band = el('div', 'lp-band' + (opts.tall ? ' lp-band-tall' : '')); var pic = picture(opts.art, 'lp-band-art', true); if (pic) band.appendChild(pic); band.appendChild(head); rootEl.appendChild(band); } else rootEl.appendChild(head);
+    if (opts.art) { var band = el('div', 'lp-band' + (opts.tall ? ' lp-band-tall' : '')); var pic = picture(opts.art, 'lp-band-art', true, true); if (pic) band.appendChild(pic); band.appendChild(head); rootEl.appendChild(band); } else rootEl.appendChild(head);
     if (sec) sec.setAttribute('data-title', opts.docTitle || title);
     return head;
   }
@@ -666,7 +667,7 @@
     [['#decide-new', 'Decision Room', 'Think through a real decision.', 'Lay out options, including doing nothing; what you know, what you don\u2019t and what you\u2019re assuming; then choose, defer or set it aside, and look back later.', 'About 10 minutes'],
      ['#case-stuck-colleague', 'Case Theatre', 'Rehearse a fictional scene.', 'The stuck colleague: a short, clearly fictional scene to practice a judgment call. Every approach protects something and risks something.', 'About 10 minutes'],
      ['#field-new', 'Field Studio', 'Plan a small real-world experiment.', 'One question, one small safe action, a date to look back. You can always choose not to do it.', 'About 5 minutes to plan']].forEach(function (d) {
-      var a = el('a', 'lp-door'); a.href = d[0]; var dp = picture(d[0] === '#decide-new' ? 'decision' : d[0] === '#field-new' ? 'field' : 'case', 'lp-door-art', true); if (dp) { dp.querySelector('img').alt = ''; a.appendChild(dp); } a.appendChild(el('span', 'label', d[1]));
+      var a = el('a', 'lp-door'); a.href = d[0]; var dp = picture(d[0] === '#decide-new' ? 'decision' : d[0] === '#field-new' ? 'field' : 'case', 'lp-door-art', false); if (dp) { dp.querySelector('img').alt = ''; a.appendChild(dp); } a.appendChild(el('span', 'label', d[1]));
       var h2 = el('h2', 'lp-h2'), bits = d[2].split('real-world'); h2.appendChild(tn(bits[0])); if (bits.length > 1) { h2.appendChild(el('span', 'lp-nowrap', 'real-world')); h2.appendChild(tn(bits[1])); } a.appendChild(h2);
       a.appendChild(el('p', 'lp-dstate', doorState(d[0] === '#decide-new' ? 'decision' : d[0] === '#field-new' ? 'experiment' : 'case'))); a.appendChild(el('p', null, d[3])); a.appendChild(el('span', 'lp-meta', d[4])); g.appendChild(a);
     });
@@ -1372,7 +1373,7 @@
   /* ---------- the bridge from a lesson into practice (called by courses.js) ---------- */
   function applyPanel(info) {
     var b = el('aside', 'lp-apply'); b.setAttribute('aria-label', 'Put this lesson to work');
-    var art = picture('decision', 'lp-apply-art', true); if (art) { art.querySelector('img').alt = ''; b.appendChild(art); }
+    var art = picture('decision', 'lp-apply-art', false); if (art) { art.querySelector('img').alt = ''; b.appendChild(art); }
     var body = el('div', 'lp-apply-body'); b.appendChild(body);
     var h = info && info.href && ROUTE.test(info.href) ? info.href.slice(1) : '';
     var dHref = h ? '#decide-from-' + h : '#decide-new', fHref = h ? '#field-from-' + h : '#field-new', a = el('div', 'ctas');

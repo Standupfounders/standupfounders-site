@@ -922,3 +922,6 @@ main#main{min-height:100vh;min-height:100svh}
 .lp-calib-go:hover{text-decoration-thickness:2px}
 .lp-result-w,.lp-example-w{font-size:.8em}
 .lp-result-v>.lp-result-w:only-child{font:inherit}
+
+/* U05: the date field shows a focus mark too (its inner month/day/year parts take focus) */
+.lp-paper .lp-field input[type="date"]:focus{outline:2px solid var(--ink);outline-offset:3px}
