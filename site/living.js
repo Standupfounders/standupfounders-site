@@ -927,6 +927,7 @@
     [['Answer', 'Two lines on today\u2019s question. They go to your Journal.'], ['Try it this week', 'Think through a decision, rehearse a scene or plan a small experiment, in Practice.'], ['Look back', 'On the day you set, say what happened and see what changed.']].forEach(function (x) { var li = el('li'); li.appendChild(el('span', 'lp-how-t', x[0])); li.appendChild(el('span', 'lp-how-d', x[1])); ol.appendChild(li); });
     how.appendChild(ol);
     var exf = anyLookBack() ? null : examplePair(); if (exf) { if (WIDE && WIDE.matches) exf.classList.add('lp-example-main'); how.appendChild(exf); }
+    safetyNote(how);   // R03 safer: the 988 line on the first-visit Today too
     var fc = part('lp-calls lp-close', 'From the lessons'); fc.hidden = true;   // U06 kept in the v12 first-visit Today: shown only once a quote is in it
     getJSON(BASE + 'about-jose.json').then(function (a) {
       var qs = (a && a.quotes) || []; if (!qs.length) { if (fc.parentNode) fc.parentNode.removeChild(fc); return; } var x = qs[dayNum(t) % qs.length];
