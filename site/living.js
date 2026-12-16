@@ -96,7 +96,7 @@
     var st = TRANS[r.type][r.state] ? r.state : null; if (!st) return null;
     var o = { id: r.id, type: r.type, state: st, created: str(r.created, 40), updated: str(r.updated, 40), v: Math.max(1, Math.min(1e6, Math.floor(+r.v || 1))), title: str(r.title, 300), source: cleanSource(r.source), data: {}, history: [] };
     var d = (r.data && typeof r.data === 'object') ? r.data : {};
-    FIELDS[r.type].forEach(function (f) { if (typeof d[f] === 'string' && d[f]) o.data[f] = str(d[f]); });
+    FIELDS[r.type].forEach(function (f) { if (typeof d[f] === 'string' && d[f]) o.data[f] = d[f]; });   // keep the full saved text: the 4,000 cap is only for new typing
     if (o.data.reviewOn && !DATE.test(o.data.reviewOn)) delete o.data.reviewOn;
     if (r.type === 'decision' && Array.isArray(d.options)) o.data.options = d.options.slice(0, 8).filter(function (x) { return x && typeof x === 'object'; }).map(function (x) { return { text: str(x.text, 1000), protects: str(x.protects, 1000), risks: str(x.risks, 1000) }; });
     if (r.type === 'decision' && Array.isArray(d.challenges)) { var cc = cleanChallenges(d.challenges); if (cc.length) o.data.challenges = cc; }   // R01 (M3): only what the student saved
@@ -108,7 +108,7 @@
     if (r.type === 'decision' && typeof d.predAt === 'string' && /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(d.predAt)) o.data.predAt = d.predAt.slice(0, 40);   // R06: when the prediction was last changed (set by the site on every edit)
     if (r.type === 'decision') ['firstChosenAt', 'firstReviewedAt'].forEach(function (k) { if (typeof r[k] === 'string' && /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(r[k])) o[k] = r[k].slice(0, 40); });   // R06 r4: sticky first-choice and first look-back times, set once by the site, never changed
     if (r.private === true) o.private = true;   // R06: the student marked it Private; never in a shared file
-    if (r.type === 'principle' && Array.isArray(r.versions)) o.versions = r.versions.slice(-20).filter(function (x) { return x && typeof x === 'object' && typeof x.text === 'string' && x.text; }).map(function (x) { return { text: str(x.text), at: str(x.at, 40) }; });   // R05: earlier wordings, oldest first
+    if (r.type === 'principle' && Array.isArray(r.versions)) o.versions = r.versions.slice(-20).filter(function (x) { return x && typeof x === 'object' && typeof x.text === 'string' && x.text; }).map(function (x) { return { text: x.text, at: str(x.at, 40) }; });   // R05: earlier wordings, oldest first
     if (Array.isArray(r.history)) o.history = r.history.slice(-HCAP).filter(function (h) { return h && typeof h.s === 'string' && TRANS[r.type][h.s]; }).map(function (h) { return { s: h.s, at: str(h.at, 40) }; });
     if (r.type === 'decision' && (r.legacy === true || (!o.firstChosenAt && (o.firstReviewedAt || !PRECHOICE[st] || !freshHist(o))))) o.legacy = true;   // R06 r5: a decision saved before sticky times (or past its first choice without one) can never be Checked; kept once set
     return o;
@@ -697,7 +697,7 @@
   /* bind a text control to r.data[f]; saves 0.4 s after typing stops and at once on change */
   function bind(r, f, ctl, after) {
     ctl.value = r.data[f] || '';
-    ctl.addEventListener('input', function () { r.data[f] = ctl.value.slice(0, MAXS); if (f === 'prediction' && r.type === 'decision') r.data.predAt = nowISO(); if (f === 'question' || f === 'text') r.title = ctl.value.replace(/\s+/g, ' ').trim().slice(0, 300); touch(r); soon(); if (after) after(); });
+    ctl.addEventListener('input', function () { r.data[f] = ctl.value.length > MAXS && ctl.value.length <= (r.data[f] || '').length ? ctl.value : ctl.value.slice(0, MAXS); if (f === 'prediction' && r.type === 'decision') r.data.predAt = nowISO(); if (f === 'question' || f === 'text') r.title = ctl.value.replace(/\s+/g, ' ').trim().slice(0, 300); touch(r); soon(); if (after) after(); });
     ctl.addEventListener('change', function () { persist(); });
     return ctl;
   }
@@ -707,7 +707,7 @@
     var lb = el('label', null, label); lb.setAttribute('for', id); w.appendChild(lb);
     if (hint) { var hp = el('p', 'lp-hint', hint); hp.id = id + 'h'; w.appendChild(hp); }
     var c = kind === 'input' ? el('input') : el('textarea'); c.id = id; if (kind === 'input') c.type = opts.type || 'text';
-    if (kind !== 'input') c.rows = opts.rows || 3; if (opts.ph) c.placeholder = opts.ph; c.maxLength = opts.max || MAXS;
+    if (kind !== 'input') c.rows = opts.rows || 3; if (opts.ph) c.placeholder = opts.ph; c.maxLength = Math.max(opts.max || MAXS, String(r.data[f] || '').length);
     if (hint) c.setAttribute('aria-describedby', id + 'h');
     bind(r, f, c, opts.after); w.appendChild(c); return w;
   }
