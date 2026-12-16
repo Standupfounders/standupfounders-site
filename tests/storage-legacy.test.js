@@ -149,7 +149,10 @@ t('P03 storage fills up part-way through an import: every key, including the leg
   }
 });
 t('P03 export never writes the legacy key into a file, and Delete everything is the only code that removes it', () => {
-  assert(/\[KEY, EKEY, PKEY, LKEY\]\.forEach\(function \(k\) \{ try \{ var v = localStorage\.getItem\(k\)/.test(COURSES), 'export key list changed');
+  const exp = COURSES.match(/\[([A-Z, ]+)\]\.forEach\(function \(k\) \{ try \{ var v = localStorage\.getItem\(k\)/);   // the export list
+  assert(exp, 'export key list not found');
+  assert.deepStrictEqual(exp[1].split(/,\s*/), ['KEY', 'EKEY', 'PKEY', 'LKEY', 'CKEY'], 'export key list changed (CKEY = the I02 consent key, added when v13i merged)');
+  assert(exp[1].split(/,\s*/).indexOf('APPKEY') < 0, 'the legacy key must never be exported');
   const removes = COURSES.split('\n').filter((l) => /APPKEY/.test(l) && /removeItem/.test(l)); assert.strictEqual(removes.length, 1);
   assert(/Delete|delete|wipe|everything/i.test(COURSES.slice(COURSES.indexOf(removes[0]) - 600, COURSES.indexOf(removes[0]))), 'the APPKEY removal is not in the delete-everything handler');
 });
