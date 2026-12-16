@@ -825,3 +825,55 @@ a.lp-atlas-t{font-family:var(--serif);font-size:1.06rem;line-height:1.35;color:v
 @media print{.lp-atlas{display:none}}
 /* v6 (seen in Quill's own toast shot): the toast took only half the phone width (left:50% shrink-to-fit) and wrapped "Option removed." */
 .lp-undo{width:max-content}
+
+/* ===================== v7: design round 7 (Vivian's round-6 review, 15 Dec 2026; items 1 and 3 to 9; item 2, the Atlas, waits for data review) ===================== */
+/* 1. chosen-decision hero: lead line, then the chosen option in full; a very long option steps down once more instead of being cut */
+.lp-band .lp-return .lp-q-xlong{font-size:clamp(1.5rem,2.8vw,2.3rem);line-height:1.15;max-width:32ch}
+/* 3. "It went" says what happened: the student's own words after the word, in the same serif */
+.lp-result-a,.lp-example-a{font-style:inherit}
+/* 4. the example in the main column from 860 px up, where it is seen; in the rail (inside "Your thread") on phones */
+.lp-exslot:empty{display:none}
+.lp-exslot{margin:30px 0 4px}
+.lp-example.lp-example-main{margin:0;padding:18px 22px 16px;max-width:760px}
+.lp-example-main .lp-example-pair{padding-top:14px}
+.lp-example-main .lp-example-c+.lp-example-c{padding-left:22px;margin-left:22px}
+.lp-example-main .lp-example-v{font-size:clamp(1.12rem,1.6vw,1.3rem);line-height:1.4}
+.lp-example-main .lp-example-n{font-size:.9rem;margin-top:12px}
+/* 5. one home for the counts: the calibration and this month's tally, one short serif paragraph */
+.lp-tally.lp-counts{font:400 1.08rem/1.45 var(--serif);color:inherit;max-width:46ch;margin:0 0 12px}
+.lp-ink .lp-tally.lp-counts{color:inherit}
+.lp-counts-m{color:var(--ink-2)}
+.lp-ink .lp-counts-m{color:var(--grey)}
+/* Journal: the calibration is the book's opening sentence, under the hero, before "Principles I keep"; no rule beside it */
+.lp-calib.lp-calib-j{border-left:0;padding-left:0;font-weight:300;font-size:clamp(1.25rem,2.2vw,1.55rem);line-height:1.4;max-width:34ch;margin:40px 0 32px;text-wrap:pretty}
+/* 7. Field: a small preview of the printed card beside "Print this card" (a thumbnail page, the print scaled to a quarter) */
+.lp-commit-actions.lp-commit-print{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px 26px;align-items:start;padding-top:18px}
+.lp-commit-links{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.lp-fprev{margin:0;width:150px}
+.lp-fprev-page{width:150px;height:194px;overflow:hidden;position:relative;background:#F5F1E8;border:1px solid #d6ccbb;box-shadow:0 6px 14px rgba(11,15,26,.14)}
+.lp-fprev-sheet{width:600px;height:776px;box-sizing:border-box;padding:46px 48px;transform:scale(.25);transform-origin:0 0;color:#172027;font-family:var(--serif);pointer-events:none}
+.lp-fprev-sheet .lp-fcard-art{display:block;width:230px;margin:0 0 26px;border:1px solid #d6ccbb}
+.lp-fprev-sheet .lp-fcard-art img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;object-position:60% 50%}
+.lp-fprev-sheet .lp-pbook-k{font:600 13px var(--sans);color:#7A5536;margin:0 0 8px;max-width:none}
+.lp-fprev-sheet .lp-fcard-q{font-size:35px;font-weight:300;line-height:1.15;margin:0 0 26px;max-width:none;text-wrap:balance}
+.lp-fprev-sheet .lp-fcard-dl{display:grid;grid-template-columns:150px 1fr;gap:12px 18px;margin:0;padding:16px 0;border-top:1px solid #996F48;border-bottom:1px solid #996F48}
+.lp-fprev-sheet .lp-fcard-dl dt{font:600 13px/1.4 var(--sans);color:#46505a}
+.lp-fprev-sheet .lp-fcard-dl dd{margin:0;font-size:17px;line-height:1.4}
+.lp-fprev-sheet .lp-fcard-s{margin:24px 0 0}
+.lp-fprev-sheet .lp-stamp{font:600 16px/1.4 var(--sans);color:#7A5536;border-color:#996F48;padding:4px 13px}
+.lp-fprev-sheet .lp-pbook-f{margin:30px 0 0;font:400 12px/1.45 var(--sans);color:#46505a;max-width:none}
+.lp-fprev figcaption{font-size:.8rem;line-height:1.3;color:var(--ink-2);margin-top:7px}
+.lp-ink .lp-fprev figcaption{color:var(--grey)}
+@media (max-width:560px){
+ .lp-commit-actions.lp-commit-print{gap:12px 18px}
+ .lp-fprev,.lp-fprev-page{width:114px}
+ .lp-fprev-page{height:147px}
+ .lp-fprev-sheet{transform:scale(.19)}
+}
+/* 9. the lesson quiz radios drawn in ink like the loop's: a thin ring, the chosen one filled amber */
+.quiz input[type=radio]{-webkit-appearance:none;appearance:none;width:22px;height:22px;flex:none;margin:2px 0 0;border:1.5px solid var(--grey);border-radius:50%;background:transparent;cursor:pointer}
+.quiz input[type=radio]:checked{border-color:var(--amber);background:radial-gradient(circle,var(--amber) 0 5px,transparent 5.6px)}
+.quiz input[type=radio]:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+.quiz input[type=radio]:disabled{cursor:default}
+/* 9. phone Today: the crop moves right so the cairn's top stones and the reaching hand are both in frame */
+@media (max-width:560px){.lp-band-tall .lp-band-art img{object-position:90% 40%}}

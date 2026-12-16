@@ -2,20 +2,11 @@
   "schema": 1,
   "generator": "deploy_bundle.py",
   "channel": "preview",
-  "approval": "test",
-  "candidate_generated_at": "2026-12-15T23:44:08Z",
-  "deployed_at": "2026-12-16T00:09:27Z",
+  "approval": "none",
+  "candidate_generated_at": "",
+  "deployed_at": "2026-12-16T00:33:08Z",
   "counts": {
-    "items": 1
+    "items": 0
   },
-  "items": [
-    {
-      "id": "practice-case-the-empty-table",
-      "type": "practice-item",
-      "version": 1,
-      "path": "data/practice/practice-case-the-empty-table.json",
-      "sha256": "785fed6dae726e0751ccd0bd20f9e70533aa7e7db727c1037128f511ae42b3fc",
-      "candidate_sha256": "4e80bbf5e693c4a661a572951d6e6824128ed9949c2f31d59f0fafa666215d23"
-    }
-  ]
+  "items": []
 }

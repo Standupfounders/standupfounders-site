@@ -374,10 +374,10 @@
     if (due && !dot) { a.classList.add('lp-hasdue'); var w = el('span', 'lp-navtxt'); while (a.firstChild) w.appendChild(a.firstChild); a.appendChild(w); var d = el('span', 'lp-navdot'); d.setAttribute('aria-hidden', 'true'); w.appendChild(d); a.appendChild(el('span', 'lp-vh lp-navdue', ', a look-back is due')); }
     else if (!due && dot) { a.classList.remove('lp-hasdue'); dot.remove(); var t = a.querySelector('.lp-navdue'); if (t) t.remove(); var w2 = a.querySelector('.lp-navtxt'); if (w2) { while (w2.firstChild) a.insertBefore(w2.firstChild, w2); w2.remove(); } }
   }
-  /* the More summary: the caret sits right after "More"; the hint is set like the nav items (shown on wide screens only) */
+  /* the More summary: the caret sits right after "More" */
   function navHint() {
-    var sm = document.querySelector('header.top .navmore>summary'); if (!sm || sm.querySelector('.navmore-hint')) return;
-    var c = el('span', 'navmore-caret', '\u25be'); c.setAttribute('aria-hidden', 'true'); sm.appendChild(c); sm.appendChild(el('span', 'navmore-hint', 'Jose, videos, your progress'));
+    var sm = document.querySelector('header.top .navmore>summary'); if (!sm || sm.querySelector('.navmore-caret')) return;
+    var c = el('span', 'navmore-caret', '\u25be'); c.setAttribute('aria-hidden', 'true'); sm.appendChild(c);   // v7 round 7: "More" alone at every width (Jose is reached from About, Today's quote and his own item inside More)
   }
   /* loop and lesson footer: one row, with a short link in place of the long privacy paragraph (the page already carries the note) */
   function footLink() {
@@ -448,7 +448,8 @@
       if (due.r.type === 'experiment') { q.appendChild(el('p', 'lp-q', 'It’s ' + longDate(t) + '. How did your experiment go?')); if (dq1) q.appendChild(el('p', 'lp-q2', dq1)); }
       /* v6: a deferred decision: a short lead line, then the student's own question at the largest size (their words keep the biggest type) */
       else if (due.r.state === 'deferred') { var dqv = dq1 || shortFor(due.r); q.appendChild(el('p', 'lp-qlead', 'It’s ' + longDate(t) + '. You put this off:')); q.appendChild(el('p', 'lp-q lp-q-own' + (dqv.length > 72 ? ' lp-q-long' : ''), '“' + dqv + '”')); }
-      else q.appendChild(el('p', 'lp-q', 'It’s ' + longDate(t) + '. How did “' + shortFor(due.r) + '” go?'));
+      /* v7 round 7: a chosen decision, student first: a lead line, then the chosen option in full at the largest size. Never cut: a long option steps down a size instead */
+      else { var dop = picked(due.r).replace(/\s+/g, ' ').trim() || dq0; if (dop) { q.appendChild(el('p', 'lp-qlead', 'It’s ' + longDate(t) + '. How did it go?')); q.appendChild(el('p', 'lp-q lp-q-own' + (dop.length > 150 ? ' lp-q-xlong' : dop.length > 72 ? ' lp-q-long' : ''), '“' + dop + '”')); } else q.appendChild(el('p', 'lp-q', 'It’s ' + longDate(t) + '. How did your decision go?')); }
       q.appendChild(el('p', 'lp-src', due.late <= 0 ? 'Today is the day you set to look back. Two minutes is enough, and “I didn’t do it” is a fine answer.' : 'You set ' + longDate(due.r.data.reviewOn) + ' to look back. It is not too late, and “I didn’t do it” is a fine answer.'));
       qact = el('div', 'lp-actions'); q.appendChild(qact); qact.appendChild(lookBackLink(due));
       qact.appendChild(button('Not today', 'lp-link lp-band-skip', function () { var k = due.key; ST.notToday[t] = (ST.notToday[t] || []).concat([k]); persist(); show(cur); bandFocus(); toast('Set aside for today. It can come back tomorrow.', function () { ST.notToday[t] = (ST.notToday[t] || []).filter(function (x) { return x !== k; }); persist(); if (cur === '#today') { show(cur); bandFocus(); } }); }));   // only redraw if the student is still on Today
@@ -504,11 +505,12 @@
     // your thread
     var th = part('lp-thread', 'Your thread');
     var lastEntry = ST.records.filter(function (r) { return r.type === 'reflection' || r.type === 'principle' || (r.type === 'experiment' && r.data.happened); })[0];
-    var tl = tally(t); if (tl) th.appendChild(el('p', 'lp-tally', tl));   // v5: a quiet count for this month, only after a look-back; no streaks, no scores
-    var cb = calibration(); if (cb) th.appendChild(el('p', 'lp-calib', cb));   // v6: how often things went differently than expected, from three look-backs on; a count, never a score
+    /* v7 round 7: one home for the counts: the calibration (from three look-backs on) and this month's tally in one short paragraph; no streaks, no scores */
+    var tl = tally(t), cb = calibration();
+    if (tl || cb) { var cp = el('p', 'lp-tally lp-counts'); if (cb) cp.appendChild(el('span', 'lp-counts-c', cb)); if (tl) cp.appendChild(el('span', 'lp-counts-m', (cb ? ' ' : '') + tl)); th.appendChild(cp); }
     if (!lastEntry) th.appendChild(el('p', 'lp-empty', (openAll.length ? 'Your thread fills as you finish things.' : 'Your thread begins with your first entry.') + ' It stays private: nothing here is shared or sent.'));
     else { var txt = lastEntry.type === 'experiment' ? lastEntry.data.happened : (lastEntry.data.text || ''); th.appendChild(el('p', 'lp-meta', TYPEWORD[lastEntry.type] + ' · ' + longDate(localDay(lastEntry.updated)))); th.appendChild(el('p', 'lp-excerpt', txt.length > 220 ? txt.slice(0, 219) + '…' : txt)); th.appendChild(link(lastEntry.type === 'experiment' ? hrefFor(lastEntry) : '#journal', 'Revisit it', 'lp-link')); }
-    if (!anyLookBack()) th.appendChild(examplePair());   // v6: until the first real look-back, one clearly labelled made-up example shows what the loop leaves behind
+    var exf = anyLookBack() ? null : examplePair();   // v6: until the first real look-back, one clearly labelled made-up example shows what the loop leaves behind
 
     // from the lessons (label above the quote) + live status (truthful)
     var fc = part('lp-calls', 'From the lessons');
@@ -523,9 +525,19 @@
     [nm, setup].concat(open.length ? [om] : []).forEach(function (n) { main.appendChild(n); });
     (md ? [md] : []).concat(dq ? [dq] : []).concat(!open.length && om ? [om] : []).concat([th, fc]).concat(open.length ? [lv] : []).forEach(function (n) { rail.appendChild(n); });
     grid.appendChild(main); grid.appendChild(rail); rootEl.appendChild(grid);
+    if (exf) { var exs = el('div', 'lp-exslot'); main.appendChild(exs); }   // v7 round 7: where the example sits on wide screens (under the next move and its tune fold)
     privacyLine(main);
     if (!open.length) main.appendChild(lv);   // nothing open: the main column ends with the rail, no dead block
+    if (exf) { th.appendChild(exf); placeExample(); }
   }
+  /* v7 round 7: the made-up example sits in the main column from 860 px up (where it is seen), and in "Your thread" in the rail on phones; it moves if the width crosses 860 */
+  var WIDE = window.matchMedia ? window.matchMedia('(min-width: 860px)') : null;
+  function placeExample() {
+    var f = rootEl && rootEl.querySelector('.lp-example'), slot = rootEl && rootEl.querySelector('.lp-exslot'), th = rootEl && rootEl.querySelector('.lp-thread'); if (!f || !slot || !th) return;
+    var wide = !!(WIDE && WIDE.matches); f.classList.toggle('lp-example-main', wide);
+    if (wide && f.parentNode !== slot) slot.appendChild(f); else if (!wide && f.parentNode !== th) th.appendChild(f);
+  }
+  if (WIDE) { if (WIDE.addEventListener) WIDE.addEventListener('change', placeExample); else if (WIDE.addListener) WIDE.addListener(placeExample); }
   /* v5: "This month: 2 look-backs, 1 principle kept." Shown only once a look-back has been saved this month. A count, never a streak or a score. */
   function tally(t) {
     var mo = t.slice(0, 7), looks = 0, kept = 0;
@@ -561,7 +573,7 @@
     var f = el('figure', 'lp-example'); f.setAttribute('aria-label', 'Example only, not your data');
     f.appendChild(el('figcaption', 'lp-example-k', 'Example'));
     var w = el('div', 'lp-example-pair');
-    [['You expected', 'Asking for help would take a whole afternoon.'], ['It went', 'Differently']].forEach(function (x, i) { var c = el('div', 'lp-example-c' + (i ? ' lp-example-went' : '')); c.appendChild(el('span', 'lp-example-ck', x[0])); c.appendChild(el('p', 'lp-example-v', x[1])); w.appendChild(c); });
+    [['You expected', 'Asking for help would take a whole afternoon.'], ['It went', 'Differently', 'It took ten minutes; they already had half the answer.']].forEach(function (x, i) { var c = el('div', 'lp-example-c' + (i ? ' lp-example-went' : '')); c.appendChild(el('span', 'lp-example-ck', x[0])); var v = el('p', 'lp-example-v', x[1]); if (x[2]) v.appendChild(el('span', 'lp-example-a', ' · ' + x[2])); c.appendChild(v); w.appendChild(c); });   // v7 round 7: "It went" says what happened
     f.appendChild(w);
     f.appendChild(el('p', 'lp-example-n', 'A made-up example from the Stand Up team. When you look back on your own decision or experiment, your pair takes its place.'));
     return f;
@@ -807,7 +819,7 @@
       if (r.state === 'reviewed' && r.data.compare) b6.appendChild(resultLine(r));   // v5: once saved, what you expected and how it went, as one ruled pair
       else if (r.data.prediction) { var pv = el('div', 'lp-compare'); pv.appendChild(el('span', 'label', 'You expected')); pv.appendChild(el('p', null, r.data.prediction)); b6.appendChild(pv); }
       b6.appendChild(radios('How did it turn out?', 'dr-cmp-' + r.id, [['as', 'About as I expected'], ['diff', 'Differently'], ['unknown', 'Too early to tell'], ['noact', 'I didn\u2019t act'], ['changed', 'I changed my mind']], r.data.compare || '', function (v) { r.data.compare = v; touch(r); persist(); var ol = b6.querySelector('.lp-result'); if (ol) ol.parentNode.replaceChild(resultLine(r), ol); }));
-      b6.appendChild(field('What actually happened?', null, 'textarea', r, 'actual'));
+      b6.appendChild(field('What actually happened?', null, 'textarea', r, 'actual', { after: function () { var ol = b6.querySelector('.lp-result'); if (ol) ol.parentNode.replaceChild(resultLine(r), ol); } }));   // the result pair above follows the words
       b6.appendChild(field('What will you take from it?', null, 'textarea', r, 'learned', { rows: 2 }));
       var err = errorBox(); b6.appendChild(err);
       var a = el('div', 'lp-actions'); b6.appendChild(a);
@@ -854,7 +866,8 @@
   function resultLine(r) {
     var w = el('div', 'lp-result');
     if (r.data.prediction) { var a = el('div', 'lp-result-c'); a.appendChild(el('span', 'lp-result-k', 'You expected')); a.appendChild(el('p', 'lp-result-v', r.data.prediction)); w.appendChild(a); }
-    var b = el('div', 'lp-result-c lp-result-went'); b.appendChild(el('span', 'lp-result-k', 'It went')); b.appendChild(el('p', 'lp-result-v', WENT[r.data.compare] || '')); w.appendChild(b);
+    var b = el('div', 'lp-result-c lp-result-went'); b.appendChild(el('span', 'lp-result-k', 'It went')); var bv = el('p', 'lp-result-v', WENT[r.data.compare] || ''); b.appendChild(bv); w.appendChild(b);
+    var act = (r.data.actual || '').trim(); if (act) bv.appendChild(el('span', 'lp-result-a', ' · ' + act));   // v7 round 7: "It went" says what happened, in the student's words as typed
     return w;
   }
   var STEP = {}, JUST = null;   // JUST: a record whose commit (chosen, deferred or planned) has just happened, so its date stamps in once
@@ -975,8 +988,8 @@
       if (!B) sc.related.forEach(function (x) { var li = el('li'); li.appendChild(link(x.h, x.t, 'lp-rel-t')); li.appendChild(el('span', 'lp-rel-m', x.c + ' · opens with “' + x.q + '”')); rl.appendChild(li); });
       else { db.hidden = true; sceneLessons(sc).then(function (ls) { if (!ls.length) { db.remove(); return; } ls.forEach(function (x) { var li = el('li'); li.appendChild(link(x.h, x.t, 'lp-rel-t')); if (x.c) li.appendChild(el('span', 'lp-rel-m', x.c)); rl.appendChild(li); }); db.hidden = false; }); }   // title and course only: the bundle carries no "opens with" line, and an id not found is left out
       var act = el('div', 'lp-actions'); box.appendChild(act);
+      act.appendChild(link('#field-from-' + r.id, 'Plan a real version of this', 'btn'));   // v7 round 7: the primary first, as in every other room
       act.appendChild(button('Try another approach', 'lp-link', function () { picked = ''; seeBtn.className = 'btn'; fs.classList.remove('lp-decided'); fs.querySelectorAll('input').forEach(function (i) { i.checked = false; }); own.value = ''; ownW.hidden = true; clear(out); fs.querySelector('input').focus(); }));
-      act.appendChild(link('#field-from-' + r.id, 'Plan a real version of this', 'btn'));
       act.appendChild(button('Finish for now', 'lp-link', function () { if (r.state === 'started' || r.state === 'saved') move(r, 'completed'); if (r.state === 'completed') move(r, 'debriefed'); toast('Saved to your Journal.'); location.hash = '#today'; }));
       var h = box.querySelector('h2'); h.setAttribute('tabindex', '-1'); h.focus();
     }
@@ -1030,10 +1043,12 @@
       var oldF = rootEl.querySelector('.lp-fcard'); if (oldF) oldF.remove();
       if (r.state === 'planned' || r.state === 'started') rootEl.appendChild(fieldCard(r));   // v6: the printed card (print only)
       if (r.state === 'planned' || r.state === 'started') {
-        var ca = el('div', 'lp-commit-actions');
-        ca.appendChild(button('Print this card', 'lp-link', printCard));
-        ca.appendChild(button('Add the look-back date to my calendar', 'lp-link', function () { download('stand-up-look-back.ics', ics(r.id, r.data.reviewOn, 'Stand Up: look back on an experiment'), 'text/calendar'); }));
-        if (r.state === 'planned') ca.appendChild(button('Edit the plan', 'lp-link', function () { move(r, 'draft'); drawState(); drawObserve(); var q = $('lf-question'); if (q) q.focus(); }));
+        /* v7 round 7: a small preview of the printed card sits beside "Print this card" (decorative: the card above already says all of it) */
+        var ca = el('div', 'lp-commit-actions lp-commit-print'), cl = el('div', 'lp-commit-links');
+        ca.appendChild(cardPreview(r)); ca.appendChild(cl);
+        cl.appendChild(button('Print this card', 'lp-link', printCard));
+        cl.appendChild(button('Add the look-back date to my calendar', 'lp-link', function () { download('stand-up-look-back.ics', ics(r.id, r.data.reviewOn, 'Stand Up: look back on an experiment'), 'text/calendar'); }));
+        if (r.state === 'planned') cl.appendChild(button('Edit the plan', 'lp-link', function () { move(r, 'draft'); drawState(); drawObserve(); var q = $('lf-question'); if (q) q.focus(); }));
         card.appendChild(ca);
       }
     }
@@ -1105,8 +1120,16 @@
     [['The one small thing', r.data.action], ['I expect', r.data.prediction], ['Time', r.data.minutes ? (r.data.minutes === '60' ? 'About an hour' : 'About ' + r.data.minutes + ' minutes') : ''], ['What I\u2019ll notice', r.data.evidence]].forEach(function (x) { if (!x[1]) return; dl.appendChild(el('dt', null, x[0])); dl.appendChild(el('dd', null, x[1])); });
     b.appendChild(dl);
     var sp = el('p', 'lp-fcard-s'); sp.appendChild(stamp('Look back on ' + longDate(r.data.reviewOn), false)); b.appendChild(sp);
-    b.appendChild(el('p', 'lp-pbook-f', 'Printed on ' + longDate(todayS()) + '. My own words, kept only in my browser. \u201cI didn\u2019t do it\u201d is an acceptable result.'));
+    b.appendChild(el('p', 'lp-pbook-f', 'Printed on ' + longDate(todayS()) + '. Written by me. The record stays in my browser. \u201cI didn\u2019t do it\u201d is an acceptable result.'));   // v7 round 7: the words are on paper now
     return b;
+  }
+  /* v7 round 7: the printed card, drawn small on screen (the same content as the print, scaled to a thumbnail page; hidden from screen readers and from print) */
+  function cardPreview(r) {
+    var f = el('figure', 'lp-fprev'); f.setAttribute('aria-hidden', 'true');
+    var pg = el('div', 'lp-fprev-page'), c = fieldCard(r); c.className = 'lp-fprev-sheet'; c.removeAttribute('aria-hidden');
+    var im = c.querySelector('img'); if (im) im.removeAttribute('loading');
+    pg.appendChild(c); f.appendChild(pg); f.appendChild(el('figcaption', null, 'The printed card'));
+    return f;
   }
   function printCard() {
     var body = document.body; body.classList.add('lp-print-card');
@@ -1122,6 +1145,7 @@
   var jFilter = 'all', jQuery = '';
   function pageJournal() {
     frame('Journal', 'Journal', 'Your decisions, practice, experiments, principles and lesson writing, in one private place. Only this browser has it.', { docTitle: 'Journal', art: 'journal', col1: true });
+    var cbj = calibration(); if (cbj) rootEl.appendChild(el('p', 'lp-calib lp-calib-j', cbj));   // v6: the calibration line, also in the Journal; v7 round 7: the book's first sentence, under the hero, before "Principles I keep"
     var kept = ST.records.filter(function (r) { return r.type === 'principle' && ['accepted', 'edited', 'revised'].indexOf(r.state) >= 0; });
     if (kept.length) {
       var ps = part('lp-principles', null, 'Principles I keep'); var pl = el('ol', 'lp-plist');
@@ -1129,7 +1153,6 @@
       ps.appendChild(pl);
       var pp = el('div', 'lp-actions lp-small lp-pprint'); pp.appendChild(button('Print my principles', 'lp-link', printPrinciples)); ps.appendChild(pp);
     }
-    var cbj = calibration(); if (cbj) rootEl.appendChild(el('p', 'lp-calib lp-calib-j', cbj));   // v6: the calibration line, also in the Journal
     var bar = el('div', 'lp-jbar'); rootEl.appendChild(bar);
     var sw = el('div', 'lp-field lp-search'); var sl = el('label', null, 'Search your journal'); sl.setAttribute('for', 'j-q'); sw.appendChild(sl); var sq = el('input'); sq.type = 'search'; sq.id = 'j-q'; sq.value = jQuery; sw.appendChild(sq); bar.appendChild(sw);
     var filters = [['all', 'All'], ['decision', 'Decisions'], ['case', 'Practice'], ['experiment', 'Experiments'], ['principle', 'Principles'], ['reflection', 'Reflections'], ['lesson', 'Lesson writing']];
