@@ -204,14 +204,15 @@
   var TYPEWORD0 = { decision: 'Decision', 'case': 'Practice', experiment: 'Experiment', principle: 'Principle', reflection: 'Reflection' };
   /* ---------- R06 Book of Evidence ---------- */
   /* "checked" only where the site itself checked something: a decision whose prediction was last changed (data.predAt, stamped by the site on every edit)
-     before the decision was chosen or deferred, and that move came before the look-back that logged the outcome. A prediction typed or changed after
-     choosing, or a record with no predAt (older records), is the student's own account: Self-report. */
+     before the FIRST 'chosen' move in the record's history, with no look-back ('reviewed') on record at or before that prediction was saved, and a
+     look-back after the choice. Reopening and re-predicting can never earn it: the edit is later than the first choice. A record with no predAt
+     (older records), or anything else, is the student's own account: Self-report. */
   function evidenceKind(r) {
     if (r && r.type === 'decision' && r.state === 'reviewed' && r.data.prediction && r.data.predAt && ['as', 'diff'].indexOf(r.data.compare) >= 0) {
-      var hs = r.history || [], rev = '', made = '';
-      hs.forEach(function (h) { if (h.s === 'reviewed' && h.at > rev) rev = h.at; });
-      hs.forEach(function (h) { if ((h.s === 'chosen' || h.s === 'deferred') && h.at < rev && h.at > made) made = h.at; });   // the last commitment before the look-back
-      if (made && rev && r.data.predAt < made) return 'checked';
+      var hs = r.history || [], p = r.data.predAt, first = '', earlyRev = false, revAfter = false;
+      hs.forEach(function (h) { if (h.s === 'chosen' && (!first || h.at < first)) first = h.at; });
+      hs.forEach(function (h) { if (h.s === 'reviewed') { if (h.at <= p) earlyRev = true; if (first && h.at > first) revAfter = true; } });
+      if (first && p < first && !earlyRev && revAfter) return 'checked';
     }
     return 'self';
   }

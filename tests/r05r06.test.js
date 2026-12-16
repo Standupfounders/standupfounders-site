@@ -90,6 +90,24 @@ t('evidence R2: prediction saved before choosing and not changed after is Checke
   var r = C.cleanRecord(rec('dddddd1', 'decision', 'reviewed', { prediction: 'p', predAt: '2026-11-30T23:59:00.000Z', compare: 'diff' }, { history: h }));
   assert.strictEqual(C.evidenceKind(r), 'checked'); assert.strictEqual(C.evidenceKind(C.cleanRecord(JSON.parse(JSON.stringify(r)))), 'checked');
 });
+t('evidence R3: reopen path (look-back, reopen, new prediction, choose again, look back again) is Self-report', function () {
+  var h = [{ s: 'chosen', at: '2026-12-01T00:00:00.000Z' }, { s: 'reviewed', at: '2026-12-08T00:00:00.000Z' }, { s: 'reopened', at: '2026-12-08T01:00:00.000Z' }, { s: 'chosen', at: '2026-12-08T03:00:00.000Z' }, { s: 'reviewed', at: '2026-12-09T00:00:00.000Z' }];
+  assert.strictEqual(C.evidenceKind(C.cleanRecord(rec('dddddd1', 'decision', 'reviewed', { prediction: 'p2', predAt: '2026-12-08T02:00:00.000Z', compare: 'as' }, { history: h }))), 'self');
+});
+t('evidence R3: reopen path with history order shuffled is still Self-report', function () {
+  var h = [{ s: 'reviewed', at: '2026-12-09T00:00:00.000Z' }, { s: 'chosen', at: '2026-12-08T03:00:00.000Z' }, { s: 'reopened', at: '2026-12-08T01:00:00.000Z' }, { s: 'reviewed', at: '2026-12-08T00:00:00.000Z' }, { s: 'chosen', at: '2026-12-01T00:00:00.000Z' }];
+  assert.strictEqual(C.evidenceKind(C.cleanRecord(rec('dddddd1', 'decision', 'reviewed', { prediction: 'p2', predAt: '2026-12-08T02:00:00.000Z', compare: 'diff' }, { history: h }))), 'self');
+});
+t('evidence R3: reopened without a new prediction keeps Checked (prediction predates the first choice, no earlier look-back)', function () {
+  var h = [{ s: 'chosen', at: '2026-12-01T00:00:00.000Z' }, { s: 'reviewed', at: '2026-12-08T00:00:00.000Z' }, { s: 'reopened', at: '2026-12-08T01:00:00.000Z' }, { s: 'chosen', at: '2026-12-08T03:00:00.000Z' }, { s: 'reviewed', at: '2026-12-09T00:00:00.000Z' }];
+  assert.strictEqual(C.evidenceKind(C.cleanRecord(rec('dddddd1', 'decision', 'reviewed', { prediction: 'p', predAt: '2026-11-30T09:00:00.000Z', compare: 'as' }, { history: h }))), 'checked');
+});
+t('evidence R3: a look-back at or before the prediction was saved is Self-report; deferred-only (never chosen) is Self-report', function () {
+  var h1 = [{ s: 'reviewed', at: '2026-11-29T00:00:00.000Z' }, { s: 'chosen', at: '2026-12-01T00:00:00.000Z' }, { s: 'reviewed', at: '2026-12-08T00:00:00.000Z' }];
+  assert.strictEqual(C.evidenceKind(C.cleanRecord(rec('dddddd1', 'decision', 'reviewed', { prediction: 'p', predAt: '2026-11-30T00:00:00.000Z', compare: 'as' }, { history: h1 }))), 'self');
+  var h2 = [{ s: 'deferred', at: '2026-12-01T00:00:00.000Z' }, { s: 'reviewed', at: '2026-12-08T00:00:00.000Z' }];
+  assert.strictEqual(C.evidenceKind(C.cleanRecord(rec('dddddd2', 'decision', 'reviewed', { prediction: 'p', predAt: '2026-11-30T00:00:00.000Z', compare: 'as' }, { history: h2 }))), 'self');
+});
 t('evidence R2: old record with a prediction but no predAt is Self-report; a malformed predAt is dropped', function () {
   var h = [{ s: 'chosen', at: '2026-12-01T00:00:00.000Z' }, { s: 'reviewed', at: '2026-12-08T00:00:00.000Z' }];
   assert.strictEqual(C.evidenceKind(C.cleanRecord(rec('dddddd1', 'decision', 'reviewed', { prediction: 'p', compare: 'diff' }, { history: h }))), 'self');
