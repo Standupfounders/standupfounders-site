@@ -45,16 +45,16 @@ t('screenPractices: a list of suggestions (strings or objects) keeps only the sa
 t('recommend(): every practice it suggests passes the screen', function () {
   var st = C.fresh();
   ['situation', 'learn', ''].forEach(function (mode) { st.prefs.mode = mode; C.recommend(st, { today: '2026-12-16', caseTried: false }).forEach(function (x) { if (x.kind === 'practice') assert.ok(C.screenPractice(x.title + '\n' + x.why).ok, x.title); }); });
-  assert.ok(C.recommend(st, { today: '2026-12-16', caseTried: false }).some(function (x) { return x.kind === 'practice'; }), 'the built-in scene is still suggested');
+  assert.ok(C.recommend(st, { today: '2026-12-16', caseTried: false }).some(function (x) { return x.kind === 'scene' && x.key === 'case'; }), 'the built-in fictional scene is still suggested (R03 safer: kind scene; kind practice now comes only from reviewed templates)');
 });
 t('the screen is wired into recommend() and the Field Studio prefill, and the refusal page keeps the 988 line', function () {
-  assert.ok(/x\.kind !== 'practice' \|\| screenPractice\(/.test(SRC));
-  assert.ok(/screenPractice\(\[data\.question, data\.action, data\.prediction\]/.test(SRC));
+  assert.ok(/x\.kind !== 'practice' \|\| practiceAllowed\(x\)/.test(SRC));   // R03 safer: practiceAllowed() requires a reviewed template that passes screenPractice()
+  assert.ok(/var pf = prefillFrom\(o\), data = pf\.data;/.test(SRC) && /if \(pf\.refused\) practiceRefused = pf\.refused;/.test(SRC));
   var blk = SRC.slice(SRC.indexOf('if (practiceRefused) {'), SRC.indexOf("var sheet = part('lp-sheet'"));
   assert.ok(/sp\.message \|\| refusalLead\(sp\.why\)/.test(blk), 'the refusal leads with what happened and the reason');
   assert.ok(/if \(sp\.rule === 'self-harm'\) safetyNote\(rf\);\s*rf\.appendChild\(el\('p', 'lp-hint', REFUSAL\)\);\s*if \(sp\.rule !== 'self-harm'\) safetyNote\(rf\);/.test(blk), '988 with every refusal, right after the lead when the reason is self-harm');
   assert.ok(/rp\.tabIndex = -1/.test(blk) && /rp\.focus\(\)/.test(blk) && !/role', 'status'/.test(blk), 'focus moves to the reason once; no status role on load-time text');
-  assert.ok(/practiceRefused = sp;/.test(SRC), 'the prefill keeps the reason');
+  assert.ok(/practiceRefused = pf\.refused;/.test(SRC), 'the prefill keeps the reason');
   assert.ok(/safetyLine: '[^']*988/.test(SRC), 'the 988 line stays in CONFIG');
 });
 t('refusal wording: plain, no model, no names, no advice disclaimer', function () {

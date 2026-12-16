@@ -163,11 +163,12 @@
     if (mode === 'situation' && !anyOpenDecision) c.push({ key: 'decide', kind: 'decide', title: 'Think through the situation on your mind', why: 'You said you want to work through a situation. The Decision Room lays out options, what you know and what you are assuming, in one place.', minutes: 10, href: '#decide-new', score: 75 });
     if (ctx.focusHit) c.push({ key: 'focus-' + ctx.focusHit.href, kind: 'lesson', title: 'Read: ' + ctx.focusHit.title, why: 'It matches \u201c' + ctx.focusHit.why.w + '\u201d in the lesson ' + ctx.focusHit.why.where + ' (' + ctx.focusHit.course + T('). Matched by shared words, not chosen by José.'), minutes: 9, href: ctx.focusHit.href, score: 60 + (mode === 'learn' ? 10 : 0) });
     if (ctx.resume) c.push({ key: 'resume', kind: 'lesson', title: 'Continue: ' + ctx.resume.title, why: 'This is where you stopped reading.', minutes: 9, href: ctx.resume.href, score: 55 + (mode === 'learn' ? 15 : 0) });
-    if (!ctx.caseTried) c.push({ key: 'case', kind: 'practice', title: 'Rehearse a fictional scene: the stuck colleague', why: 'Practice a judgment call before real life asks for one. No right answer, just tradeoffs to see.', minutes: 10, href: '#case-stuck-colleague', score: 40 + (mode === 'situation' ? 5 : 0) });
+    var tp = shownTemplates(PRACTICE_TEMPLATES)[0]; if (tp) c.push({ key: 'tpl-' + tp.id, kind: 'practice', templateId: tp.id, origin: 'template', reviewed: true, title: 'Try a small practice step: ' + tp.title, why: tp.step, minutes: 10, href: '#field-tpl-' + tp.id, score: 35 + (mode === 'situation' ? 5 : 0) });   // R03 safer: a practice step comes only from a reviewed template
+    if (!ctx.caseTried) c.push({ key: 'case', kind: 'scene', title: 'Rehearse a fictional scene: the stuck colleague', why: 'Practice a judgment call before real life asks for one. No right answer, just tradeoffs to see.', minutes: 10, href: '#case-stuck-colleague', score: 40 + (mode === 'situation' ? 5 : 0) });
     c.push({ key: 'question', kind: 'reflect', title: 'Answer today\u2019s question in two lines', why: 'A small, complete step. It goes to your Journal, and nobody else sees it.', minutes: 2, href: '#reflect-new', score: mins === 2 ? 80 : 20 });
     if (!ctx.resume && ctx.first) c.push({ key: 'first', kind: 'lesson', title: 'Start Course 1: ' + ctx.first.title, why: T('The courses are in José\u2019s order. This is the beginning.'), minutes: 9, href: ctx.first.href, score: 30 + (mode === 'learn' ? 20 : 0) });
-    c.forEach(function (x) { if (mins === 2 && x.minutes > 5) x.score -= 30; if (mins === 30 && (x.kind === 'decide' || x.kind === 'practice')) x.score += 5; });
-    c = c.filter(function (x) { return hidden.indexOf(x.key) < 0 && (x.kind !== 'practice' || screenPractice(x.title + '\n' + x.why).ok); });   // R03: a suggested practice is shown only if it passes the screen
+    c.forEach(function (x) { if (mins === 2 && x.minutes > 5) x.score -= 30; if (mins === 30 && (x.kind === 'decide' || x.kind === 'practice' || x.kind === 'scene')) x.score += 5; });
+    c = c.filter(function (x) { return hidden.indexOf(x.key) < 0 && (x.kind !== 'practice' || practiceAllowed(x)); });   // R03 safer: a suggested practice is shown only if it is a reviewed template that passes the screen; anything else is dropped
     c.sort(function (a, b) { return b.score - a.score || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0); });
     return c;
   }
@@ -271,6 +272,56 @@
       for (var j = 0; j < R.re.length; j++) { var x = R.re[j]; if (x instanceof RegExp ? x.test(t) : (x.re.test(t) && !x.unless.test(t))) return no(R); }
     }
     return { ok: true };
+  }
+  /* ---------- R03 (safer approach): allowed practice templates. Suggested practice steps shown to a learner come ONLY from this fixed list, a constant
+     in living.js (not a data file, so no extra request and no extra top-level file). Each one is a general, small, safe step written by the Stand Up team,
+     not attributed to the teacher. A template is shown only if reviewed === true (set after a second reviewer has checked it), its origin is 'template',
+     and it also passes screenPractice(), which stays as a first filter. Free text and generated text are never offered back as a suggestion. */
+  var PRACTICE_TEMPLATES = [
+    { id: 'nearly-stopped', title: 'What nearly stopped them', step: 'Ask one customer what nearly stopped them buying, and write down their words.', boundary: 'Ask someone who already bought from you, in a normal conversation. They can skip the question.' },
+    { id: 'one-sentence', title: 'Explain it in one sentence', step: 'Write one sentence that says what you offer and who it is for, then read it aloud to one person you trust and note what they ask next.', boundary: 'Pick someone who is happy to listen. No selling, no follow-up needed.' },
+    { id: 'ask-before-stepping-in', title: 'Ask before you step in', step: 'At the next suitable conversation, ask what they have already tried, listen without interrupting, then agree a time to check in.', boundary: 'Only with someone who would expect this kind of conversation. You can stop at any time.' },
+    { id: 'three-questions', title: 'Three questions about their week', step: 'In one conversation this week, ask a customer or colleague three open questions about how their week went, and write down one thing you did not expect.', boundary: 'Keep it to a normal chat. Do not record it; notes in your own words are enough.' },
+    { id: 'one-improvement', title: 'One small improvement', step: 'Choose one small thing a customer found confusing and change it, then notice whether the next person asks about it.', boundary: 'A change you can undo in a few minutes, with no cost.' },
+    { id: 'thank-you-note', title: 'A short thank-you', step: 'Send one short thank-you message to someone who helped your work this month, and say what their help made possible.', boundary: 'Someone you already know. Nothing asked in return.' },
+    { id: 'listen-count', title: 'Listen more than you talk', step: 'In your next work conversation, let the other person finish every point before you reply, and afterwards write down one thing you heard.', boundary: 'Any ordinary conversation. Nothing to prepare.' },
+    { id: 'write-the-assumption', title: 'Name one assumption', step: 'Write down one thing you believe about your customers that you have not checked, and one simple way you could check it by asking.', boundary: 'Writing only. You decide later whether to ask anyone.' },
+    { id: 'ten-minute-review', title: 'A ten-minute look back', step: 'Set a timer for ten minutes and write what went well this week, what did not, and one thing you will try differently.', boundary: 'Private notes. Nobody else needs to see them.' },
+    { id: 'ask-for-feedback', title: 'Ask for one piece of feedback', step: 'Ask one person who uses your work for one thing you could do better, thank them, and write down their answer without arguing with it.', boundary: 'Someone who would expect the question. They can say they have nothing to add.' },
+    { id: 'describe-the-problem', title: 'Their words for the problem', step: 'Ask one customer to describe, in their own words, the problem your work helps with, and compare their words with how you describe it.', boundary: 'A normal conversation with someone who already knows your work.' },
+    { id: 'one-clear-promise', title: 'One promise you can keep', step: 'Write one promise you make to customers that you are sure you can keep every time, and remove or soften any wording you cannot keep.', boundary: 'Your own wording only. No new commitments to anyone.' },
+    { id: 'plan-one-hour', title: 'Protect one hour', step: 'Block one hour this week for the most important task you keep postponing, and note afterwards what you finished.', boundary: 'An hour you can move if something urgent comes up.' },
+    { id: 'help-request', title: 'Ask for help with one thing', step: 'Ask one person you trust for help with a single, specific task, and say clearly what a good result would look like.', boundary: 'Someone you know who can easily say no. Nothing paid.' },
+    { id: 'first-impression', title: 'A first impression', step: 'Show your page, menu or offer to one person who has not seen it, ask what they think it is for, and write down their answer.', boundary: 'Someone happy to look for a minute. No follow-up needed.' },
+    { id: 'repeat-what-works', title: 'Repeat what worked', step: 'Look back at one thing that went well for a customer recently, write down why it worked, and do it once more on purpose this week.', boundary: 'Something you already do. No new cost or risk.' }
+  ].map(function (t) { t.origin = 'template'; t.reviewed = false; return Object.freeze(t); });   // reviewed stays false until a second reviewer has checked each one
+  Object.freeze(PRACTICE_TEMPLATES);
+  /* the gate: shown only if it is a template from the fixed list, reviewed === true, origin 'template', and it passes the first filter */
+  function templateShown(t) {
+    if (!t || typeof t !== 'object' || t.reviewed !== true || t.origin !== 'template' || typeof t.id !== 'string' || typeof t.step !== 'string') return false;
+    var known = PRACTICE_TEMPLATES.filter(function (x) { return x.id === t.id; })[0];
+    if (!known || known.step !== t.step || known.title !== t.title) return false;   // only the team's own wording, never a copy with changed text
+    return screenPractice(t.title + '\n' + t.step + '\n' + (t.boundary || '')).ok;
+  }
+  function shownTemplates(list) { return (Array.isArray(list) ? list : []).filter(templateShown); }
+  function templateFor(t) { return PRACTICE_TEMPLATES.filter(function (x) { return x.id === t; })[0] || null; }
+  /* a suggested practice (from recommend() or any future path, such as a Lens "prepare practice") is allowed only if it names a reviewed template and carries its exact words */
+  function practiceAllowed(x) {
+    if (!x || typeof x !== 'object' || x.origin !== 'template' || x.reviewed !== true) return false;
+    var tp = templateFor(x.templateId); if (!tp || !templateShown(tp)) return false;
+    return x.why === tp.step;
+  }
+  /* Field Studio prefill from a decision or case: the learner's own words are never copied in as the suggested step. The sheet starts with only a
+     link back (and, for a case, the team's neutral question); the learner then picks a reviewed template or writes their own. The source text still
+     goes through the first filter, so a self-harm match keeps the 988 line beside the refusal. */
+  function prefillFrom(o) {
+    var data = { fromId: o && o.id }, parts = [], d = (o && o.data) || {};
+    Object.keys(d).forEach(function (k) { if (typeof d[k] === 'string' && k !== 'fromId' && k !== 'reviewOn' && k !== 'scene') parts.push(d[k]); });
+    (Array.isArray(d.options) ? d.options : []).forEach(function (x) { if (x) [x.text, x.protects, x.risks].forEach(function (v) { if (typeof v === 'string') parts.push(v); }); });
+    (Array.isArray(d.attempts) ? d.attempts : []).forEach(function (x) { if (x) [x.own, x.missing, x.say].forEach(function (v) { if (typeof v === 'string') parts.push(v); }); });
+    if (o && o.type === 'case') data.question = 'What happens if I try this in a real situation?';
+    var src = parts.filter(Boolean).join('\n'), sp = src ? screenPractice(src) : { ok: true };
+    return { data: data, refused: sp.ok ? null : sp, pick: o && (o.type === 'case' || o.type === 'decision') };
   }
   /* a list of suggested practices (strings or { title, why, action } objects) -> only the ones that pass; the rest are counted, never shown */
   function screenPractices(list) {
@@ -458,7 +509,7 @@
     }
     return { list: list, include: include, exclude: exclude, edit: edit, revokeAll: revokeAll, 'delete': del, forRequest: forRequest };
   }
-  var Core = { REFUSAL: REFUSAL, refusalLead: refusalLead, PRACTICE_RULES: PRACTICE_RULES, RULES2: RULES2, stemWord: stemWord, stemText: stemText, screenPractice: screenPractice, screenPractices: screenPractices, rateWord: rateWord, altAttempt: altAttempt, compareAttempts: compareAttempts, RUBRIC: RUBRIC, LKEY: LKEY, CKEY: CKEY, CDAYS: CDAYS, cfresh: cfresh, cclean: cclean, contextStore: contextStore, ctxOrigin: ctxOrigin, suggestPrinciples: suggestPrinciples, manualText: manualText, evidenceKind: evidenceKind, stampFirst: stampFirst, HCAP: HCAP, shareKind: shareKind, shareFilter: shareFilter, fresh: fresh, clean: clean, cleanRecord: cleanRecord, canMove: canMove, recommend: recommend, matchLessons: matchLessons, tokens: tokens, addDays: addDays, ymd: ymd, dayNum: dayNum, uid: uid, ics: ics, openRecords: openRecords, TRANS: TRANS, FIRST: FIRST, sceneOf: sceneOf, caseHref: caseHref, sceneIdOf: sceneIdOf, bundleRows: bundleRows, bundleScene: bundleScene };
+  var Core = { PRACTICE_TEMPLATES: PRACTICE_TEMPLATES, templateShown: templateShown, shownTemplates: shownTemplates, practiceAllowed: practiceAllowed, prefillFrom: prefillFrom, REFUSAL: REFUSAL, refusalLead: refusalLead, PRACTICE_RULES: PRACTICE_RULES, RULES2: RULES2, stemWord: stemWord, stemText: stemText, screenPractice: screenPractice, screenPractices: screenPractices, rateWord: rateWord, altAttempt: altAttempt, compareAttempts: compareAttempts, RUBRIC: RUBRIC, LKEY: LKEY, CKEY: CKEY, CDAYS: CDAYS, cfresh: cfresh, cclean: cclean, contextStore: contextStore, ctxOrigin: ctxOrigin, suggestPrinciples: suggestPrinciples, manualText: manualText, evidenceKind: evidenceKind, stampFirst: stampFirst, HCAP: HCAP, shareKind: shareKind, shareFilter: shareFilter, fresh: fresh, clean: clean, cleanRecord: cleanRecord, canMove: canMove, recommend: recommend, matchLessons: matchLessons, tokens: tokens, addDays: addDays, ymd: ymd, dayNum: dayNum, uid: uid, ics: ics, openRecords: openRecords, TRANS: TRANS, FIRST: FIRST, sceneOf: sceneOf, caseHref: caseHref, sceneIdOf: sceneIdOf, bundleRows: bundleRows, bundleScene: bundleScene };
   if (typeof module !== 'undefined' && module.exports) { module.exports = Core; return; }
 
   /* ---------------- browser part ---------------- */
@@ -1463,6 +1514,13 @@
       if (sp.rule !== 'self-harm') safetyNote(rf);
       setTimeout(function () { try { rp.focus(); } catch (x) {} }, 0);   // focus once, so a screen reader reads the reason first
     }
+    if (r.state === 'draft' && !r.data.action) {   // R03 safer: suggested steps come only from the reviewed templates; the learner picks one or writes their own
+      var tl = shownTemplates(PRACTICE_TEMPLATES).slice(0, 5), pk = part('lp-note');
+      if (tl.length) {
+        pk.appendChild(el('p', null, 'Pick a small practice step, or write your own below.'));
+        tl.forEach(function (tp) { var b = button(tp.title, 'btn ghost', function () { if (!templateShown(tp)) return; r.data.action = tp.step; touch(r); persist(); show(cur); }); pk.appendChild(b); pk.appendChild(el('p', 'lp-hint', tp.step + ' ' + tp.boundary)); });
+      } else pk.appendChild(el('p', 'lp-hint', 'Suggested practice steps appear here once a person on the Stand Up team has checked them. For now, write your own small, safe step below.'));
+    }
     var sheet = part('lp-sheet', 'Task sheet');
     sheet.appendChild(field('The question you\u2019re testing', null, 'textarea', r, 'question', { rows: 2, after: function () { h1.textContent = r.data.question ? shortT(r, 90) : 'A small experiment'; } }));
     sheet.appendChild(field('The one small thing you\u2019ll do', 'Keep it small enough to do this week.', 'textarea', r, 'action', { rows: 2 }));
@@ -2055,17 +2113,16 @@
       var rest = h.slice(11);
       if (/^lesson-/.test(rest)) return newWithSource('experiment', '#' + rest, function (s) { var f2 = create('experiment', '', s, {}); location.replace('#field-' + f2.id); });
       var o = find(rest); if (!o) return location.replace('#field-new');
-      var data = { fromId: o.id };
+      var pf = prefillFrom(o), data = pf.data;   // R03 safer: never the learner's own words as the suggested step; the sheet offers reviewed templates instead
+      if (pf.refused) practiceRefused = pf.refused;
       if (o.type === 'case' && sceneOf(o) !== 'stuck-colleague') {   // v7: a bundle scene has no built-in follow-up, so the question is a neutral one and the action is the student's to write
         clear(rootEl); rootEl.appendChild(el('p', 'lp-hint', 'Opening the Field Studio\u2026'));
         return loadBundle().then(function () { return sceneLessons(CASES[sceneOf(o)]); }).then(function (ls) { var q = 'What happens if I try this in a real situation?'; var f4 = create('experiment', q, o.source || (ls[0] ? { href: ls[0].h, title: ls[0].t, course: ls[0].c } : null), { fromId: o.id, question: q }); location.replace('#field-' + f4.id); });
       }
-      if (o.type === 'case') { data.question = 'What happens if I ask before I step in?'; data.action = 'At the next suitable conversation, ask what they have already tried, listen without interrupting, then agree a time to check in.'; }
-      if (o.type === 'decision') { data.question = o.data.question ? 'Testing my decision: ' + o.data.question.slice(0, 200) : ''; data.prediction = o.data.prediction || ''; }
-      var sp = (data.question || data.action) ? screenPractice([data.question, data.action, data.prediction].filter(Boolean).join('\n')) : { ok: true }; if (!sp.ok) { practiceRefused = sp; data = { fromId: o.id }; }   // R03: a prefilled practice that fails the screen is not shown; the student starts from a blank sheet
       var f3 = create('experiment', data.question || '', o.source || (o.type === 'case' ? { href: CASE.related[0].h, title: CASE.related[0].t, course: CASE.related[0].c } : null), data);
       return location.replace('#field-' + f3.id);
     }
+    if (h.indexOf('field-tpl-') === 0) { var tq = PRACTICE_TEMPLATES.filter(function (x) { return x.id === h.slice(10); })[0]; if (!tq || !templateShown(tq)) return location.replace('#field-new'); var f5 = create('experiment', '', null, { action: tq.step }); return location.replace('#field-' + f5.id); }   // only a reviewed template can fill the step
     if (h.indexOf('field-') === 0) return pageField(h.slice(6));
   }
   /* v7: #case-<scene> starts that scene; #case-<scene>-<record id> reopens a saved practice. An exact scene id wins; then a record that exists (or a known scene
