@@ -1037,6 +1037,7 @@
       while (box.childNodes.length > 1) box.removeChild(box.lastChild);
       var alt = $('lp-alts'); clear(alt);
       var top = list[0];
+      safetyNote(box);   // R03 safer: the 988 line on Today in every state, including when everything is set aside
       if (!top) { box.appendChild(el('p', 'lp-empty', 'You have set everything aside for today. That is fine. Tomorrow starts fresh, or choose something yourself:')); var c0 = el('div', 'lp-actions'); c0.appendChild(button('Bring back what I set aside', skipKeys.length ? 'btn ghost' : 'btn', function () { delete ST.notToday[t]; persist(); nextMove(); })); c0.appendChild(link('#courses', 'Open the Library', 'btn ghost')); c0.appendChild(link('#practice', 'Open Practice', 'btn ghost')); box.appendChild(c0); return; }
       var card = el('div', 'lp-move'); card.appendChild(el('h2', 'lp-h2', top.title)); card.appendChild(el('p', 'lp-why', top.why)); card.appendChild(el('p', 'lp-meta', 'About ' + top.minutes + ' minute' + (top.minutes === 1 ? '' : 's') + '. Why this? It is ranked from your settings below and your open work, by fixed rules in this browser.'));
       var act = el('div', 'lp-actions'); act.appendChild(link(top.href, 'Start', skipKeys.length ? 'btn ghost' : 'btn'));
@@ -1046,7 +1047,6 @@
       var ul = el('ul', 'lp-list'); list.slice(1, 5).forEach(function (x) { var li = el('li'); li.appendChild(link(x.href, x.title)); li.appendChild(el('span', 'lp-meta', x.why + ' About ' + x.minutes + ' min.')); ul.appendChild(li); });
       alt.appendChild(el('span', 'label', 'Or pick another')); alt.appendChild(ul);
       var own = el('p', 'lp-meta'); own.appendChild(link('#courses', 'Browse the Library')); own.appendChild(tn(' · ')); own.appendChild(link('#practice', 'Open Practice')); own.appendChild(tn(' · ')); own.appendChild(link('#journal', 'Open your Journal')); alt.appendChild(own);
-      safetyNote(box);   // R03 safer: the 988 line is on Today too, so a learner who writes about something hard (including indirect self-harm) sees it without any word check
       var hid = (ST.notToday[t] || []); if (hid.length) { var hb = el('p', 'lp-meta'); hb.appendChild(tn('Set aside today: ' + hid.length + '. ')); hb.appendChild(button('Bring them back', 'lp-link', function () { delete ST.notToday[t]; persist(); nextMove(); })); alt.appendChild(hb); }
     });
   }
@@ -1528,7 +1528,6 @@
             if (!templateShown(tp)) return; r.data.action = tp.step; touch(r); persist(); show(cur);
             setTimeout(function () { var tas = rootEl.querySelectorAll('.lp-sheet textarea'); if (tas[1]) { try { tas[1].focus(); } catch (x) {} } }, 0);   // focus moves to the step field the choice filled in
           });
-          b.setAttribute('aria-label', 'Use this step: ' + tp.title);
           w.appendChild(b); w.appendChild(el('p', 'lp-tpl-step', tp.step)); w.appendChild(el('p', 'lp-hint', 'Boundary: ' + tp.boundary)); host.appendChild(w);
         };
         tl.slice(0, 3).forEach(function (tp) { addTpl(pk, tp); });
