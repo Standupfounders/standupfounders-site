@@ -6,7 +6,7 @@
   'use strict';
   var LKEY = 'standup.v1.loop', SCHEMA = 1, MAXS = 4000, MAXREC = 2000;
   var TYPES = ['decision', 'case', 'experiment', 'principle', 'reflection'];
-  /* Owner switches (DECISIONS.md). Ernie's answers of 15 Dec 2026 are applied; change one value to change the site. */
+  /* Owner switches (DECISIONS.md). The owner's answers of 15 Dec 2026 are applied; change one value to change the site. */
   var CONFIG = {
     teacherName: 'Jose',      // D-1: 'Jose' with no accent, everywhere in running text
     schoolName: 'Standup',    // D-2: body text says Standup; the logo stays Stand Up Founders

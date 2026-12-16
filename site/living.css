@@ -355,7 +355,7 @@ details.lp-export>summary::-webkit-details-marker{display:none}
 
 #loop-root.lp-hasband{padding-top:0}
 
-/* ===================== v3: design fix round 3 (Vivian's round-2 review, 15 Dec 2026) ===================== */
+/* ===================== v3: design fix round 3 (creative review round 2, 15 Dec 2026) ===================== */
 /* 1. Case self-check: one row per sentence, chips inline; the outcome is part of the page, not a box */
 .lp-rubric .lp-radios{margin-bottom:0}
 .lp-sentences>.lp-hint{margin:0 0 16px}
@@ -488,13 +488,13 @@ body.su-loopview footer.end .lp-foot-priv{display:inline-flex;align-items:center
 @media print{.lp-commit-actions,.lp-record,.lp-stepbar,.lp-revisit,.lp-up{display:none!important}}
 .lp-actions a.lp-link{display:inline-flex;align-items:center}
 
-/* Reid regression fixes (round 3) */
+/* Acceptance-check fixes (round 3) */
 .lp-undo:not(.on){visibility:hidden}
 .lp-opts.lp-optlock>button{display:none}
 .lp-opts.lp-optlock .lp-option .lp-link{display:none}
 .lp-lockhint{margin:0 0 14px}
 
-/* ===================== v4: design fix round 4 (Vivian's round-3 review, 15 Dec 2026) ===================== */
+/* ===================== v4: design fix round 4 (creative review round 3, 15 Dec 2026) ===================== */
 /* 1. Journal typography: no widows; a kept principle's ledger row carries its words */
 .lp-ptext{text-wrap:balance}
 .lp-entry>a,.lp-excerpt,a.lp-thread-t,.lp-why,.lp-commit-q,.lp-echo-c,.lp-rail .lp-q-rail{text-wrap:pretty}
@@ -593,7 +593,7 @@ a.lp-rel-t{display:inline-block;font-family:var(--serif);font-size:1.1rem;line-h
 }
 @keyframes lp-draw{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @keyframes lp-drawy{from{transform:scaleY(0)}to{transform:scaleY(1)}}
-/* v4 follow-ups found in Quill's own captures */
+/* v4 follow-ups found in the builder's own captures */
 body.su-loopview header.top::before,body.inlesson header.top::before{bottom:-1px}   /* no short dark rule under the header when it is stuck mid-page */
 body.inlesson header.top{position:relative}
 .lp-opts>.lp-lockhint{grid-column:1/-1}
@@ -607,11 +607,11 @@ body.inlesson header.top{position:relative}
 .lp-read,.lp-scene .lp-lead{text-wrap:pretty}
 .lp-ink details.lp-setup>summary .lp-sub,.lp-ink .lp-export>summary .lp-sub{color:var(--grey)}
 
-/* Reid nits, round 4 */
+/* Acceptance-check nits, round 4 */
 .lp-undo:not(.on){transition:opacity .2s,transform .2s,visibility 0s linear .25s}
 .lp-band .lp-band-skip{color:inherit;opacity:.85}
 
-/* ===================== v5: design fix round 5 (Vivian's round-4 review, 15 Dec 2026) ===================== */
+/* ===================== v5: design fix round 5 (creative review round 4, 15 Dec 2026) ===================== */
 /* 1. one header everywhere: the Paper/Ink switch lives in the More menu at every width (school pages only); a due dot on Today */
 body.su-loopview .navmenu .lp-theme-menu{display:flex!important;align-items:center;justify-content:flex-start;border:0;padding:10px 0;margin:0;min-height:44px;min-width:0;font:600 .95rem var(--sans);color:inherit;text-align:left;background:transparent;cursor:pointer}
 body.su-loopview .navmenu .lp-theme-menu::before{margin:0 8px 0 0}
@@ -711,10 +711,10 @@ body.su-loopview .navmenu .lp-theme-menu:hover{color:var(--cream)}
 .lp-ink .lp-optlock .lp-unpicked .lp-optread{color:var(--grey)}
 #loop-root .lp-optlock .lp-unpicked legend{color:var(--ink-2)}
 
-/* Reid bdceb02 should-fix 4: keep focused fields clear of the pinned phone action row */
+/* Acceptance check bdceb02, should-fix 4: keep focused fields clear of the pinned phone action row */
 @media (max-width:560px){html{scroll-padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))}}   /* room for a wrapped two-button step bar and the iPhone home bar */
 
-/* ===================== v6: design round 6 (Vivian's round-5 review, 15 Dec 2026) ===================== */
+/* ===================== v6: design round 6 (creative review round 5, 15 Dec 2026) ===================== */
 /* 1. nav: the due dot on the top-right corner of the word "Today" at every width; the reading-colors switch set like the menu links, after a divider */
 header.top nav.main a.lp-hasdue{position:static}
 .lp-navtxt{position:relative;display:inline-block}
@@ -823,10 +823,10 @@ a.lp-atlas-t{font-family:var(--serif);font-size:1.06rem;line-height:1.35;color:v
 .lp-atlas-note{font-size:.84rem;color:var(--grey);border-top:1px solid var(--rule);padding-top:10px;margin:4px 0 0}
 @media (max-width:560px){.lp-atlas-c{grid-template-columns:1fr;gap:6px}}
 @media print{.lp-atlas{display:none}}
-/* v6 (seen in Quill's own toast shot): the toast took only half the phone width (left:50% shrink-to-fit) and wrapped "Option removed." */
+/* v6 (seen in the builder's own toast shot): the toast took only half the phone width (left:50% shrink-to-fit) and wrapped "Option removed." */
 .lp-undo{width:max-content}
 
-/* ===================== v7: design round 7 (Vivian's round-6 review, 15 Dec 2026; items 1 and 3 to 9; item 2, the Atlas, waits for data review) ===================== */
+/* ===================== v7: design round 7 (creative review round 6, 15 Dec 2026; items 1 and 3 to 9; item 2, the Atlas, waits for data review) ===================== */
 /* 1. chosen-decision hero: lead line, then the chosen option in full; a very long option steps down once more instead of being cut */
 .lp-band .lp-return .lp-q-xlong{font-size:clamp(1.5rem,2.8vw,2.3rem);line-height:1.15;max-width:32ch}
 /* 3. "It went" says what happened: the student's own words after the word, in the same serif */
@@ -881,7 +881,7 @@ a.lp-atlas-t{font-family:var(--serif);font-size:1.06rem;line-height:1.35;color:v
 /* O01: keep the footer below the first screen while a view draws (it jumped down as the page filled in: CLS 0.33) */
 main#main{min-height:100vh;min-height:100svh}
 
-/* ===== design round 8 (v9): Vivian's round-7 ranked changes ===== */
+/* ===== design round 8 (v9): creative review round 7, ranked changes ===== */
 /* 1-3. the return heroes share one grammar: a light lead line, the student's own words at the largest size they fit, a quiet line for the other half.
    Past 240 characters the words drop to reading size in the body serif (never cut); the lead line stays the hero. */
 .lp-band .lp-qlead{text-wrap:balance}
