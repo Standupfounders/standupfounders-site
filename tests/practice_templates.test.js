@@ -54,7 +54,7 @@ t('free-text prefill is never copied: a decision or case becomes a sheet with on
   var dec = { id: 'd1', type: 'decision', data: { question: 'Should I call my supplier today', prediction: 'They will say yes', options: [{ text: 'Call them now', protects: 'time', risks: 'cost' }] } };
   var pf = C.prefillFrom(dec); assert.deepStrictEqual(pf.data, { fromId: 'd1' }); assert.strictEqual(pf.refused, null); assert.strictEqual(pf.pick, true);
   var cs = { id: 'c1', type: 'case', data: { scene: 'stuck-colleague', attempts: [{ choice: 'own', own: 'I would sit with them and ask', say: 'What have you tried?' }] } };
-  pf = C.prefillFrom(cs); assert.deepStrictEqual(Object.keys(pf.data).sort(), ['fromId', 'question']); assert.ok(!/sit with them/.test(JSON.stringify(pf.data)));
+  pf = C.prefillFrom(cs); assert.deepStrictEqual(Object.keys(pf.data).sort(), ['action', 'fromId', 'question']); assert.strictEqual(pf.data.action, C.PRACTICE_TEMPLATES.filter(function (x) { return x.id === 'ask-before-stepping-in'; })[0].step, 'stuck-colleague follow-up uses the reviewed template step'); assert.ok(!/sit with them/.test(JSON.stringify(pf.data)));
   assert.ok(!/Testing my decision: ' \+ o\.data\.question/.test(SRC), 'the old copy of the decision question is gone');
   assert.ok(!/data\.prediction = o\.data\.prediction/.test(SRC), 'the old copy of the prediction is gone');
 });

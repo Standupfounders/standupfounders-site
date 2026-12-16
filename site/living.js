@@ -367,6 +367,10 @@
     (Array.isArray(d.options) ? d.options : []).forEach(function (x) { if (x) [x.text, x.protects, x.risks].forEach(function (v) { if (typeof v === 'string') parts.push(v); }); });
     (Array.isArray(d.attempts) ? d.attempts : []).forEach(function (x) { if (x) [x.own, x.missing, x.say].forEach(function (v) { if (typeof v === 'string') parts.push(v); }); });
     if (o && o.type === 'case') data.question = 'What happens if I try this in a real situation?';
+    if (o && o.type === 'case' && sceneOf(o) === 'stuck-colleague') {   // the stuck-colleague follow-up step is the reviewed template 'ask-before-stepping-in'; filled only if that template may be shown
+      var tp0 = PRACTICE_TEMPLATES.filter(function (x) { return x.id === 'ask-before-stepping-in'; })[0];
+      if (tp0 && templateShown(tp0)) data.action = tp0.step;
+    }
     var src = parts.filter(Boolean).join('\n'), sp = src ? screenPractice(src) : { ok: true };
     return { data: data, refused: sp.ok ? null : sp, pick: o && (o.type === 'case' || o.type === 'decision') };
   }
