@@ -1132,3 +1132,8 @@ body.inlesson #courses-root .stepnav.stepl .stepl-next{justify-self:end;text-ali
 .lp-sharelist{border:0;padding:0;margin:8px 0;max-height:22rem;overflow:auto}
 /* R05: a suggestion is set apart from the manual */
 .lp-sugg .lp-pline{font-style:italic}
+/* I02: What the Lens may use: one record per row; the words and the controls take the full width */
+.lp-ctx li .lp-excerpt,.lp-ctx li>.lp-actions,.lp-ctx li>.lp-field{flex-basis:100%}
+.lp-ctx li>.lp-actions{margin-top:4px}
+.lp-ctx-link{margin-top:18px}
+.lp-ctx .btn,.lp-ctx .lp-link{min-height:44px}
