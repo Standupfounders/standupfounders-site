@@ -924,8 +924,7 @@ main#main{min-height:100vh;min-height:100svh}
 .lp-result-v>.lp-result-w:only-child{font:inherit}
 
 /* U05: the date field shows a focus mark too (its inner month/day/year parts take focus) */
-<<<<<<< HEAD
-.lp-paper .lp-field input[type="date"]:focus{outline:2px solid var(--ink);outline-offset:3px}
+.lp-paper .lp-field input[type="date"]:focus,.lp-paper .lp-field input[type="date"]:focus-within{outline:2px solid var(--ink);outline-offset:1px}   /* the inner month/day/year parts and the calendar button take focus, so :focus-within */
 
 /* design round 9 (v10) */
 /* navigation: the menu lists only what is real; the not-yet items are one quiet line (their links stay in the page, hidden, and their routes still work) */
@@ -951,6 +950,3 @@ body.su-loopview .navmenu .lp-navsoon{order:0}
  .lp-band-tall:has(.lp-return) .lp-head{padding-top:0}
  .lp-band .lp-return .lp-src{margin-bottom:12px}
 }
-=======
-.lp-paper .lp-field input[type="date"]:focus,.lp-paper .lp-field input[type="date"]:focus-within{outline:2px solid var(--ink);outline-offset:1px}   /* the inner month/day/year parts and the calendar button take focus, so :focus-within */
->>>>>>> 9be3d56 (Stand Up Founders preview: Decision Room date field shows its focus mark when its inner parts or calendar button have focus (U05))
