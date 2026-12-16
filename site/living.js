@@ -66,6 +66,7 @@
     if (r.private === true) o.private = true;   // R06: the student marked it Private; never in a shared file
     if (r.type === 'principle' && Array.isArray(r.versions)) o.versions = r.versions.slice(-20).filter(function (x) { return x && typeof x === 'object' && typeof x.text === 'string' && x.text; }).map(function (x) { return { text: str(x.text), at: str(x.at, 40) }; });   // R05: earlier wordings, oldest first
     if (Array.isArray(r.history)) o.history = r.history.slice(-HCAP).filter(function (h) { return h && typeof h.s === 'string' && TRANS[r.type][h.s]; }).map(function (h) { return { s: h.s, at: str(h.at, 40) }; });
+    if (r.type === 'decision' && (r.legacy === true || (!o.firstChosenAt && (o.firstReviewedAt || !PRECHOICE[st] || !freshHist(o))))) o.legacy = true;   // R06 r5: a decision saved before sticky times (or past its first choice without one) can never be Checked; kept once set
     return o;
   }
   /* strict cleaner: used on load and on import. Unknown keys dropped, strings capped, routes must be in-page. */
@@ -211,19 +212,25 @@
   /* R06 r4: the history keeps only the last 50 moves, so the first choice and first look-back can fall off it. stampFirst sets firstChosenAt and
      firstReviewedAt once, on the first such move, and nothing changes them after. evidenceKind uses those; a record without them falls back to its
      history only while the history is under the cap (so nothing can have fallen off), otherwise Self-report. */
-  var HCAP = 50;
+  /* R06 r5: a decision is "fresh" only while its whole history is still there (it starts with the creation entry) and holds no choice, look-back or
+     reopen. A decision without firstChosenAt that is not fresh was saved before this build: the cleaner marks it legacy (kept once set) and stampFirst
+     marks it too if its first choice comes late, so an older record can never earn Checked. */
+  var HCAP = 50, PRECHOICE = { draft: 1, considered: 1, deferred: 1 };
+  function freshHist(r) {
+    var hs = r.history || [];
+    return hs.length > 0 && hs[0].s === FIRST[r.type] && hs[0].at === r.created && hs.every(function (h) { return PRECHOICE[h.s]; });
+  }
   function stampFirst(r, to, at) {
     if (!r || r.type !== 'decision') return;
-    if (to === 'chosen' && !r.firstChosenAt) r.firstChosenAt = at;
+    if (to === 'chosen' && !r.firstChosenAt) { if (!freshHist(r) || r.firstReviewedAt) r.legacy = true; r.firstChosenAt = at; }
     if (to === 'reviewed' && !r.firstReviewedAt) r.firstReviewedAt = at;
   }
   function evidenceKind(r) {
     if (r && r.type === 'decision' && r.state === 'reviewed' && r.data.prediction && r.data.predAt && ['as', 'diff'].indexOf(r.data.compare) >= 0) {
       var hs = r.history || [], p = r.data.predAt, first = '', firstRev = '', revAfter = false;
+      if (r.legacy === true) return 'self';   // R06 r5: saved before sticky times
       if (r.firstChosenAt && r.firstReviewedAt) { first = r.firstChosenAt; firstRev = r.firstReviewedAt; }
-      else if (!r.firstChosenAt && !r.firstReviewedAt && hs.length < HCAP) {
-        hs.forEach(function (h) { if (h.s === 'chosen' && (!first || h.at < first)) first = h.at; if (h.s === 'reviewed' && (!firstRev || h.at < firstRev)) firstRev = h.at; });
-      } else return 'self';
+      else return 'self';
       hs.forEach(function (h) { if (h.s === 'reviewed' && first && h.at > first) revAfter = true; });
       if (firstRev > first) revAfter = true;
       if (first && firstRev && p < first && firstRev > p && revAfter) return 'checked';

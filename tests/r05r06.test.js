@@ -66,7 +66,7 @@ t('manual text holds accepted principles only, with versions and origin', functi
 });
 
 t('evidence: a reviewed decision with a prediction saved before the look-back is Checked', function () {
-  var r = rec('dddddd1', 'decision', 'reviewed', { prediction: 'p', predAt: '2026-11-30T09:00:00.000Z', compare: 'diff' }, { history: [{ s: 'chosen', at: '2026-12-01T00:00:00.000Z' }, { s: 'reviewed', at: '2026-12-08T00:00:00.000Z' }] });
+  var r = rec('dddddd1', 'decision', 'reviewed', { prediction: 'p', predAt: '2026-11-30T09:00:00.000Z', compare: 'diff' }, { firstChosenAt: '2026-12-01T00:00:00.000Z', firstReviewedAt: '2026-12-08T00:00:00.000Z', history: [{ s: 'chosen', at: '2026-12-01T00:00:00.000Z' }, { s: 'reviewed', at: '2026-12-08T00:00:00.000Z' }] });
   assert.strictEqual(C.evidenceKind(C.cleanRecord(r)), 'checked');
 });
 t('evidence: no prediction, "too early", reflections, practice self-checks are Self-report', function () {
@@ -87,7 +87,7 @@ t('evidence R2: prediction changed after choosing (before the look-back) is Self
 });
 t('evidence R2: prediction saved before choosing and not changed after is Checked; survives clean round trip', function () {
   var h = [{ s: 'chosen', at: '2026-12-01T00:00:00.000Z' }, { s: 'reviewed', at: '2026-12-08T00:00:00.000Z' }];
-  var r = C.cleanRecord(rec('dddddd1', 'decision', 'reviewed', { prediction: 'p', predAt: '2026-11-30T23:59:00.000Z', compare: 'diff' }, { history: h }));
+  var r = C.cleanRecord(rec('dddddd1', 'decision', 'reviewed', { prediction: 'p', predAt: '2026-11-30T23:59:00.000Z', compare: 'diff' }, { firstChosenAt: '2026-12-01T00:00:00.000Z', firstReviewedAt: '2026-12-08T00:00:00.000Z', history: h }));
   assert.strictEqual(C.evidenceKind(r), 'checked'); assert.strictEqual(C.evidenceKind(C.cleanRecord(JSON.parse(JSON.stringify(r)))), 'checked');
 });
 t('evidence R3: reopen path (look-back, reopen, new prediction, choose again, look back again) is Self-report', function () {
@@ -100,7 +100,7 @@ t('evidence R3: reopen path with history order shuffled is still Self-report', f
 });
 t('evidence R3: reopened without a new prediction keeps Checked (prediction predates the first choice, no earlier look-back)', function () {
   var h = [{ s: 'chosen', at: '2026-12-01T00:00:00.000Z' }, { s: 'reviewed', at: '2026-12-08T00:00:00.000Z' }, { s: 'reopened', at: '2026-12-08T01:00:00.000Z' }, { s: 'chosen', at: '2026-12-08T03:00:00.000Z' }, { s: 'reviewed', at: '2026-12-09T00:00:00.000Z' }];
-  assert.strictEqual(C.evidenceKind(C.cleanRecord(rec('dddddd1', 'decision', 'reviewed', { prediction: 'p', predAt: '2026-11-30T09:00:00.000Z', compare: 'as' }, { history: h }))), 'checked');
+  assert.strictEqual(C.evidenceKind(C.cleanRecord(rec('dddddd1', 'decision', 'reviewed', { prediction: 'p', predAt: '2026-11-30T09:00:00.000Z', compare: 'as' }, { firstChosenAt: '2026-12-01T00:00:00.000Z', firstReviewedAt: '2026-12-08T00:00:00.000Z', history: h }))), 'checked');
 });
 t('evidence R3: a look-back at or before the prediction was saved is Self-report; deferred-only (never chosen) is Self-report', function () {
   var h1 = [{ s: 'reviewed', at: '2026-11-29T00:00:00.000Z' }, { s: 'chosen', at: '2026-12-01T00:00:00.000Z' }, { s: 'reviewed', at: '2026-12-08T00:00:00.000Z' }];
@@ -155,5 +155,39 @@ t('evidence R4: a history past the cap cannot earn Checked late; sticky first ti
   var ok = rec('dddddd5', 'decision', 'reviewed', { prediction: 'p', predAt: day(0), compare: 'diff' }, { firstChosenAt: day(1), firstReviewedAt: day(2), history: c.history });
   assert.strictEqual(C.evidenceKind(C.cleanRecord(ok)), 'checked');
   assert.strictEqual(C.cleanRecord(rec('dddddd6', 'decision', 'reviewed', {}, { firstChosenAt: 'soon' })).firstChosenAt, undefined);
+});
+t('evidence R5: a decision saved before sticky times is legacy (kept by the cleaner) and can never be Checked; a new one still can; old exports import', function () {
+  var day = function (n) { return new Date(Date.UTC(2026, 10, 1) + n * 3600e3).toISOString(); };
+  var mv = function (r, s, at) { C.stampFirst(r, s, at); r.history.push({ s: s, at: at }); r.history = r.history.slice(-C.HCAP); r.state = s; };
+  // older record: chosen and looked back on before the upgrade, no sticky times
+  var old = rec('dddddd7', 'decision', 'reviewed', {}, { created: day(0), history: [{ s: 'draft', at: day(0) }, { s: 'chosen', at: day(1) }, { s: 'reviewed', at: day(2) }] });
+  old.created = day(0);
+  var st = C.clean(store([old]));
+  assert.ok(st, 'old export still imports'); var u = st.records[0];
+  assert.strictEqual(u.legacy, true); assert.strictEqual(u.firstChosenAt, undefined);
+  // after the upgrade: reopen, predict what happened, choose, look back "as expected"
+  mv(u, 'reopened', day(10)); u.data.prediction = 'p'; u.data.predAt = day(11);
+  mv(u, 'chosen', day(12)); mv(u, 'reviewed', day(13)); u.data.compare = 'as';
+  assert.strictEqual(u.firstChosenAt, day(12));
+  assert.strictEqual(C.evidenceKind(u), 'self'); assert.strictEqual(C.evidenceKind(C.cleanRecord(JSON.parse(JSON.stringify(u)))), 'self');
+  // 26 more cycles push the old entries out; still Self-report, and the cleaner keeps the flag
+  for (var i = 0; i < 26; i++) { mv(u, 'reopened', day(20 + 2 * i)); mv(u, i % 2 ? 'chosen' : 'chosen', day(21 + 2 * i)); }
+  mv(u, 'reviewed', day(80)); var c = C.cleanRecord(JSON.parse(JSON.stringify(u)));
+  assert.ok(c.history.every(function (h) { return h.at > day(2); })); assert.strictEqual(c.legacy, true); assert.strictEqual(C.evidenceKind(c), 'self');
+  // raw (never cleaned) older record stamped late is caught by stampFirst too
+  var raw = rec('dddddd8', 'decision', 'reopened', { prediction: 'p', predAt: day(11), compare: 'as' }, { history: [{ s: 'draft', at: day(0) }, { s: 'chosen', at: day(1) }, { s: 'reviewed', at: day(2) }, { s: 'reopened', at: day(10) }] });
+  raw.created = day(0); mv(raw, 'chosen', day(12)); mv(raw, 'reviewed', day(13));
+  assert.strictEqual(raw.legacy, true); assert.strictEqual(C.evidenceKind(raw), 'self');
+  // older draft never chosen (whole history there, no choice or look-back): not legacy, earns Checked honestly
+  var od = rec('dddddd9', 'decision', 'considered', {}, { history: [{ s: 'draft', at: day(0) }, { s: 'considered', at: day(1) }] }); od.created = day(0);
+  var d = C.clean(store([od])).records[0]; assert.strictEqual(d.legacy, undefined);
+  d.data.prediction = 'p'; d.data.predAt = day(2); mv(d, 'chosen', day(3)); mv(d, 'reviewed', day(4)); d.data.compare = 'diff';
+  assert.strictEqual(C.evidenceKind(C.cleanRecord(JSON.parse(JSON.stringify(d)))), 'checked');
+  // a decision created by this build: Checked as before
+  var nw = rec('ddddda1', 'decision', 'draft', { prediction: 'p', predAt: day(1) }, { history: [{ s: 'draft', at: '2026-12-01T10:00:00.000Z' }] });
+  mv(nw, 'chosen', day(2)); mv(nw, 'reviewed', day(3)); nw.data.compare = 'as';
+  assert.strictEqual(nw.legacy, undefined); assert.strictEqual(C.evidenceKind(C.cleanRecord(JSON.parse(JSON.stringify(nw)))), 'checked');
+  // a reviewed decision with no history at all (hand-made or capped) is legacy
+  assert.strictEqual(C.cleanRecord(rec('ddddda2', 'decision', 'reviewed', {})).legacy, true);
 });
 console.log('# ' + n + ' tests passed');
