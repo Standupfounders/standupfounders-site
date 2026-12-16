@@ -58,7 +58,7 @@
     if (r.type === 'decision' && Array.isArray(d.options)) o.data.options = d.options.slice(0, 8).filter(function (x) { return x && typeof x === 'object'; }).map(function (x) { return { text: str(x.text, 1000), protects: str(x.protects, 1000), risks: str(x.risks, 1000) }; });
     if (r.type === 'experiment' && Array.isArray(d.bounds)) o.data.bounds = d.bounds.slice(0, 4).map(function (b) { return b === true; });
     if (r.type === 'case') {
-      if (Array.isArray(d.attempts)) o.data.attempts = d.attempts.slice(0, 12).filter(function (x) { return x && typeof x === 'object'; }).map(function (x) { return { choice: str(x.choice, 20), own: str(x.own), missing: str(x.missing), at: str(x.at, 40) }; });
+      if (Array.isArray(d.attempts)) o.data.attempts = d.attempts.slice(0, 12).filter(function (x) { return x && typeof x === 'object'; }).map(function (x) { return { choice: str(x.choice, 20), own: str(x.own), missing: str(x.missing), say: str(x.say), at: str(x.at, 40) }; });
       if (d.rubric && typeof d.rubric === 'object') { o.data.rubric = {}; RUBRIC.forEach(function (k) { if (['0', '1', '2'].indexOf(d.rubric[k]) >= 0) o.data.rubric[k] = d.rubric[k]; }); }
     }
     if (Array.isArray(r.history)) o.history = r.history.slice(-50).filter(function (h) { return h && typeof h.s === 'string' && TRANS[r.type][h.s]; }).map(function (h) { return { s: h.s, at: str(h.at, 40) }; });
@@ -386,7 +386,13 @@
   /* the More summary: the caret sits right after "More" */
   function navHint() {
     var sm = document.querySelector('header.top .navmore>summary'); if (!sm || sm.querySelector('.navmore-caret')) return;
-    var c = el('span', 'navmore-caret', '\u25be'); c.setAttribute('aria-hidden', 'true'); sm.appendChild(c);   // v7 round 7: "More" alone at every width (Jose is reached from About, Today's quote and his own item inside More)
+    var c = el('span', 'navmore-caret', '\u25be'); c.setAttribute('aria-hidden', 'true'); sm.appendChild(c);
+    /* v10: the menu lists only what is real; the three not-yet items fold into one quiet line (their pages and links still work, they are just not offered as menu items) */
+    var mn = sm.parentNode && sm.parentNode.querySelector('.navmenu');
+    if (mn && !mn.querySelector('.lp-navsoon')) {
+      var names = []; Array.prototype.forEach.call(mn.querySelectorAll('a'), function (a) { var tg = a.querySelector('.tag'); if (tg) { names.push(a.textContent.replace(tg.textContent, '').trim()); a.classList.add('lp-soonlink'); } });
+      if (names.length) mn.appendChild(el('p', 'lp-navsoon', 'Coming later: ' + names.join(', ')));
+    }   // v7 round 7: "More" alone at every width (Jose is reached from About, Today's quote and his own item inside More)
   }
   /* loop and lesson footer: one row, with a short link in place of the long privacy paragraph (the page already carries the note) */
   function footLink() {
@@ -463,7 +469,7 @@
         else q.appendChild(el('p', 'lp-q', 'It’s ' + longDate(t) + '. How did your experiment go?'));
       }
       /* v6: a deferred decision: a short lead line, then the student's own question at the largest size (their words keep the biggest type) */
-      else if (due.r.state === 'deferred') { var dqv = dq1 || shortFor(due.r); q.appendChild(el('p', 'lp-qlead', 'It’s ' + longDate(t) + '. You put this off:')); q.appendChild(el('p', 'lp-q lp-q-own' + (dqv.length > 72 ? ' lp-q-long' : ''), '“' + dqv + '”')); }
+      else if (due.r.state === 'deferred') { var dqv = dq0 || shortFor(due.r); q.appendChild(el('p', 'lp-qlead', 'It’s ' + longDate(t) + '. You put this off:')); q.appendChild(el('p', 'lp-q lp-q-own' + ownSize(dqv), '“' + dqv + '”')); var dat = ''; (due.r.history || []).forEach(function (h) { if (h.s === 'deferred' && (h.at || '') > dat) dat = h.at; }); if (dat && niceDate(dat)) q.appendChild(el('p', 'lp-q2', 'You put it off on ' + longDate(dat) + '.')); }   // v10 (the date is the one in the record\'s own history): the deferred question is whole too, with the same size steps as the other two return heroes
       /* v7 round 7: a chosen decision, student first: a lead line, then the chosen option in full at the largest size. Never cut: a long option steps down a size instead */
       else { var dop = picked(due.r).replace(/\s+/g, ' ').trim() || dq0; if (dop) { q.appendChild(el('p', 'lp-qlead', 'It’s ' + longDate(t) + '. How did it go?')); q.appendChild(el('p', 'lp-q lp-q-own' + ownSize(dop), '“' + dop + '”')); if (dq0 && dq0 !== dop) q.appendChild(el('p', 'lp-q2', 'Your decision: ' + dq1)); } else q.appendChild(el('p', 'lp-q', 'It’s ' + longDate(t) + '. How did your decision go?')); }   // v9: the question stays under the option, quiet, so a short option still says what it is about
       q.appendChild(el('p', 'lp-src', due.late <= 0 ? 'Today is the day you set to look back. Two minutes is enough, and “I didn’t do it” is a fine answer.' : 'You set ' + longDate(due.r.data.reviewOn) + ' to look back. It is not too late, and “I didn’t do it” is a fine answer.'));
@@ -590,8 +596,9 @@
     var c = calibData(), n = el(tag, cls); if (!c) return null;
     n.appendChild(tn('Of your last ' + c.n + ' decisions you looked back on, '));
     var w = (c.d === 0 ? 'none' : c.d === c.n ? 'all ' + c.n : String(c.d));
-    if (c.d === 0) n.appendChild(tn(w)); else { var a = el('a', 'lp-calib-go', w); a.setAttribute('href', '#journal'); a.addEventListener('click', function (ev) { jFilter = 'differed'; jQuery = ''; if (cur === '#journal') { ev.preventDefault(); show(cur); var cn = rootEl.querySelector('.lp-jbar'); if (cn && cn.scrollIntoView) cn.scrollIntoView({ block: 'start' }); } }); n.appendChild(a); }
-    n.appendChild(tn(' went differently than you expected.'));
+    /* v10: the link is the phrase "3 went differently" (a target big enough to tap, words that say what it opens); a click sets a one-shot jump so the Journal lands on the filtered list, from Today as well as inside the Journal */
+    if (c.d === 0) { n.appendChild(tn(w)); n.appendChild(tn(' went differently than you expected.')); }
+    else { var a = el('a', 'lp-calib-go', w + '\u00a0went\u00a0differently'); a.setAttribute('href', '#journal'); a.addEventListener('click', function (ev) { jFilter = 'differed'; jQuery = ''; JFROMCALIB = true; if (cur === '#journal') { ev.preventDefault(); show(cur); } }); n.appendChild(a); n.appendChild(tn(' than you expected.')); }
     return n;
   }
   /* v6: a made-up example of the result pair, written by the Stand Up team (not the student's data and not Jose's words). Removed after the first real look-back. */
@@ -919,7 +926,7 @@
     } else if (r.type === 'case') {
       var sc = CASES[sceneOf(r)];   // v7: the scene this practice was saved in; if it is no longer on the site, the student's own words are still all here
       add('Scene', sc ? sc.title + ' (fictional)' : (r.title || 'A practice scene') + ' (fictional; this scene is no longer on the site)');
-      (d.attempts || []).forEach(function (a, i) { add('Attempt ' + (i + 1), ((sc && sc.choices.filter(function (c) { return c.id === a.choice; })[0]) || { label: sc || a.choice === 'own' ? 'My own response' : 'Approach ' + a.choice }).label + (a.own ? '\n' + a.own : '') + (a.missing ? '\nMissing information: ' + a.missing : '')); });
+      (d.attempts || []).forEach(function (a, i) { add('Attempt ' + (i + 1), ((sc && sc.choices.filter(function (c) { return c.id === a.choice; })[0]) || { label: sc || a.choice === 'own' ? 'My own response' : 'Approach ' + a.choice }).label + (a.own ? '\n' + a.own : '') + (a.say ? '\nFirst sentence I would say: ' + a.say : '') + (a.missing ? '\nMissing information: ' + a.missing : '')); });
       if (d.rubric) add('Self-check', RUBRIC.map(function (k) { return k + ': ' + (['not yet', 'partly', 'clearly'][+d.rubric[k]] || '-'); }).join(', '));
     } else { add('Text', d.text); add('Question', d.question); add('Why', d.why); }
     return L.join('\n');
@@ -930,6 +937,7 @@
     id: 'stuck-colleague', title: 'The stuck colleague', plate: 'Wednesday afternoon. Two days before the report is due.',
     scene: ['Sam has owned a customer report for two weeks. It is due on Friday.', 'On Wednesday afternoon you notice Sam has been on the same section for days. You have written reports like this many times. You could finish it yourself tonight.', 'Sam has not asked for help, and you don\u2019t yet know why the work is stuck.'],
     ask: 'What do you do first?',
+    sayAsk: 'What is the first sentence you would say to Sam?',
     choices: [
       { id: 'a', label: 'Take it over and finish it tonight.', protects: 'The Friday deadline, and your own certainty about the result.', risks: 'Sam\u2019s chance to learn and to own the work. It can also teach the team that you will step in next time.', unknown: 'Whether Sam was close, and how Sam will read your move.' },
       { id: 'b', label: 'Give the objective, not the instructions: restate what the report must achieve by Friday and ask Sam for a plan by tomorrow morning.', protects: 'Sam\u2019s ownership, and the learning that comes from finding the path.', risks: 'Time. If Sam is stuck for a reason you can\u2019t see, such as missing data or access, pressure alone won\u2019t fix it.', unknown: 'What is actually blocking the work.' },
@@ -947,7 +955,7 @@
   function pageCaseGone(r) {
     frame('Practice · Case Theatre', r.title || 'A practice scene', 'This scene is not available any more. Your own attempts and notes are kept below, exactly as you wrote them.', { saved: true, art: 'case', col1: true, docTitle: 'Case Theatre' });
     var kept = part('lp-attempts lp-gone', 'Your attempts'), ol = el('ol', 'lp-list');
-    (r.data.attempts || []).forEach(function (a) { var li = el('li'); li.appendChild(el('span', null, a.choice === 'own' ? 'My own response' : 'Approach ' + a.choice)); if (a.own) li.appendChild(el('span', 'lp-meta', a.own)); if (a.missing) li.appendChild(el('span', 'lp-meta', 'Missing information: ' + a.missing)); ol.appendChild(li); });
+    (r.data.attempts || []).forEach(function (a) { var li = el('li'); li.appendChild(el('span', null, a.choice === 'own' ? 'My own response' : 'Approach ' + a.choice)); if (a.own) li.appendChild(el('span', 'lp-meta', a.own)); if (a.say) li.appendChild(el('span', 'lp-meta', 'First sentence I would say: ' + a.say)); if (a.missing) li.appendChild(el('span', 'lp-meta', 'Missing information: ' + a.missing)); ol.appendChild(li); });
     if (ol.firstChild) kept.appendChild(ol); else kept.appendChild(el('p', 'lp-empty', 'No attempts were saved in this practice.'));
     var a = el('div', 'lp-actions'); a.appendChild(link('#practice', 'Open Practice', 'btn ghost')); kept.appendChild(a);
     var f = el('div', 'lp-foot'); f.appendChild(button('Download this practice (.txt)', 'lp-link', function () { download('stand-up-practice.txt', recordText(r), 'text/plain'); })); f.appendChild(deleteBtn(r)); rootEl.appendChild(f);
@@ -971,7 +979,7 @@
     hd.appendChild(fic);
     var scn = part('lp-scene'); sc.scene.forEach(function (p, i) { scn.appendChild(el('p', 'lp-read' + (i === 0 ? ' lp-lead' : ''), p)); });
     var attempts = r ? (r.data.attempts || []) : [];
-    if (attempts.length) { var hs = part('lp-attempts', 'Your attempts so far'); var ul = el('ol', 'lp-list'); attempts.forEach(function (a) { var c = sc.choices.filter(function (x) { return x.id === a.choice; })[0]; ul.appendChild(el('li', null, (c ? c.label : 'My own response: ' + a.own))); }); hs.appendChild(ul); }
+    if (attempts.length) { var hs = part('lp-attempts', 'Your attempts so far'); var ul = el('ol', 'lp-list'); attempts.forEach(function (a) { var c = sc.choices.filter(function (x) { return x.id === a.choice; })[0]; var li = el('li', null, (c ? c.label : 'My own response: ' + a.own)); if (a.say) li.appendChild(el('q', 'lp-say-q', a.say)); ul.appendChild(li); }); hs.appendChild(ul); }
     var pick = part('lp-pick'); var picked = '', own = null;
     var fs = radios(sc.ask, 'case-pick', sc.choices.map(function (c) { return [c.id, c.label]; }).concat([['own', 'Something else. I’ll write my own response.']]), '', function (v) { picked = v; ownW.hidden = v !== 'own'; if (v === 'own') own.focus(); }, 'lp-cards');
     pick.appendChild(fs);
@@ -993,12 +1001,15 @@
       clear(out); seeBtn.className = 'btn ghost';   // one filled action at a time: once the outcome shows, the next step leads
       var a = r.data.attempts[r.data.attempts.length - 1], c = sc.choices.filter(function (x) { return x.id === a.choice; })[0];
       var box = el('div', 'lp-panel'); out.appendChild(box);
-      box.appendChild(el('h2', 'lp-h3', 'What this approach does'));
-      /* v9: the debrief opens with the student's own response, quoted in serif, before what the approach does */
+      /* v10: the debrief opens with what the student chose (their words, in serif) and the choice list folds away behind it, so the label is on screen once; then what the approach does */
+      pick.classList.add('lp-picked');
       box.appendChild(el('p', 'lp-meta lp-own-k', c ? 'You chose:' : 'You wrote:')); box.appendChild(el('blockquote', 'lp-quote lp-own lp-own-resp', c ? c.label : (a.own || '')));
+      box.appendChild(el('h2', 'lp-h3', 'What this approach does'));
       if (c) { [['Protects', c.protects], ['Puts at risk', c.risks], ['Still unknown', c.unknown]].forEach(function (x) { var p = el('p'); p.appendChild(el('b', null, x[0] + ': ')); p.appendChild(tn(x[1])); box.appendChild(p); }); }
       else { var oq = el('ol', 'lp-prompts'); ['What does it protect?', 'What does it put at risk?', 'What do you still not know?'].forEach(function (x) { oq.appendChild(el('li', null, x)); }); box.appendChild(el('p', null, 'Ask your response the same three questions:')); box.appendChild(oq); }
       box.appendChild(el('p', 'lp-hint', 'There is no single right answer in this scene. These are plausible effects, not predictions about a real person.'));
+      /* v10: the scene ends on the student's own words: the first sentence they would actually say, saved with the attempt and quoted back when they come back to it */
+      var sw = el('div', 'lp-field lp-say'); var sl = el('label', null, sc.sayAsk || 'What is the first sentence you would actually say?'); sl.setAttribute('for', 'case-say'); sw.appendChild(sl); var st = el('textarea'); st.id = 'case-say'; st.rows = 2; st.maxLength = MAXS; st.value = a.say || ''; st.addEventListener('input', function () { a.say = st.value.slice(0, MAXS); touch(r); soon(); }); sw.appendChild(st); box.appendChild(sw);
       var mw = el('div', 'lp-field'); var ml = el('label', null, 'What information is missing before you could be sure?'); ml.setAttribute('for', 'case-miss'); mw.appendChild(ml); var mt = el('textarea'); mt.id = 'case-miss'; mt.rows = 2; mt.value = a.missing || ''; mt.addEventListener('input', function () { a.missing = mt.value.slice(0, MAXS); touch(r); soon(); }); mw.appendChild(mt); box.appendChild(mw);
       /* v5: the self-check is one optional fold, open by itself only on the first attempt */
       r.data.rubric = r.data.rubric || {};
@@ -1017,7 +1028,7 @@
       else { db.hidden = true; sceneLessons(sc).then(function (ls) { if (!ls.length) { db.remove(); return; } ls.forEach(function (x) { var li = el('li'); li.appendChild(link(x.h, x.t, 'lp-rel-t')); if (x.c) li.appendChild(el('span', 'lp-rel-m', x.c)); rl.appendChild(li); }); db.hidden = false; }); }   // title and course only: the bundle carries no "opens with" line, and an id not found is left out
       var act = el('div', 'lp-actions'); box.appendChild(act);
       act.appendChild(link('#field-from-' + r.id, 'Plan a real version of this', 'btn'));   // v7 round 7: the primary first, as in every other room
-      act.appendChild(button('Try another approach', 'lp-link', function () { picked = ''; seeBtn.className = 'btn'; fs.classList.remove('lp-decided'); fs.querySelectorAll('input').forEach(function (i) { i.checked = false; }); own.value = ''; ownW.hidden = true; clear(out); fs.querySelector('input').focus(); }));
+      act.appendChild(button('Try another approach', 'lp-link', function () { picked = ''; seeBtn.className = 'btn'; fs.classList.remove('lp-decided'); fs.querySelectorAll('input').forEach(function (i) { i.checked = false; }); own.value = ''; ownW.hidden = true; clear(out); pick.classList.remove('lp-picked'); fs.querySelector('input').focus(); }));
       act.appendChild(button('Finish for now', 'lp-link', function () { if (r.state === 'started' || r.state === 'saved') move(r, 'completed'); if (r.state === 'completed') move(r, 'debriefed'); toast('Saved to your Journal.'); location.hash = '#today'; }));
       var h = box.querySelector('h2'); h.setAttribute('tabindex', '-1'); h.focus();
     }
@@ -1171,8 +1182,9 @@
     var out = []; try { var S = JSON.parse(localStorage.getItem('stepup.v1.courses') || 'null'); if (S && S.ex) Object.keys(S.ex).forEach(function (k) { var v = S.ex[k]; if (typeof v !== 'string' || !v.trim()) return; var id = k.replace(/^(ws|ex)-/, ''), loc = null; if (window.SUCourses && window.SUCourses.locate) { try { loc = window.SUCourses.locate(id, false) || window.SUCourses.locate(id, true); } catch (e) {} } out.push({ id: k, text: v, href: loc ? loc.href : '#progress', title: loc ? loc.title : 'Lesson writing', course: loc ? loc.course : '' }); }); } catch (e) {}
     return out;
   }
-  var jFilter = 'all', jQuery = '';
+  var jFilter = 'all', jQuery = '', JFROMCALIB = false;   // JFROMCALIB: the filter was set by the calibration link, so the Journal scrolls to it once
   function pageJournal() {
+    var fromCalib = JFROMCALIB; JFROMCALIB = false; if (!fromCalib && jFilter === 'differed') jFilter = 'all';   // v10: opened from the menu, the Journal shows everything again
     frame('Journal', 'Journal', 'Your decisions, practice, experiments, principles and lesson writing, in one private place. Only this browser has it.', { docTitle: 'Journal', art: 'journal', col1: true });
     var cbj = calibNode('p', 'lp-calib lp-calib-j'); if (cbj) rootEl.appendChild(cbj);   // v6: the calibration line, also in the Journal; v7 round 7: the book's first sentence, under the hero, before "Principles I keep"
     var kept = ST.records.filter(function (r) { return r.type === 'principle' && ['accepted', 'edited', 'revised'].indexOf(r.state) >= 0; });
@@ -1197,6 +1209,8 @@
       items = items.filter(function (x) { return (jFilter === 'all' || x.type === jFilter || (jFilter === 'differed' && x.r && cdj && cdj.ids.indexOf(x.r.id) >= 0)) && (!q || x.text.toLowerCase().indexOf(q) >= 0); });
       items.sort(function (a, b) { return a.at < b.at ? 1 : a.at > b.at ? -1 : 0; });
       count.textContent = items.length ? items.length + ' entr' + (items.length === 1 ? 'y' : 'ies') + (q ? ' match \u201c' + jQuery.trim() + '\u201d' : '') + '.' : '';
+      /* v10: while the calibration filter is on, a quiet line says so and clears it (the chip may be out of view in the phone's scrolling row) */
+      if (jFilter === 'differed' && items.length) { count.textContent = 'Showing the ' + (items.length === 1 ? 'decision' : items.length + ' decisions') + ' that went differently than you expected' + (q ? ', matching \u201c' + jQuery.trim() + '\u201d' : '') + '. '; count.appendChild(button('Show all', 'lp-link lp-showall', function () { jFilter = 'all'; var ai = bar.querySelector('input[name="j-f"][value="all"]'); if (ai) ai.checked = true; draw(); })); }
       if (!items.length) {
         var e = el('div', 'lp-emptybox');
         if (q || jFilter !== 'all') e.appendChild(el('p', null, 'Nothing matches. Try another word or show All.'));
@@ -1205,7 +1219,7 @@
       }
       var lastDay = null, ul = null;
       items.forEach(function (x) {
-        var day = x.at ? niceDate(x.at) : 'Saved with your lessons';
+        var day = x.at ? niceDate(x.at, true) : 'Saved with your lessons';   // v10: prose dates (Tuesday, December 8), as the principles above them already use
         if (day !== lastDay) { var drow = el('div', 'lp-dayrow'); drow.appendChild(el('h2', 'lp-day', day)); ul = el('ul', 'lp-entries'); drow.appendChild(ul); listW.appendChild(drow); lastDay = day; }
         var li = el('li', 'lp-entry'); if (x.r) li.setAttribute('data-id', x.r.id);
         if (x.w) { li.appendChild(el('span', 'lp-kind', 'Lesson writing')); li.appendChild(link(x.w.href, x.w.title + (x.w.course ? ' (' + x.w.course + ')' : ''))); li.appendChild(el('p', 'lp-excerpt', x.w.text.length > 240 ? x.w.text.slice(0, 239) + '\u2026' : x.w.text)); ul.appendChild(li); return; }
@@ -1244,6 +1258,12 @@
       a.appendChild(button('Cancel', 'btn ghost', function () { after(); })); t.focus();
     }
     draw();
+    /* v10: arriving from the calibration link, the Journal lands on the filtered list: the chip scrolls into view in its row, focus goes to the count line, and the page scrolls to the filter bar once (the router scrolls to the top after the page draws, so this waits one tick) */
+    if (fromCalib && jFilter === 'differed') {
+      var fl = bar.querySelector('.lp-filter'), fck = fl && fl.querySelector('input:checked'); if (fl && fck && fck.parentNode) fl.scrollLeft = Math.max(0, fck.parentNode.offsetLeft - 24);
+      count.setAttribute('tabindex', '-1');
+      setTimeout(function () { window.scrollTo(0, Math.max(0, bar.getBoundingClientRect().top + window.scrollY - 110)); try { count.focus({ preventScroll: true }); } catch (e) {} }, 0);
+    }
     if (ST.trash.length) {
       var d = el('details', 'lp-trash'); d.appendChild(el('summary', null, 'Recently deleted (' + ST.trash.length + ')'));
       d.appendChild(el('p', 'lp-hint', 'The last 20 deleted items are kept here, in this browser, until you empty it.'));

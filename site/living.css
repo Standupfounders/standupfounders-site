@@ -925,3 +925,28 @@ main#main{min-height:100vh;min-height:100svh}
 
 /* U05: the date field shows a focus mark too (its inner month/day/year parts take focus) */
 .lp-paper .lp-field input[type="date"]:focus{outline:2px solid var(--ink);outline-offset:3px}
+
+/* design round 9 (v10) */
+/* navigation: the menu lists only what is real; the not-yet items are one quiet line (their links stay in the page, hidden, and their routes still work) */
+.navmenu a.lp-soonlink{display:none}
+.navmenu .lp-navsoon{margin:6px 0 0;padding:12px 0 8px;border-top:1px solid var(--rule);font:400 .82rem/1.4 var(--sans);color:var(--grey);max-width:24ch}
+body.su-loopview .navmenu .lp-navsoon{order:0}
+/* case: once the debrief shows, the choice list folds away behind it (Try another approach brings it back), so the choice is on screen once */
+.lp-pick.lp-picked>.lp-radios,.lp-pick.lp-picked>.lp-field,.lp-pick.lp-picked>.btn{display:none}
+.lp-panel .lp-own-resp{white-space:pre-wrap}
+.lp-panel .lp-say{margin:18px 0 6px}
+.lp-panel .lp-say textarea{font-family:var(--serif);font-size:1.15rem;line-height:1.4}
+.lp-say-q{display:block;margin:4px 0 0;font-family:var(--serif);font-style:normal;font-size:1.05rem;line-height:1.4;max-width:56ch}
+.lp-say-q::before{content:"\201C"}.lp-say-q::after{content:"\201D"}
+/* journal: the filtered list says so, at every width, and the link is a real target */
+.lp-meta[tabindex="-1"]:focus{outline:none}
+.lp-showall{margin-left:4px;padding:11px 4px;margin-top:-11px;margin-bottom:-11px;line-height:inherit}
+.lp-calib-go{display:inline-block;padding:6px 2px;margin:-6px -2px}
+.lp-result-v>.lp-result-w:only-child{font:600 .95em/1.3 var(--sans);letter-spacing:.01em}
+/* phones: on a return visit the painting steps back, so the lead line, the student's words and "Look back" sit on the first screen */
+@media (max-width:560px){
+ .lp-band-tall:has(.lp-return) .lp-band-art{height:min(26svh,230px);margin-bottom:-56px}
+ .lp-band-tall:has(.lp-return) .lp-band-art img{object-position:90% 30%}
+ .lp-band-tall:has(.lp-return) .lp-head{padding-top:0}
+ .lp-band .lp-return .lp-src{margin-bottom:12px}
+}
