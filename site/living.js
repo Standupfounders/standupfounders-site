@@ -55,7 +55,7 @@
     var d = (r.data && typeof r.data === 'object') ? r.data : {};
     FIELDS[r.type].forEach(function (f) { if (typeof d[f] === 'string' && d[f]) o.data[f] = str(d[f]); });
     if (o.data.reviewOn && !DATE.test(o.data.reviewOn)) delete o.data.reviewOn;
-    if (r.type === 'decision' && Array.isArray(d.options)) o.data.options = d.options.slice(0, 8).filter(function (x) { return x && typeof x === 'object'; }).map(function (x) { return { text: str(x.text, 500), protects: str(x.protects, 1000), risks: str(x.risks, 1000) }; });
+    if (r.type === 'decision' && Array.isArray(d.options)) o.data.options = d.options.slice(0, 8).filter(function (x) { return x && typeof x === 'object'; }).map(function (x) { return { text: str(x.text, 1000), protects: str(x.protects, 1000), risks: str(x.risks, 1000) }; });
     if (r.type === 'experiment' && Array.isArray(d.bounds)) o.data.bounds = d.bounds.slice(0, 4).map(function (b) { return b === true; });
     if (r.type === 'case') {
       if (Array.isArray(d.attempts)) o.data.attempts = d.attempts.slice(0, 12).filter(function (x) { return x && typeof x === 'object'; }).map(function (x) { return { choice: str(x.choice, 20), own: str(x.own), missing: str(x.missing), at: str(x.at, 40) }; });
@@ -435,6 +435,8 @@
       var r = find(x.key.slice(4)); return r ? { key: x.key, r: r, href: hrefFor(r), late: dayNum(t) - dayNum(r.data.reviewOn) } : null;
     }).filter(Boolean).sort(function (a, b) { var x = a.r.data.reviewOn, y = b.r.data.reviewOn, u = a.r.updated || '', v = b.r.updated || ''; return x < y ? -1 : x > y ? 1 : u < v ? -1 : u > v ? 1 : a.r.id < b.r.id ? -1 : 1; });
   }
+  /* v9: the size class for a student's own words in the hero: the largest type up to 72 characters, then two steps down, and past 240 characters reading size in the body serif (the words are never cut) */
+  function ownSize(t) { return t.length > 240 ? ' lp-q-read' : t.length > 150 ? ' lp-q-xlong' : t.length > 72 ? ' lp-q-long' : ''; }
   var JUMP = null;   // a record to open straight at its look-back step
   function lookBackLink(due, cls, text) {
     var a = link(due.href, text || 'Look back', cls || 'btn');
@@ -454,11 +456,15 @@
       /* v5: an experiment is asked about as "your experiment", with its question (as typed) on a second serif line, never a cut action;
          a deferred decision keeps the student's own punctuation; a chosen decision names the option */
       var dq0 = (due.r.data.question || due.r.title || '').replace(/\s+/g, ' ').trim(), dq1 = dq0.length > 120 ? dq0.slice(0, 119) + '…' : dq0;
-      if (due.r.type === 'experiment') { q.appendChild(el('p', 'lp-q', 'It’s ' + longDate(t) + '. How did your experiment go?')); if (dq1) q.appendChild(el('p', 'lp-q2', dq1)); }
+      /* v9: an experiment is student first too: a lead line, then the student's own question in full at the largest size (a long one steps down, then to reading size); the planned action sits quietly under it */
+      if (due.r.type === 'experiment') {
+        if (dq0) { q.appendChild(el('p', 'lp-qlead', 'It’s ' + longDate(t) + '. How did your experiment go?')); q.appendChild(el('p', 'lp-q lp-q-own' + ownSize(dq0), '“' + dq0 + '”')); var dact = (due.r.data.action || '').replace(/\s+/g, ' ').trim(); if (dact) q.appendChild(el('p', 'lp-q2', 'You planned: ' + (dact.length > 120 ? dact.slice(0, 119) + '…' : dact))); }
+        else q.appendChild(el('p', 'lp-q', 'It’s ' + longDate(t) + '. How did your experiment go?'));
+      }
       /* v6: a deferred decision: a short lead line, then the student's own question at the largest size (their words keep the biggest type) */
       else if (due.r.state === 'deferred') { var dqv = dq1 || shortFor(due.r); q.appendChild(el('p', 'lp-qlead', 'It’s ' + longDate(t) + '. You put this off:')); q.appendChild(el('p', 'lp-q lp-q-own' + (dqv.length > 72 ? ' lp-q-long' : ''), '“' + dqv + '”')); }
       /* v7 round 7: a chosen decision, student first: a lead line, then the chosen option in full at the largest size. Never cut: a long option steps down a size instead */
-      else { var dop = picked(due.r).replace(/\s+/g, ' ').trim() || dq0; if (dop) { q.appendChild(el('p', 'lp-qlead', 'It’s ' + longDate(t) + '. How did it go?')); q.appendChild(el('p', 'lp-q lp-q-own' + (dop.length > 150 ? ' lp-q-xlong' : dop.length > 72 ? ' lp-q-long' : ''), '“' + dop + '”')); } else q.appendChild(el('p', 'lp-q', 'It’s ' + longDate(t) + '. How did your decision go?')); }
+      else { var dop = picked(due.r).replace(/\s+/g, ' ').trim() || dq0; if (dop) { q.appendChild(el('p', 'lp-qlead', 'It’s ' + longDate(t) + '. How did it go?')); q.appendChild(el('p', 'lp-q lp-q-own' + ownSize(dop), '“' + dop + '”')); if (dq0 && dq0 !== dop) q.appendChild(el('p', 'lp-q2', 'Your decision: ' + dq1)); } else q.appendChild(el('p', 'lp-q', 'It’s ' + longDate(t) + '. How did your decision go?')); }   // v9: the question stays under the option, quiet, so a short option still says what it is about
       q.appendChild(el('p', 'lp-src', due.late <= 0 ? 'Today is the day you set to look back. Two minutes is enough, and “I didn’t do it” is a fine answer.' : 'You set ' + longDate(due.r.data.reviewOn) + ' to look back. It is not too late, and “I didn’t do it” is a fine answer.'));
       qact = el('div', 'lp-actions'); q.appendChild(qact); qact.appendChild(lookBackLink(due));
       qact.appendChild(button('Not today', 'lp-link lp-band-skip', function () { var k = due.key; ST.notToday[t] = (ST.notToday[t] || []).concat([k]); persist(); show(cur); bandFocus(); toast('Set aside for today. It can come back tomorrow.', function () { ST.notToday[t] = (ST.notToday[t] || []).filter(function (x) { return x !== k; }); persist(); if (cur === '#today') { show(cur); bandFocus(); } }); }));   // only redraw if the student is still on Today
@@ -516,7 +522,7 @@
     var lastEntry = ST.records.filter(function (r) { return r.type === 'reflection' || r.type === 'principle' || (r.type === 'experiment' && r.data.happened); })[0];
     /* v7 round 7: one home for the counts: the calibration (from three look-backs on) and this month's tally in one short paragraph; no streaks, no scores */
     var tl = tally(t), cb = calibration();
-    if (tl || cb) { var cp = el('p', 'lp-tally lp-counts'); if (cb) cp.appendChild(el('span', 'lp-counts-c', cb)); if (tl) cp.appendChild(el('span', 'lp-counts-m', (cb ? ' ' : '') + tl)); th.appendChild(cp); }
+    if (tl || cb) { var cp = el('p', 'lp-tally lp-counts'); if (cb) cp.appendChild(calibNode('span', 'lp-counts-c')); if (tl) cp.appendChild(el('span', 'lp-counts-m', (cb ? ' ' : '') + tl)); th.appendChild(cp); }
     if (!lastEntry) th.appendChild(el('p', 'lp-empty', (openAll.length ? 'Your thread fills as you finish things.' : 'Your thread begins with your first entry.') + ' It stays private: nothing here is shared or sent.'));
     else { var txt = lastEntry.type === 'experiment' ? lastEntry.data.happened : (lastEntry.data.text || ''); th.appendChild(el('p', 'lp-meta', TYPEWORD[lastEntry.type] + ' · ' + longDate(localDay(lastEntry.updated)))); th.appendChild(el('p', 'lp-excerpt', txt.length > 220 ? txt.slice(0, 219) + '…' : txt)); th.appendChild(link(lastEntry.type === 'experiment' ? hrefFor(lastEntry) : '#journal', 'Revisit it', 'lp-link')); }
     var exf = anyLookBack() ? null : examplePair();   // v6: until the first real look-back, one clearly labelled made-up example shows what the loop leaves behind
@@ -534,7 +540,7 @@
     [nm, setup].concat(open.length ? [om] : []).forEach(function (n) { main.appendChild(n); });
     (md ? [md] : []).concat(dq ? [dq] : []).concat(!open.length && om ? [om] : []).concat([th, fc]).concat(open.length ? [lv] : []).forEach(function (n) { rail.appendChild(n); });
     grid.appendChild(main); grid.appendChild(rail); rootEl.appendChild(grid);
-    if (exf) { var exs = el('div', 'lp-exslot'); main.appendChild(exs); }   // v7 round 7: where the example sits on wide screens (under the next move and its tune fold)
+    if (exf && !openAll.length) { var exs = el('div', 'lp-exslot'); main.appendChild(exs); }   // v9: the example takes the main column on wide screens only for a student with no open work; one with work keeps it in the rail, under their own thread
     privacyLine(main);
     if (!open.length) main.appendChild(lv);   // nothing open: the main column ends with the rail, no dead block
     if (exf) { th.appendChild(exf); placeExample(); }
@@ -556,7 +562,7 @@
       if (r.type === 'principle' && ['accepted', 'edited', 'revised'].indexOf(r.state) >= 0 && (r.history || []).some(function (h) { return h.s === 'accepted' && inMonth(h); })) kept++;
     });
     if (!looks) return '';
-    return 'This month: ' + looks + ' look-back' + (looks === 1 ? '' : 's') + (kept ? ', ' + kept + ' principle' + (kept === 1 ? '' : 's') + ' kept' : '') + '.';
+    return 'This month: ' + looks + '\u00a0look-back' + (looks === 1 ? '' : 's') + (kept ? ', ' + kept + '\u00a0principle' + (kept === 1 ? '' : 's') + ' kept' : '') + '.';   // v9: a count and its noun stay on one line
   }
   /* v6: a thread row's title. An experiment leads with its question (as the hero does), its action under it; a decision leads with its chosen option, its question under it. */
   function threadTitle(r, n) {
@@ -569,22 +575,32 @@
   function anyLookBack() { return ST.records.some(function (r) { return (r.history || []).some(function (h) { return (r.type === 'decision' && h.s === 'reviewed') || (r.type === 'experiment' && (h.s === 'observed' || h.s === 'stopped')); }); }); }
   /* v6: the calibration line. From the third decision look-back on: "Of your last 5 decisions you looked back on, 3 went differently than you expected."
      Counts the student's own answer to "How did it turn out?" ("Differently"), over the last five reviewed decisions. No score, no streak. */
-  function calibration() {
+  function calibData() {
     var xs = [];
-    ST.records.forEach(function (r) { if (r.type !== 'decision' || !r.data.compare) return; var at = ''; (r.history || []).forEach(function (h) { if (h.s === 'reviewed' && (h.at || '') > at) at = h.at; }); if (at) xs.push({ at: at, diff: r.data.compare === 'diff' }); });
-    if (xs.length < 3) return '';
+    ST.records.forEach(function (r) { if (r.type !== 'decision' || !r.data.compare) return; var at = ''; (r.history || []).forEach(function (h) { if (h.s === 'reviewed' && (h.at || '') > at) at = h.at; }); if (at) xs.push({ at: at, id: r.id, diff: r.data.compare === 'diff' }); });
+    if (xs.length < 3) return null;
     xs.sort(function (a, b) { return a.at < b.at ? 1 : a.at > b.at ? -1 : 0; }); xs = xs.slice(0, 5);
-    var n = xs.length, d = xs.filter(function (x) { return x.diff; }).length;
-    return 'Of your last ' + n + ' decisions you looked back on, ' + (d === 0 ? 'none' : d === n ? 'all ' + n : String(d)) + ' went differently than you expected.';
+    var diffs = xs.filter(function (x) { return x.diff; });
+    return { n: xs.length, d: diffs.length, ids: diffs.map(function (x) { return x.id; }) };
+  }
+  function calibration() { var c = calibData(); if (!c) return ''; return 'Of your last ' + c.n + ' decisions you looked back on, ' + (c.d === 0 ? 'none' : c.d === c.n ? 'all ' + c.n : String(c.d)) + ' went differently than you expected.'; }
+  /* v9: the calibration sentence, its evidence one tap away: "3 went differently" opens the Journal on exactly those decisions (the same ones the sentence counts). The words are the same as calibration(). */
+  function calibNode(tag, cls) {
+    var c = calibData(), n = el(tag, cls); if (!c) return null;
+    n.appendChild(tn('Of your last ' + c.n + ' decisions you looked back on, '));
+    var w = (c.d === 0 ? 'none' : c.d === c.n ? 'all ' + c.n : String(c.d));
+    if (c.d === 0) n.appendChild(tn(w)); else { var a = el('a', 'lp-calib-go', w); a.setAttribute('href', '#journal'); a.addEventListener('click', function (ev) { jFilter = 'differed'; jQuery = ''; if (cur === '#journal') { ev.preventDefault(); show(cur); var cn = rootEl.querySelector('.lp-jbar'); if (cn && cn.scrollIntoView) cn.scrollIntoView({ block: 'start' }); } }); n.appendChild(a); }
+    n.appendChild(tn(' went differently than you expected.'));
+    return n;
   }
   /* v6: a made-up example of the result pair, written by the Stand Up team (not the student's data and not Jose's words). Removed after the first real look-back. */
   function examplePair() {
     var f = el('figure', 'lp-example'); f.setAttribute('aria-label', 'Example only, not your data');
     f.appendChild(el('figcaption', 'lp-example-k', 'Example'));
     var w = el('div', 'lp-example-pair');
-    [['You expected', 'Asking for help would take a whole afternoon.'], ['It went', 'Differently', 'It took ten minutes; they already had half the answer.']].forEach(function (x, i) { var c = el('div', 'lp-example-c' + (i ? ' lp-example-went' : '')); c.appendChild(el('span', 'lp-example-ck', x[0])); var v = el('p', 'lp-example-v', x[1]); if (x[2]) v.appendChild(el('span', 'lp-example-a', ' · ' + x[2])); c.appendChild(v); w.appendChild(c); });   // v7 round 7: "It went" says what happened
+    [['You expected', 'Asking for help would take a whole afternoon.'], ['It went', 'Differently', 'It took ten minutes; they already had half the answer.']].forEach(function (x, i) { var c = el('div', 'lp-example-c' + (i ? ' lp-example-went' : '')); c.appendChild(el('span', 'lp-example-ck', x[0])); var v = el('p', 'lp-example-v'); if (x[2]) v.appendChild(el('span', 'lp-example-w', x[1])); else v.appendChild(tn(x[1])); if (x[2]) v.appendChild(el('span', 'lp-example-a', ' · ' + x[2])); c.appendChild(v); w.appendChild(c); });   // v7 round 7: "It went" says what happened
     f.appendChild(w);
-    f.appendChild(el('p', 'lp-example-n', 'A made-up example from the Stand Up team. When you look back on your own decision or experiment, your pair takes its place.'));
+    f.appendChild(el('p', 'lp-example-n', 'A made-up example from the Stand Up team. Your own pairs collect in your Journal after each look-back.'));
     return f;
   }
   var todayQ = null, tuneOpen = false, skipKeys = [];
@@ -875,7 +891,7 @@
   function resultLine(r) {
     var w = el('div', 'lp-result');
     if (r.data.prediction) { var a = el('div', 'lp-result-c'); a.appendChild(el('span', 'lp-result-k', 'You expected')); a.appendChild(el('p', 'lp-result-v', r.data.prediction)); w.appendChild(a); }
-    var b = el('div', 'lp-result-c lp-result-went'); b.appendChild(el('span', 'lp-result-k', 'It went')); var bv = el('p', 'lp-result-v', WENT[r.data.compare] || ''); b.appendChild(bv); w.appendChild(b);
+    var b = el('div', 'lp-result-c lp-result-went'); b.appendChild(el('span', 'lp-result-k', 'It went')); var bv = el('p', 'lp-result-v'); bv.appendChild(el('span', 'lp-result-w', WENT[r.data.compare] || '')); b.appendChild(bv); w.appendChild(b);   // v9: the verdict word is its own span, set apart from the account
     var act = (r.data.actual || '').trim(); if (act) bv.appendChild(el('span', 'lp-result-a', ' · ' + act));   // v7 round 7: "It went" says what happened, in the student's words as typed
     return w;
   }
@@ -977,8 +993,10 @@
       var a = r.data.attempts[r.data.attempts.length - 1], c = sc.choices.filter(function (x) { return x.id === a.choice; })[0];
       var box = el('div', 'lp-panel'); out.appendChild(box);
       box.appendChild(el('h2', 'lp-h3', 'What this approach does'));
+      /* v9: the debrief opens with the student's own response, quoted in serif, before what the approach does */
+      box.appendChild(el('p', 'lp-meta lp-own-k', c ? 'You chose:' : 'You wrote:')); box.appendChild(el('blockquote', 'lp-quote lp-own lp-own-resp', c ? c.label : (a.own || '')));
       if (c) { [['Protects', c.protects], ['Puts at risk', c.risks], ['Still unknown', c.unknown]].forEach(function (x) { var p = el('p'); p.appendChild(el('b', null, x[0] + ': ')); p.appendChild(tn(x[1])); box.appendChild(p); }); }
-      else { box.appendChild(el('p', 'lp-meta', 'You wrote:')); box.appendChild(el('blockquote', 'lp-quote lp-own', a.own || '')); var oq = el('ol', 'lp-prompts'); ['What does it protect?', 'What does it put at risk?', 'What do you still not know?'].forEach(function (x) { oq.appendChild(el('li', null, x)); }); box.appendChild(el('p', null, 'Ask your response the same three questions:')); box.appendChild(oq); }
+      else { var oq = el('ol', 'lp-prompts'); ['What does it protect?', 'What does it put at risk?', 'What do you still not know?'].forEach(function (x) { oq.appendChild(el('li', null, x)); }); box.appendChild(el('p', null, 'Ask your response the same three questions:')); box.appendChild(oq); }
       box.appendChild(el('p', 'lp-hint', 'There is no single right answer in this scene. These are plausible effects, not predictions about a real person.'));
       var mw = el('div', 'lp-field'); var ml = el('label', null, 'What information is missing before you could be sure?'); ml.setAttribute('for', 'case-miss'); mw.appendChild(ml); var mt = el('textarea'); mt.id = 'case-miss'; mt.rows = 2; mt.value = a.missing || ''; mt.addEventListener('input', function () { a.missing = mt.value.slice(0, MAXS); touch(r); soon(); }); mw.appendChild(mt); box.appendChild(mw);
       /* v5: the self-check is one optional fold, open by itself only on the first attempt */
@@ -1138,6 +1156,7 @@
     var pg = el('div', 'lp-fprev-page'), c = fieldCard(r); c.className = 'lp-fprev-sheet'; c.removeAttribute('aria-hidden');
     var im = c.querySelector('img'); if (im) im.removeAttribute('loading');
     pg.appendChild(c); f.appendChild(pg); f.appendChild(el('figcaption', null, 'The printed card'));
+    f.addEventListener('click', printCard);   // v9: a second way to print; the real button beside it is the one for the keyboard and screen readers, so this stays aria-hidden and out of the tab order
     return f;
   }
   function printCard() {
@@ -1154,7 +1173,7 @@
   var jFilter = 'all', jQuery = '';
   function pageJournal() {
     frame('Journal', 'Journal', 'Your decisions, practice, experiments, principles and lesson writing, in one private place. Only this browser has it.', { docTitle: 'Journal', art: 'journal', col1: true });
-    var cbj = calibration(); if (cbj) rootEl.appendChild(el('p', 'lp-calib lp-calib-j', cbj));   // v6: the calibration line, also in the Journal; v7 round 7: the book's first sentence, under the hero, before "Principles I keep"
+    var cbj = calibNode('p', 'lp-calib lp-calib-j'); if (cbj) rootEl.appendChild(cbj);   // v6: the calibration line, also in the Journal; v7 round 7: the book's first sentence, under the hero, before "Principles I keep"
     var kept = ST.records.filter(function (r) { return r.type === 'principle' && ['accepted', 'edited', 'revised'].indexOf(r.state) >= 0; });
     if (kept.length) {
       var ps = part('lp-principles', null, 'Principles I keep'); var pl = el('ol', 'lp-plist');
@@ -1164,7 +1183,8 @@
     }
     var bar = el('div', 'lp-jbar'); rootEl.appendChild(bar);
     var sw = el('div', 'lp-field lp-search'); var sl = el('label', null, 'Search your journal'); sl.setAttribute('for', 'j-q'); sw.appendChild(sl); var sq = el('input'); sq.type = 'search'; sq.id = 'j-q'; sq.value = jQuery; sw.appendChild(sq); bar.appendChild(sw);
-    var filters = [['all', 'All'], ['decision', 'Decisions'], ['case', 'Practice'], ['experiment', 'Experiments'], ['principle', 'Principles'], ['reflection', 'Reflections'], ['lesson', 'Lesson writing']];
+    var cdj = calibData(); if (jFilter === 'differed' && !cdj) jFilter = 'all';
+    var filters = [['all', 'All'], ['decision', 'Decisions'], ['case', 'Practice'], ['experiment', 'Experiments'], ['principle', 'Principles'], ['reflection', 'Reflections'], ['lesson', 'Lesson writing']].concat(cdj && cdj.d ? [['differed', 'Went differently']] : []);
     bar.appendChild(radios('Show', 'j-f', filters, jFilter, function (v) { jFilter = v; draw(); }, 'lp-seg lp-filter'));
     var count = el('p', 'lp-meta'); count.setAttribute('role', 'status'); rootEl.appendChild(count);
     var listW = el('div', 'lp-jlist'); rootEl.appendChild(listW);
@@ -1173,7 +1193,7 @@
       clear(listW); var q = jQuery.trim().toLowerCase();
       var items = ST.records.map(function (r) { return { r: r, at: r.updated, type: r.type, text: [r.title].concat(Object.keys(r.data).map(function (k) { var v = r.data[k]; return Array.isArray(v) ? v.map(function (o) { return o && typeof o === 'object' ? Object.keys(o).map(function (q) { return o[q]; }).join(' ') : o; }).join(' ') : (v && typeof v === 'object' ? Object.keys(v).map(function (q) { return v[q]; }).join(' ') : v); })).join(' ') }; });
       lessonWriting().forEach(function (w) { items.push({ w: w, at: '', type: 'lesson', text: w.title + ' ' + w.text }); });
-      items = items.filter(function (x) { return (jFilter === 'all' || x.type === jFilter) && (!q || x.text.toLowerCase().indexOf(q) >= 0); });
+      items = items.filter(function (x) { return (jFilter === 'all' || x.type === jFilter || (jFilter === 'differed' && x.r && cdj && cdj.ids.indexOf(x.r.id) >= 0)) && (!q || x.text.toLowerCase().indexOf(q) >= 0); });
       items.sort(function (a, b) { return a.at < b.at ? 1 : a.at > b.at ? -1 : 0; });
       count.textContent = items.length ? items.length + ' entr' + (items.length === 1 ? 'y' : 'ies') + (q ? ' match \u201c' + jQuery.trim() + '\u201d' : '') + '.' : '';
       if (!items.length) {
@@ -1208,7 +1228,7 @@
       });
     }
     function drawPrinciple(li, r) {
-      clear(li); li.appendChild(el('p', 'lp-ptext', r.data.text || r.title)); var o = r.data.fromId ? find(r.data.fromId) : null; var m = el('p', 'lp-meta'); m.appendChild(tn((o ? 'From ' + (o.type === 'experiment' ? 'an experiment' : o.type === 'decision' ? 'a decision' : 'a practice scene') + ' \u00b7 ' : '') + niceDate(r.updated) + (r.source ? ' \u00b7 ' : ''))); if (r.source) m.appendChild(link(r.source.href, r.source.title)); li.appendChild(m);
+      clear(li); li.appendChild(el('p', 'lp-ptext', r.data.text || r.title)); var o = r.data.fromId ? find(r.data.fromId) : null; var m = el('p', 'lp-meta'); m.appendChild(tn((o ? 'From ' + (o.type === 'experiment' ? 'an experiment' : o.type === 'decision' ? 'a decision' : 'a practice scene') + ' \u00b7 ' : '') + longDate(localDay(r.updated)) + (r.source ? ' \u00b7 ' : ''))); if (r.source) m.appendChild(link(r.source.href, r.source.title)); li.appendChild(m);   // v9: prose dates, as on Today
       var dd = el('details', 'lp-revisit'); dd.appendChild(el('summary', null, 'Edit or revisit')); var ed = el('div', 'lp-actions lp-small'); dd.appendChild(ed);
       var eB = button('Edit', 'lp-link', function () { editInline(li, r, function () { show(cur); }); }); eB.setAttribute('data-act', 'edit'); ed.appendChild(eB);
       ed.appendChild(button('Mark as no longer true for me', 'lp-link', function () { move(r, 'archived'); show(cur); toast('Archived. Its history is kept.'); }));
@@ -1366,7 +1386,8 @@
       var q = (r.data.question || r.title || '').replace(/\s+/g, ' ').trim();
       body.appendChild(el('h2', 'lp-apply-h lp-apply-q', q ? '“' + (q.length > 90 ? q.slice(0, 89) + '…' : q) + '”' : 'Your ' + TYPEWORD[r.type].toLowerCase()));
       var lb = r.data.reviewOn && ['chosen', 'deferred', 'planned', 'started'].indexOf(r.state) >= 0 ? (due ? 'Look back due now' : 'Look back ' + longDate(r.data.reviewOn)) : stateWords(r);
-      body.appendChild(el('p', 'lp-apply-m', ROOM[r.type] + ' · ' + lb + (mine.length > 1 ? ' · ' + (mine.length - 1) + ' more from this lesson' : '')));
+      if (r.type === 'decision' && r.state === 'chosen') { var po = picked(r).replace(/\s+/g, ' ').trim(); if (po) body.appendChild(el('p', 'lp-apply-c', 'You chose: “' + (po.length > 110 ? po.slice(0, 109) + '…' : po) + '”')); }   // v9: the panel names the student's own work, not only the question
+      body.appendChild(el('p', 'lp-apply-m', 'Your ' + TYPEWORD[r.type].toLowerCase() + ' · ' + lb + (mine.length > 1 ? ' · ' + (mine.length - 1) + ' more from this lesson' : '')));
       a.appendChild(due ? lookBackLink({ r: r, href: hrefFor(r) }, 'btn', 'Look back') : link(hrefFor(r), 'Open it', 'btn'));
       body.appendChild(a);
       /* v6: the label on its own line, the two links together on the line below */
