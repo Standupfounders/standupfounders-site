@@ -138,4 +138,22 @@ t('share filter: nothing selected gives nothing', function () {
   var st = C.clean(store([rec('aaaaaa1', 'reflection', 'saved', { text: 'open' })]));
   var out = C.shareFilter(st, [], []); assert.strictEqual(out.records.length + out.writings.length, 0);
 });
+t('evidence R4: a history past the cap cannot earn Checked late; sticky first times decide; capped history without them is Self-report', function () {
+  var r = rec('dddddd4', 'decision', 'draft', { prediction: 'p', compare: 'as' }), day = function (n) { return new Date(Date.UTC(2026, 10, 1) + n * 3600e3).toISOString(); };
+  C.stampFirst(r, 'chosen', day(1)); r.history.push({ s: 'chosen', at: day(1) });
+  C.stampFirst(r, 'reviewed', day(2)); r.history.push({ s: 'reviewed', at: day(2) });
+  for (var i = 0; i < 60; i++) { var s = i % 3 === 0 ? 'reopened' : i % 3 === 1 ? 'chosen' : 'reviewed'; C.stampFirst(r, s, day(10 + i)); r.history.push({ s: s, at: day(10 + i) }); }
+  r.history = r.history.slice(-C.HCAP); r.state = 'reviewed';
+  r.data.predAt = day(30);   // re-predicted after the first choice and first look-back, but before every move still in the capped history
+  assert.strictEqual(r.firstChosenAt, day(1)); assert.strictEqual(r.firstReviewedAt, day(2));
+  var c = C.cleanRecord(r); assert.strictEqual(c.history.length, C.HCAP); assert.strictEqual(c.firstChosenAt, day(1));
+  assert.ok(c.history.every(function (h) { return h.at > day(2); }), 'the first choice and look-back have fallen off the history');
+  assert.strictEqual(C.evidenceKind(c), 'self');
+  C.stampFirst(c, 'chosen', day(99)); assert.strictEqual(c.firstChosenAt, day(1), 'set once, never changed');
+  delete c.firstChosenAt; delete c.firstReviewedAt; c.data.predAt = day(0);
+  assert.strictEqual(C.evidenceKind(c), 'self', 'no sticky times and a full history: Self-report');
+  var ok = rec('dddddd5', 'decision', 'reviewed', { prediction: 'p', predAt: day(0), compare: 'diff' }, { firstChosenAt: day(1), firstReviewedAt: day(2), history: c.history });
+  assert.strictEqual(C.evidenceKind(C.cleanRecord(ok)), 'checked');
+  assert.strictEqual(C.cleanRecord(rec('dddddd6', 'decision', 'reviewed', {}, { firstChosenAt: 'soon' })).firstChosenAt, undefined);
+});
 console.log('# ' + n + ' tests passed');

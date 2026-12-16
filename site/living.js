@@ -62,9 +62,10 @@
       if (d.rubric && typeof d.rubric === 'object') { o.data.rubric = {}; RUBRIC.forEach(function (k) { if (['0', '1', '2'].indexOf(d.rubric[k]) >= 0) o.data.rubric[k] = d.rubric[k]; }); }
     }
     if (r.type === 'decision' && typeof d.predAt === 'string' && /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(d.predAt)) o.data.predAt = d.predAt.slice(0, 40);   // R06: when the prediction was last changed (set by the site on every edit)
+    if (r.type === 'decision') ['firstChosenAt', 'firstReviewedAt'].forEach(function (k) { if (typeof r[k] === 'string' && /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(r[k])) o[k] = r[k].slice(0, 40); });   // R06 r4: sticky first-choice and first look-back times, set once by the site, never changed
     if (r.private === true) o.private = true;   // R06: the student marked it Private; never in a shared file
     if (r.type === 'principle' && Array.isArray(r.versions)) o.versions = r.versions.slice(-20).filter(function (x) { return x && typeof x === 'object' && typeof x.text === 'string' && x.text; }).map(function (x) { return { text: str(x.text), at: str(x.at, 40) }; });   // R05: earlier wordings, oldest first
-    if (Array.isArray(r.history)) o.history = r.history.slice(-50).filter(function (h) { return h && typeof h.s === 'string' && TRANS[r.type][h.s]; }).map(function (h) { return { s: h.s, at: str(h.at, 40) }; });
+    if (Array.isArray(r.history)) o.history = r.history.slice(-HCAP).filter(function (h) { return h && typeof h.s === 'string' && TRANS[r.type][h.s]; }).map(function (h) { return { s: h.s, at: str(h.at, 40) }; });
     return o;
   }
   /* strict cleaner: used on load and on import. Unknown keys dropped, strings capped, routes must be in-page. */
@@ -207,12 +208,25 @@
      before the FIRST 'chosen' move in the record's history, with no look-back ('reviewed') on record at or before that prediction was saved, and a
      look-back after the choice. Reopening and re-predicting can never earn it: the edit is later than the first choice. A record with no predAt
      (older records), or anything else, is the student's own account: Self-report. */
+  /* R06 r4: the history keeps only the last 50 moves, so the first choice and first look-back can fall off it. stampFirst sets firstChosenAt and
+     firstReviewedAt once, on the first such move, and nothing changes them after. evidenceKind uses those; a record without them falls back to its
+     history only while the history is under the cap (so nothing can have fallen off), otherwise Self-report. */
+  var HCAP = 50;
+  function stampFirst(r, to, at) {
+    if (!r || r.type !== 'decision') return;
+    if (to === 'chosen' && !r.firstChosenAt) r.firstChosenAt = at;
+    if (to === 'reviewed' && !r.firstReviewedAt) r.firstReviewedAt = at;
+  }
   function evidenceKind(r) {
     if (r && r.type === 'decision' && r.state === 'reviewed' && r.data.prediction && r.data.predAt && ['as', 'diff'].indexOf(r.data.compare) >= 0) {
-      var hs = r.history || [], p = r.data.predAt, first = '', earlyRev = false, revAfter = false;
-      hs.forEach(function (h) { if (h.s === 'chosen' && (!first || h.at < first)) first = h.at; });
-      hs.forEach(function (h) { if (h.s === 'reviewed') { if (h.at <= p) earlyRev = true; if (first && h.at > first) revAfter = true; } });
-      if (first && p < first && !earlyRev && revAfter) return 'checked';
+      var hs = r.history || [], p = r.data.predAt, first = '', firstRev = '', revAfter = false;
+      if (r.firstChosenAt && r.firstReviewedAt) { first = r.firstChosenAt; firstRev = r.firstReviewedAt; }
+      else if (!r.firstChosenAt && !r.firstReviewedAt && hs.length < HCAP) {
+        hs.forEach(function (h) { if (h.s === 'chosen' && (!first || h.at < first)) first = h.at; if (h.s === 'reviewed' && (!firstRev || h.at < firstRev)) firstRev = h.at; });
+      } else return 'self';
+      hs.forEach(function (h) { if (h.s === 'reviewed' && first && h.at > first) revAfter = true; });
+      if (firstRev > first) revAfter = true;
+      if (first && firstRev && p < first && firstRev > p && revAfter) return 'checked';
     }
     return 'self';
   }
@@ -231,7 +245,7 @@
     var left = st.records.filter(function (r) { return r.private === true; }).length + (writings || []).filter(function (w) { return priv[w.id]; }).length;
     return { records: recs, writings: ws, privateLeftOut: left };
   }
-  var Core = { LKEY: LKEY, suggestPrinciples: suggestPrinciples, manualText: manualText, evidenceKind: evidenceKind, shareKind: shareKind, shareFilter: shareFilter, fresh: fresh, clean: clean, cleanRecord: cleanRecord, canMove: canMove, recommend: recommend, matchLessons: matchLessons, tokens: tokens, addDays: addDays, ymd: ymd, dayNum: dayNum, uid: uid, ics: ics, openRecords: openRecords, TRANS: TRANS, FIRST: FIRST, sceneOf: sceneOf, caseHref: caseHref, sceneIdOf: sceneIdOf, bundleRows: bundleRows, bundleScene: bundleScene };
+  var Core = { LKEY: LKEY, suggestPrinciples: suggestPrinciples, manualText: manualText, evidenceKind: evidenceKind, stampFirst: stampFirst, HCAP: HCAP, shareKind: shareKind, shareFilter: shareFilter, fresh: fresh, clean: clean, cleanRecord: cleanRecord, canMove: canMove, recommend: recommend, matchLessons: matchLessons, tokens: tokens, addDays: addDays, ymd: ymd, dayNum: dayNum, uid: uid, ics: ics, openRecords: openRecords, TRANS: TRANS, FIRST: FIRST, sceneOf: sceneOf, caseHref: caseHref, sceneIdOf: sceneIdOf, bundleRows: bundleRows, bundleScene: bundleScene };
   if (typeof module !== 'undefined' && module.exports) { module.exports = Core; return; }
 
   /* ---------------- browser part ---------------- */
@@ -357,7 +371,7 @@
     ST.records.unshift(r); persist(); return r;
   }
   function touch(r) { r.updated = nowISO(); r.v = (r.v || 1) + 1; }
-  function move(r, to) { if (!canMove(r.type, r.state, to)) return false; r.state = to; touch(r); r.history.push({ s: to, at: r.updated }); r.history = r.history.slice(-50); persist(); return true; }
+  function move(r, to) { if (!canMove(r.type, r.state, to)) return false; r.state = to; touch(r); stampFirst(r, to, r.updated); r.history.push({ s: to, at: r.updated }); r.history = r.history.slice(-HCAP); persist(); return true; }
   function removeRec(r) { ST.records = ST.records.filter(function (x) { return x.id !== r.id; }); ST.trash.unshift(r); ST.trash = ST.trash.slice(0, 20); persist(); }
   function restoreRec(id) { var r = null; ST.trash = ST.trash.filter(function (x) { if (x.id === id) { r = x; return false; } return true; }); if (r) { ST.records.unshift(r); persist(); } return r; }
   /* bind a text control to r.data[f]; saves 0.4 s after typing stops and at once on change */
