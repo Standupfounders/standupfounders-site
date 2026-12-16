@@ -85,7 +85,7 @@ t('no Jose in the prompts or their credit; the credit names the team and says th
   C.CHALLENGE.forEach(function (c) { [c.label].concat(c.qs).forEach(function (q) { assert.ok(!/jos[eé]/i.test(q), q); }); });
   var core = SRC.slice(SRC.indexOf('R01 (M3) "Challenge this"'), SRC.indexOf('  function cleanRecord(r) {'));
   assert.ok(!/jos[eé]/i.test(core)); assert.ok(!/jos[eé]/i.test(SRC.slice(SRC.indexOf('/* R01-UI'), SRC.indexOf('/* /R01-UI */'))));
-  var credit = C.challengeCredit(); assert.ok(/team/.test(credit)); assert.ok(/prompts, not Jose’s words/.test(credit));   // the name comes from CONFIG.teacherName only
+  var credit = C.challengeCredit(); assert.ok(/team/.test(credit)); assert.strictEqual(credit, 'General thinking questions written by the Standup team, not Jose’s words.');   // the name comes from CONFIG.teacherName only
   assert.ok(!/é/.test(credit)); assert.ok(!/financial advice/i.test(credit));
 });
 t('no request, no model, works with the Lens off: the challenge code sends nothing and never reads the Lens store', function () {
@@ -94,5 +94,31 @@ t('no request, no model, works with the Lens off: the challenge code sends nothi
   assert.strictEqual((ui.match(/persist\(\)/g) || []).length, 2);   // only Save and Remove write
   var r = cleaned(dec({ assumptions: 'A' })); C.saveChallenge(r, 'A', 'money', ['secret answer', '', ''], AT);
   assert.ok(/ctxText\(r\)[\s\S]{0,200}FIELDS\[r\.type\]/.test(SRC)); assert.ok(C.TRANS && SRC.indexOf("'challenges'") < 0);   // not a FIELDS entry, so never in what the Lens may use
+});
+t('orphans: a saved challenge whose line was edited or deleted is still listed (gone), so it can be opened and removed', function () {
+  var r = cleaned(dec({ assumptions: 'A\nB' })); C.saveChallenge(r, 'A', 'money', ['x', '', ''], AT); C.saveChallenge(r, 'B', 'time', ['y', '', ''], AT);
+  assert.deepStrictEqual(C.challengeRows(r.data.assumptions, r.data.challenges).map(function (x) { return x.a + ':' + (x.had ? x.had.type : '-') + ':' + x.gone; }), ['A:money:false', 'B:time:false']);
+  r.data.assumptions = 'A changed\nC';   // the student edited A and deleted B
+  var rows = C.challengeRows(r.data.assumptions, r.data.challenges);
+  assert.deepStrictEqual(rows.map(function (x) { return x.a + ':' + (x.had ? x.had.type : '-') + ':' + x.gone; }), ['A changed:-:false', 'C:-:false', 'A:money:true', 'B:time:true']);
+  assert.strictEqual(C.removeChallenge(r, rows[2].a), true); assert.strictEqual(C.removeChallenge(r, rows[3].a), true);
+  assert.strictEqual(r.data.challenges, undefined); assert.deepStrictEqual(C.challengeRows('', undefined), []);
+  assert.deepStrictEqual(C.challengeRows('', [{ a: 'Z', type: 'self', answers: ['z', '', ''], at: '' }]).map(function (x) { return x.gone; }), [true]);   // all lines deleted: still reachable
+  var ui = SRC.slice(SRC.indexOf('/* R01-UI'), SRC.indexOf('/* /R01-UI */'));
+  assert.ok(/challengeRows\(r\.data\.assumptions, r\.data\.challenges\)/.test(ui)); assert.ok(/no longer in your list/.test(ui));
+});
+t('design fixes: one-line explainer, "No thanks, hide this", no empty meta line on rows not yet challenged', function () {
+  var ui = SRC.slice(SRC.indexOf('/* R01-UI'), SRC.indexOf('/* /R01-UI */'));
+  assert.ok(ui.indexOf("'Pick one belief and answer three short questions about it. Nothing is kept unless you press Save.'") > 0);
+  assert.ok(ui.indexOf("button('No thanks, hide this', 'lp-link'") > 0); assert.ok(ui.indexOf("'No thanks'") < 0);
+  assert.ok(/if \(had\) li\.appendChild\(el\('span', 'lp-meta'/.test(ui)); assert.ok(ui.indexOf("' '))") < 0);
+});
+t('the "Show all steps" toggle (lp-allbtn) is at least 44 px tall at every width', function () {
+  var CSS = fs.readFileSync(path.join(__dirname, '..', 'site', 'living.css'), 'utf8');
+  var rules = CSS.match(/[^{}]*\.lp-allbtn[^{}]*\{[^}]*\}/g) || []; assert.ok(rules.length >= 2);
+  var heights = []; rules.forEach(function (rl) { var m = rl.match(/min-height:\s*(\d+)px/); if (m) heights.push(+m[1]); assert.ok(!/(^|[;{\s])height:/.test(rl.slice(rl.indexOf('{'))), rl); });
+  assert.ok(heights.length >= 2, 'base rule and the narrow-screen rule both set it'); heights.forEach(function (h) { assert.ok(h >= 44, rules.join(' | ')); });
+  assert.ok(/(^|\})\s*\.lp-allbtn\{[^}]*min-height:44px/.test(CSS));   // the base rule, outside any media query
+  assert.ok(/'lp-link lp-allbtn'/.test(SRC));   // and it is an lp-link (min-height 44px, same look)
 });
 console.log('1..' + n);

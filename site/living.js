@@ -62,9 +62,17 @@
   var CHALLENGE_IDS = CHALLENGE.map(function (c) { return c.id; }), CHMAX = 12, CHAT = /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/;
   function challengeOf(type) { for (var i = 0; i < CHALLENGE.length; i++) if (CHALLENGE[i].id === type) return { id: CHALLENGE[i].id, label: CHALLENGE[i].label, qs: CHALLENGE[i].qs.slice() }; return null; }
   /* the credit line shown above the questions: the team wrote them; they are not the teacher's words */
-  function challengeCredit() { return CONFIG.schoolName + ' prompts, not ' + CONFIG.teacherName + '’s words. General thinking questions written by the ' + CONFIG.schoolName + ' team.'; }
+  function challengeCredit() { return 'General thinking questions written by the ' + CONFIG.schoolName + ' team, not ' + CONFIG.teacherName + '’s words.'; }
   /* each line the student wrote under "What you're assuming" is one assumption (split on line breaks only; the words are not read) */
   function assumptionList(text) { return String(text || '').split(/\r?\n/).map(function (x) { return x.replace(/\s+/g, ' ').trim(); }).filter(Boolean).slice(0, CHMAX); }
+  /* the rows step 3 lists: each current line, then any saved challenge whose line the student has since edited or deleted (gone: true),
+     so it can still be opened and removed. Compares whole lines only; the words are not read. */
+  function challengeRows(text, challenges) {
+    var list = assumptionList(text), saved = Array.isArray(challenges) ? challenges : [];
+    var rows = list.map(function (a) { return { a: a, had: saved.filter(function (x) { return x.a === a; })[0] || null, gone: false }; });
+    saved.forEach(function (x) { if (list.indexOf(x.a) < 0) rows.push({ a: x.a, had: x, gone: true }); });
+    return rows;
+  }
   function cleanChallenges(a) {
     return a.slice(0, CHMAX).filter(function (x) { return x && typeof x === 'object' && CHALLENGE_IDS.indexOf(x.type) >= 0 && typeof x.a === 'string' && x.a.trim(); })
       .map(function (x) { var ans = Array.isArray(x.answers) ? x.answers : []; return { a: str(x.a, 1000), type: x.type, answers: [0, 1, 2].map(function (i) { return str(ans[i]); }), at: typeof x.at === 'string' && CHAT.test(x.at) ? x.at.slice(0, 40) : '' }; });
@@ -368,7 +376,7 @@
     }
     return { list: list, include: include, exclude: exclude, edit: edit, revokeAll: revokeAll, 'delete': del, forRequest: forRequest };
   }
-  var Core = { LKEY: LKEY, CKEY: CKEY, CDAYS: CDAYS, cfresh: cfresh, cclean: cclean, contextStore: contextStore, ctxOrigin: ctxOrigin, suggestPrinciples: suggestPrinciples, manualText: manualText, evidenceKind: evidenceKind, stampFirst: stampFirst, HCAP: HCAP, shareKind: shareKind, shareFilter: shareFilter, fresh: fresh, clean: clean, cleanRecord: cleanRecord, canMove: canMove, recommend: recommend, matchLessons: matchLessons, tokens: tokens, addDays: addDays, ymd: ymd, dayNum: dayNum, uid: uid, ics: ics, openRecords: openRecords, TRANS: TRANS, FIRST: FIRST, sceneOf: sceneOf, caseHref: caseHref, sceneIdOf: sceneIdOf, bundleRows: bundleRows, bundleScene: bundleScene, CHALLENGE: CHALLENGE, challengeOf: challengeOf, challengeCredit: challengeCredit, assumptionList: assumptionList, saveChallenge: saveChallenge, removeChallenge: removeChallenge };
+  var Core = { LKEY: LKEY, CKEY: CKEY, CDAYS: CDAYS, cfresh: cfresh, cclean: cclean, contextStore: contextStore, ctxOrigin: ctxOrigin, suggestPrinciples: suggestPrinciples, manualText: manualText, evidenceKind: evidenceKind, stampFirst: stampFirst, HCAP: HCAP, shareKind: shareKind, shareFilter: shareFilter, fresh: fresh, clean: clean, cleanRecord: cleanRecord, canMove: canMove, recommend: recommend, matchLessons: matchLessons, tokens: tokens, addDays: addDays, ymd: ymd, dayNum: dayNum, uid: uid, ics: ics, openRecords: openRecords, TRANS: TRANS, FIRST: FIRST, sceneOf: sceneOf, caseHref: caseHref, sceneIdOf: sceneIdOf, bundleRows: bundleRows, bundleScene: bundleScene, CHALLENGE: CHALLENGE, challengeOf: challengeOf, challengeCredit: challengeCredit, assumptionList: assumptionList, challengeRows: challengeRows, saveChallenge: saveChallenge, removeChallenge: removeChallenge };
   if (typeof module !== 'undefined' && module.exports) { module.exports = Core; return; }
 
   /* ---------------- browser part ---------------- */
@@ -1067,19 +1075,20 @@
     var chOpen = null, chDeclined = false;
     function drawChallenge() {
       clear(chWrapC); if (chDeclined) return;
-      var list = assumptionList(r.data.assumptions), saved = r.data.challenges || [];
-      if (!list.length) return;
+      var rows = challengeRows(r.data.assumptions, r.data.challenges);
+      if (!rows.length) return;
       chWrapC.appendChild(el('span', 'label', 'Challenge an assumption (optional)'));
+      chWrapC.appendChild(el('p', 'lp-hint', 'Pick one belief and answer three short questions about it. Nothing is kept unless you press Save.'));
       var ul = el('ul', 'lp-list');
-      list.forEach(function (a) {
-        var li = el('li'), had = saved.filter(function (x) { return x.a === a; })[0]; li.appendChild(el('span', null, a));
+      rows.forEach(function (row) {
+        var a = row.a, had = row.had, li = el('li'); li.appendChild(el('span', null, a));
         if (chOpen && chOpen.a === a) { li.appendChild(challengePanel(a, had)); ul.appendChild(li); return; }
-        li.appendChild(el('span', 'lp-meta', had ? ' Challenged · ' + challengeOf(had.type).label + ' ' : ' '));
+        if (had) li.appendChild(el('span', 'lp-meta', 'Challenged · ' + challengeOf(had.type).label + (row.gone ? ' · no longer in your list' : '')));
         li.appendChild(button(had ? 'See or change' : 'Challenge this', 'lp-link', function () { chOpen = { a: a, type: had ? had.type : '', answers: had ? had.answers.slice() : ['', '', ''] }; drawChallenge(); }));
         ul.appendChild(li);
       });
       chWrapC.appendChild(ul);
-      if (!chOpen) chWrapC.appendChild(button('No thanks', 'lp-link', function () { chDeclined = true; drawChallenge(); }));
+      if (!chOpen) chWrapC.appendChild(button('No thanks, hide this', 'lp-link', function () { chDeclined = true; drawChallenge(); }));
     }
     function challengePanel(a, had) {
       var pn = el('div', 'lp-compare'), qs = el('div'), sk = el('div', 'lp-actions');
