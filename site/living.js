@@ -13,6 +13,7 @@
     aboutPublic: true,        // D-3: About Standup copy approved (going live still follows the runbook)
     ageGate: false,           // D-8: for people of all ages; no age gate, no parent note
     atlas: false,             // v6: "Related ideas in other lessons" under a lesson's panel (Knowledge Atlas v1.2, machine-derived, unreviewed). Off: no request for data/atlas.json and no change to any page.
+    bundle: true,             // v7 (O06): approved Case Theatre scenes from data/bundle/ (written only by m2/studio/deploy_bundle.py). Off: no request to data/bundle/ and only the built-in scene.
     safetyLine: 'If this touches your safety or someone else\u2019s, pause and talk to someone you trust. In the US you can call or text 988, any time, day or night.'   // D-8: keep the 988 line
   };
   function T(t) { t = String(t); return CONFIG.teacherName === 'Jos\u00e9' ? t : t.replace(/Jos\u00e9/g, CONFIG.teacherName); }
@@ -95,6 +96,49 @@
   }
   function openRecords(st) { return st.records.filter(function (r) { return (r.type === 'decision' && ['draft', 'considered', 'chosen', 'deferred', 'reopened'].indexOf(r.state) >= 0) || (r.type === 'experiment' && ['draft', 'planned', 'started', 'observed', 'stopped'].indexOf(r.state) >= 0) || (r.type === 'case' && ['started', 'saved', 'completed'].indexOf(r.state) >= 0); }); }
   function shortT(r, n) { var t = r.title || (r.data && (r.data.question || r.data.text)) || ''; t = t.replace(/\s+/g, ' ').trim(); n = n || 70; return t.length > n ? t.slice(0, n - 1) + '\u2026' : (t || 'Untitled'); }
+  /* ---------- v7 (O06): Case Theatre scenes from the approved bundle (pure checks; the fetching is in the browser part) ----------
+     A scene id is the item id without "practice-case-" ("practice-case-the-empty-table" -> "the-empty-table"); routes are #case-<scene> and #case-<scene>-<record id>.
+     The built-in scene keeps "stuck-colleague"; no bundle scene may use that id or start with it, so the legacy #case-stuck-colleague-<id> links never change meaning. */
+  var SCENE_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/, SHA = /^[0-9a-f]{64}$/, LESSON_ID = /^lesson-[a-z0-9-]+$/, BMAX = 50;
+  function sceneOf(r) { var s = r && r.data && r.data.scene; return typeof s === 'string' && s.length <= 60 && SCENE_ID.test(s) ? s : 'stuck-colleague'; }
+  function caseHref(r) { return '#case-' + sceneOf(r) + '-' + r.id; }
+  function sceneIdOf(itemId) { var m = typeof itemId === 'string' ? /^practice-case-([a-z0-9-]+)$/.exec(itemId) : null, s = m ? m[1] : ''; return s && s.length <= 60 && SCENE_ID.test(s) && s.indexOf('stuck-colleague') !== 0 ? s : ''; }
+  function posInt(v, max) { return typeof v === 'number' && Math.floor(v) === v && v >= 1 && v <= max; }
+  function txt(v, n) { return typeof v === 'string' && v.trim() ? v.slice(0, n) : ''; }
+  /* index.json + manifest.json -> the rows worth fetching: kind case, fictional, is_test exactly false, path = id + ".json", and a manifest entry with the same version, path and a sha256.
+     Throws when either file is not usable (the caller then keeps the built-in scene only). Same scene twice: the higher version wins. At most 50. */
+  function bundleRows(index, man) {
+    if (!index || typeof index !== 'object' || index.schema !== 1 || !Array.isArray(index.items) || !man || typeof man !== 'object' || !Array.isArray(man.items)) throw new Error('bundle index or manifest not usable');
+    var sums = Object.create(null), best = Object.create(null), order = [];
+    man.items.slice(0, 1000).forEach(function (m) { if (m && typeof m === 'object' && m.type === 'practice-item' && sceneIdOf(m.id) && posInt(m.version, 1e6) && typeof m.path === 'string' && typeof m.sha256 === 'string' && SHA.test(m.sha256)) sums[m.id] = m; });
+    index.items.slice(0, 1000).forEach(function (x) {
+      if (!x || typeof x !== 'object' || x.kind !== 'case' || x.fictional !== true || x.is_test !== false) return;
+      var sid = sceneIdOf(x.id), m = sid ? sums[x.id] : null;
+      if (!m || !posInt(x.version, 1e6) || x.path !== x.id + '.json' || m.version !== x.version || m.path !== 'data/practice/' + x.path) return;
+      if (best[sid] && best[sid].version >= x.version) return;
+      if (!best[sid]) order.push(sid);
+      best[sid] = { id: x.id, sid: sid, version: x.version, path: x.path, sha256: m.sha256 };
+    });
+    return order.map(function (s) { return best[s]; }).slice(0, BMAX);
+  }
+  /* one item file (already hash-checked) -> a scene in the same shape as the built-in CASE, or null. Strict: any missing or wrong field drops the item.
+     All text is site copy written by the Stand Up team, so it passes through T(); it is only ever drawn with textContent. */
+  function bundleScene(it, row) {
+    if (!it || typeof it !== 'object' || !row || it.id !== row.id || it.type !== 'practice-item' || it.kind !== 'case' || it.fictional !== true || it.is_test !== false) return null;
+    var pv = it.provenance; if (!pv || typeof pv !== 'object' || pv.status !== 'approved' || pv.version !== row.version) return null;
+    var title = txt(it.title, 120), ask = txt(it.ask, 300), disc = txt(it.disclosure, 400);
+    if (!title || !ask || !disc || !Array.isArray(it.scene) || it.scene.length < 1 || it.scene.length > 8 || !Array.isArray(it.choices) || it.choices.length < 2 || it.choices.length > 8) return null;
+    var scene = it.scene.map(function (p) { return txt(p, 1200); }); if (scene.some(function (p) { return !p; })) return null;
+    var ids = Object.create(null), choices = it.choices.map(function (c) {
+      if (!c || typeof c !== 'object' || typeof c.id !== 'string' || !/^[a-z0-9]{1,20}$/.test(c.id) || c.id === 'own' || ids[c.id]) return null; ids[c.id] = 1;
+      var o = { id: c.id, label: txt(c.label, 600), protects: txt(c.protects, 600), risks: txt(c.risks, 600), unknown: txt(c.unknown, 600) };
+      return o.label && o.protects && o.risks && o.unknown ? o : null;
+    }); if (choices.some(function (c) { return !c; })) return null;
+    var seen = {}, rubric = (Array.isArray(it.rubric) ? it.rubric.slice(0, 8) : []).filter(function (k) { return k && typeof k === 'object' && RUBRIC.indexOf(k.id) >= 0 && !seen[k.id] && txt(k.label, 60) && txt(k.descriptor, 300) && (seen[k.id] = 1); }).map(function (k) { return [k.id, T(txt(k.label, 60)), T(txt(k.descriptor, 300))]; });
+    var lessons = (Array.isArray(it.lessons) ? it.lessons.slice(0, 6) : []).filter(function (l) { return typeof l === 'string' && l.length <= 80 && LESSON_ID.test(l); });
+    return { id: row.sid, itemId: it.id, version: row.version, bundle: true, title: T(title), plate: '', scene: scene.map(T), ask: T(ask), disclosure: T(disc),
+      choices: choices.map(function (c) { return { id: c.id, label: T(c.label), protects: T(c.protects), risks: T(c.risks), unknown: T(c.unknown) }; }), rubric: rubric, lessons: lessons, related: null, minutes: posInt(it.minutes, 120) ? it.minutes : 10 };
+  }
   /* Recommendation v1: rules over open work, explicit preferences and approved lessons. Same input, same output. */
   function recommend(st, ctx) {
     var today = ctx.today, mins = st.prefs.minutes || 10, mode = st.prefs.mode, c = [];
@@ -106,7 +150,7 @@
       else if (r.type === 'decision' && due && (r.state === 'chosen' || r.state === 'deferred')) c.push({ key: 'rev-' + r.id, kind: 'review', title: 'Look back on a decision: ' + shortT(r), why: 'You set ' + when + ' to compare what you expected with what happened.', minutes: 5, href: '#decide-' + r.id, score: 95 });
       else if ((r.type === 'decision' && ['draft', 'considered', 'reopened'].indexOf(r.state) >= 0) || (r.type === 'experiment' && r.state === 'draft') || (r.type === 'case' && (r.state === 'started' || r.state === 'saved'))) {
         var age = r.updated ? Math.max(0, dayNum(today) - dayNum(r.updated.slice(0, 10))) : 0;
-        if (age <= 21) c.push({ key: 'open-' + r.id, kind: 'resume', title: 'Pick up where you left off: ' + shortT(r), why: 'You started this ' + (age === 0 ? 'today' : age === 1 ? 'yesterday' : age + ' days ago') + ' and it is not finished.', minutes: 10, href: (r.type === 'decision' ? '#decide-' : r.type === 'experiment' ? '#field-' : '#case-stuck-colleague-') + r.id, score: 70 - age });
+        if (age <= 21) c.push({ key: 'open-' + r.id, kind: 'resume', title: 'Pick up where you left off: ' + shortT(r), why: 'You started this ' + (age === 0 ? 'today' : age === 1 ? 'yesterday' : age + ' days ago') + ' and it is not finished.', minutes: 10, href: r.type === 'decision' ? '#decide-' + r.id : r.type === 'experiment' ? '#field-' + r.id : caseHref(r), score: 70 - age });
       }
     });
     var anyOpenDecision = st.records.some(function (r) { return r.type === 'decision' && ['draft', 'considered', 'reopened', 'chosen', 'deferred'].indexOf(r.state) >= 0; });
@@ -126,7 +170,7 @@
     function esc(s) { return String(s).replace(/\\/g, '\\\\').replace(/([,;])/g, '\\$1').replace(/\n/g, '\\n'); }
     return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Stand Up Founders//Reality Loop//EN', 'BEGIN:VEVENT', 'UID:' + id + '-' + d + '@standupfounders.com', 'DTSTAMP:' + now, 'DTSTART;VALUE=DATE:' + d, 'DTEND;VALUE=DATE:' + e, 'SUMMARY:' + esc(summary), 'DESCRIPTION:' + esc('Open standupfounders.com/#today in the same browser to record what happened. Your notes are not in this file.'), 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
   }
-  var Core = { LKEY: LKEY, fresh: fresh, clean: clean, cleanRecord: cleanRecord, canMove: canMove, recommend: recommend, matchLessons: matchLessons, tokens: tokens, addDays: addDays, ymd: ymd, dayNum: dayNum, uid: uid, ics: ics, openRecords: openRecords, TRANS: TRANS, FIRST: FIRST };
+  var Core = { LKEY: LKEY, fresh: fresh, clean: clean, cleanRecord: cleanRecord, canMove: canMove, recommend: recommend, matchLessons: matchLessons, tokens: tokens, addDays: addDays, ymd: ymd, dayNum: dayNum, uid: uid, ics: ics, openRecords: openRecords, TRANS: TRANS, FIRST: FIRST, sceneOf: sceneOf, caseHref: caseHref, sceneIdOf: sceneIdOf, bundleRows: bundleRows, bundleScene: bundleScene };
   if (typeof module !== 'undefined' && module.exports) { module.exports = Core; return; }
 
   /* ---------------- browser part ---------------- */
@@ -145,6 +189,43 @@
   function localDay(iso) { var d = iso ? new Date(iso) : null; return d && !isNaN(d.getTime()) ? ymd(d) : ''; }
   var fetched = {};
   function getJSON(p) { if (!fetched[p]) fetched[p] = fetch(p).then(function (r) { if (!r.ok) throw new Error(p + ' ' + r.status); return r.json(); }); fetched[p].catch(function () { delete fetched[p]; }); return fetched[p]; }
+
+  /* ---------- v7 (O06): the bundle loader. One request set per page load, only when a school room (Today, Practice, Journal...) is first shown.
+     Same pattern as the atlas: relative same-origin fetch (CSP connect-src 'self'), cached promise, any failure is silent and leaves the built-in scene.
+     Parsing, one way for every bundle file: bytes (arrayBuffer) -> strict UTF-8 decode -> JSON.parse. Item files are also checked against the
+     sha256 in data/bundle/manifest.json before they are parsed; no crypto.subtle (a non-https page) means no bundle scenes at all.
+     index.json and manifest.json are revalidated on every visit; item files carry ?v=<version>, so a retire or rollback shows on the next visit. */
+  var BUNDLE = 'data/bundle/', bundleP = null, bundleDone = false, SCENES = [];   // SCENES: bundle scene ids, in index order
+  function getBytes(p, opt) { return fetch(p, opt || {}).then(function (r) { if (!r.ok) throw new Error(p + ' ' + r.status); return r.arrayBuffer(); }); }
+  function parseBytes(buf) { return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(buf)); }
+  function hexOf(buf) { return Array.prototype.map.call(new Uint8Array(buf), function (b) { return (b < 16 ? '0' : '') + b.toString(16); }).join(''); }
+  function loadBundle() {
+    if (bundleP) return bundleP;
+    var ok = CONFIG.bundle === true && typeof window.crypto === 'object' && window.crypto && window.crypto.subtle && typeof TextDecoder === 'function';
+    if (!ok) { bundleDone = true; bundleP = Promise.resolve(0); return bundleP; }
+    bundleP = Promise.all([getBytes(BUNDLE + 'manifest.json', { cache: 'no-cache' }), getBytes(BUNDLE + 'data/practice/index.json', { cache: 'no-cache' })]).then(function (bs) {
+      var rows = bundleRows(parseBytes(bs[1]), parseBytes(bs[0]));
+      return Promise.all(rows.map(function (row) {
+        return getBytes(BUNDLE + 'data/practice/' + row.path + '?v=' + row.version).then(function (buf) {
+          if (buf.byteLength > 65536) return null;
+          return window.crypto.subtle.digest('SHA-256', buf).then(function (d) { return hexOf(d) === row.sha256 ? bundleScene(parseBytes(buf), row) : null; });
+        }).catch(function () { return null; });
+      }));
+    }).then(function (list) {
+      list.forEach(function (sc) { if (sc && !CASES[sc.id]) { CASES[sc.id] = sc; SCENES.push(sc.id); } });
+      return SCENES.length;
+    }).catch(function (e) { try { console.warn('Case Theatre: only the built-in scene (' + ((e && e.message) || e) + ').'); } catch (x) {} return 0; })
+      .then(function (n) { bundleDone = true; return n; });
+    return bundleP;
+  }
+  /* a bundle scene's lessons -> [{h, t, c}] through the course files courses.js has already loaded; an id it cannot find is left out (never shown raw) */
+  function sceneLessons(sc) {
+    var S = window.SUCourses; if (!sc || !sc.lessons || !sc.lessons.length || !S || typeof S.locate !== 'function' || typeof S.whenReady !== 'function') return Promise.resolve([]);
+    return Promise.resolve(S.whenReady()).then(function () {
+      var out = []; sc.lessons.forEach(function (id) { var x = null; try { x = S.locate(id, true); } catch (e) {} if (x && typeof x.href === 'string' && /^#lesson-[a-z0-9-]+$/.test(x.href) && typeof x.title === 'string' && x.title) out.push({ h: x.href, t: str(x.title, 200), c: str(x.course, 40) }); });
+      return out;
+    }).catch(function () { return []; });
+  }
 
   var storageOK = (function () { try { localStorage.setItem('su.t2', '1'); localStorage.removeItem('su.t2'); return true; } catch (e) { return false; } })();
   function loadStore() {
@@ -257,7 +338,7 @@
   }
   var TYPEWORD = { decision: 'Decision', 'case': 'Practice', experiment: 'Experiment', principle: 'Principle', reflection: 'Reflection' };
   var ROOM = { decision: 'Decision Room', 'case': 'Case Theatre', experiment: 'Field Studio' };
-  function hrefFor(r) { return r.type === 'decision' ? '#decide-' + r.id : r.type === 'experiment' ? '#field-' + r.id : r.type === 'case' ? '#case-stuck-colleague-' + r.id : '#journal'; }
+  function hrefFor(r) { return r.type === 'decision' ? '#decide-' + r.id : r.type === 'experiment' ? '#field-' + r.id : r.type === 'case' ? caseHref(r) : '#journal'; }
 
   /* ---------- artwork: the paintings come into the rooms where students work ---------- */
   var ART = {
@@ -554,6 +635,14 @@
     });
     /* below the doors, on the same grid: open work under doors 1 and 2, the safety note under door 3 */
     var pf = el('div', 'lp-pfoot'); rootEl.appendChild(pf); var pl = el('div', 'lp-pfoot-main'), pr = el('div', 'lp-pfoot-side'); pf.appendChild(pl); pf.appendChild(pr);
+    /* v7 (O06): more Case Theatre scenes from the approved bundle, listed under the doors (the three doors stay as they are); hidden until at least one loads */
+    var more = el('section', 'lp-part lp-onmind lp-scenes');   // attached only when there is a scene to list, so a Practice page without a bundle is exactly as before
+    function drawScenes() {
+      if (!pl.isConnected || !SCENES.length || more.parentNode) return; pl.insertBefore(more, pl.querySelector('.lp-privacy'));
+      more.appendChild(el('span', 'label', 'More scenes to rehearse'));
+      var ul2 = el('ul', 'lp-list'); SCENES.forEach(function (sid) { var sc = CASES[sid]; var li = el('li'); li.appendChild(el('span', 'lp-kind', 'Case Theatre')); li.appendChild(link('#case-' + sid, sc.title, 'lp-scene-t')); li.appendChild(el('span', 'lp-meta', 'Fictional scene · About ' + sc.minutes + ' minute' + (sc.minutes === 1 ? '' : 's'))); ul2.appendChild(li); }); more.appendChild(ul2);
+    }
+    loadBundle().then(function () { if (cur === '#practice') drawScenes(); });   // always after this page is built (a resolved promise still waits for it), so the list sits above the privacy line
     var open = openRecords(ST); if (open.length) { var s = part('lp-onmind', 'Open in Practice'); var ul = el('ul', 'lp-list'); open.forEach(function (r) { var li = el('li'); li.appendChild(el('span', 'lp-kind', ROOM[r.type])); li.appendChild(link(hrefFor(r), shortT(r, 90))); li.appendChild(el('span', 'lp-meta', stateWords(r))); ul.appendChild(li); }); s.appendChild(ul); pl.appendChild(s); }
     var n = part('lp-note'); n.appendChild(el('p', 'lp-hint', 'Practice here is general thinking support. For legal, medical, money or safety decisions, use it to prepare questions for a qualified person, not to replace one.')); safetyNote(n); pr.appendChild(n);
     privacyLine(pl);
@@ -789,7 +878,9 @@
     } else if (r.type === 'experiment') {
       add('Question', d.question); add('Action', d.action); add('Prediction', d.prediction); add('Time', d.minutes ? d.minutes + ' minutes' : ''); add('Evidence to look for', d.evidence); add('Look back on', d.reviewOn); add('Why I chose not to', d.declineWhy); add('What happened', d.happened); add('Unexpected', d.surprise); add('Confidence', d.confidence); add('Conclusion', d.conclusion); add('Still open', d.open); add('Principle', d.principle);
     } else if (r.type === 'case') {
-      add('Scene', 'The stuck colleague (fictional)'); (d.attempts || []).forEach(function (a, i) { add('Attempt ' + (i + 1), (CASE.choices.filter(function (c) { return c.id === a.choice; })[0] || { label: 'My own response' }).label + (a.own ? '\n' + a.own : '') + (a.missing ? '\nMissing information: ' + a.missing : '')); });
+      var sc = CASES[sceneOf(r)];   // v7: the scene this practice was saved in; if it is no longer on the site, the student's own words are still all here
+      add('Scene', sc ? sc.title + ' (fictional)' : (r.title || 'A practice scene') + ' (fictional; this scene is no longer on the site)');
+      (d.attempts || []).forEach(function (a, i) { add('Attempt ' + (i + 1), ((sc && sc.choices.filter(function (c) { return c.id === a.choice; })[0]) || { label: sc || a.choice === 'own' ? 'My own response' : 'Approach ' + a.choice }).label + (a.own ? '\n' + a.own : '') + (a.missing ? '\nMissing information: ' + a.missing : '')); });
       if (d.rubric) add('Self-check', RUBRIC.map(function (k) { return k + ': ' + (['not yet', 'partly', 'clearly'][+d.rubric[k]] || '-'); }).join(', '));
     } else { add('Text', d.text); add('Question', d.question); add('Why', d.why); }
     return L.join('\n');
@@ -811,17 +902,39 @@
     ],
     rubric: [['clarity', 'Clarity', 'I named the objective and the deadline.'], ['evidence', 'Evidence', 'I found out what was already tried before deciding.'], ['listening', 'Listening', 'I made room for the other person to explain.'], ['alternatives', 'Alternatives', 'I considered more than one way to respond.']]
   };
-  function pageCase(id) {
-    var r = id ? find(id) : null;
-    if (id && !r) { frame('Case Theatre', 'This practice is not here', 'It may have been deleted, or saved in a different browser.'); rootEl.appendChild(link('#case-stuck-colleague', 'Start the scene', 'btn')); return; }
-    frame('Practice \u00b7 Case Theatre', CASE.title, null, { saved: !!r, art: 'case', col1: true, docTitle: 'Case Theatre: ' + CASE.title });
-    var hd = rootEl.querySelector('.lp-head'); hd.insertBefore(el('p', 'lp-plate', CASE.plate), hd.querySelector('h1'));
-    var fic = el('p', 'lp-fiction'); fic.appendChild(el('b', null, 'Fictional practice scene. ')); fic.appendChild(tn(T('Written by the Stand Up team to practice judgment. It is not one of José\u2019s teachings, and Sam is not a real person.'))); rootEl.querySelector('.lp-head').appendChild(fic);
-    var sc = part('lp-scene'); CASE.scene.forEach(function (p, i) { sc.appendChild(el('p', 'lp-read' + (i === 0 ? ' lp-lead' : ''), p)); });
+  /* v7 (O06): the scene registry. The built-in scene is always here and cannot be replaced; loadBundle() adds approved bundle scenes (null prototype: no inherited keys) */
+  var CASES = Object.create(null); CASES['stuck-colleague'] = CASE;
+  /* a saved practice whose scene is no longer on the site (retired, rolled back, or the bundle is missing): the student's own words are all shown, nothing is dropped */
+  function pageCaseGone(r) {
+    frame('Practice · Case Theatre', r.title || 'A practice scene', 'This scene is not available any more. Your own attempts and notes are kept below, exactly as you wrote them.', { saved: true, art: 'case', col1: true, docTitle: 'Case Theatre' });
+    var kept = part('lp-attempts lp-gone', 'Your attempts'), ol = el('ol', 'lp-list');
+    (r.data.attempts || []).forEach(function (a) { var li = el('li'); li.appendChild(el('span', null, a.choice === 'own' ? 'My own response' : 'Approach ' + a.choice)); if (a.own) li.appendChild(el('span', 'lp-meta', a.own)); if (a.missing) li.appendChild(el('span', 'lp-meta', 'Missing information: ' + a.missing)); ol.appendChild(li); });
+    if (ol.firstChild) kept.appendChild(ol); else kept.appendChild(el('p', 'lp-empty', 'No attempts were saved in this practice.'));
+    var a = el('div', 'lp-actions'); a.appendChild(link('#practice', 'Open Practice', 'btn ghost')); kept.appendChild(a);
+    var f = el('div', 'lp-foot'); f.appendChild(button('Download this practice (.txt)', 'lp-link', function () { download('stand-up-practice.txt', recordText(r), 'text/plain'); })); f.appendChild(deleteBtn(r)); rootEl.appendChild(f);
+    privacyLine();
+  }
+  function pageCase(sceneId, id) {
+    var r = id ? find(id) : null; if (r && r.type !== 'case') r = null;
+    if (r) sceneId = sceneOf(r);   // a saved practice always opens in the scene it was saved in
+    var sc = CASES[sceneId], base = '#case-' + sceneId, here = cur;
+    if (!sc && !bundleDone) { clear(rootEl); savedEl = null; rootEl.appendChild(el('p', 'lp-hint', 'Opening the scene…')); loadBundle().then(function () { if (cur === here) room(here.slice(1)); }); return; }
+    if (id && !r) { frame('Case Theatre', 'This practice is not here', 'It may have been deleted, or saved in a different browser.'); rootEl.appendChild(link(sc ? base : '#practice', sc ? 'Start the scene' : 'Open Practice', 'btn')); return; }
+    if (!sc && r) return pageCaseGone(r);
+    if (!sc) { frame('Case Theatre', 'This scene is not available', 'It may have been retired. The other scenes are in Practice.'); rootEl.appendChild(link('#practice', 'Open Practice', 'btn')); return; }
+    var B = sc.bundle === true;
+    frame('Practice · Case Theatre', sc.title, null, { saved: !!r, art: 'case', col1: true, docTitle: 'Case Theatre: ' + sc.title });
+    var hd = rootEl.querySelector('.lp-head'); if (sc.plate) hd.insertBefore(el('p', 'lp-plate', sc.plate), hd.querySelector('h1'));
+    var fic = el('p', 'lp-fiction'), FP = 'Fictional practice scene';
+    if (!B) { fic.appendChild(el('b', null, 'Fictional practice scene. ')); fic.appendChild(tn(T('Written by the Stand Up team to practice judgment. It is not one of José’s teachings, and Sam is not a real person.'))); }
+    else if (sc.disclosure.indexOf(FP) === 0) { fic.appendChild(el('b', null, FP)); fic.appendChild(tn(sc.disclosure.slice(FP.length))); }   // the bundle's own disclosure, always drawn (required for a fictional item)
+    else { fic.appendChild(el('b', null, FP + '. ')); fic.appendChild(tn(sc.disclosure)); }
+    hd.appendChild(fic);
+    var scn = part('lp-scene'); sc.scene.forEach(function (p, i) { scn.appendChild(el('p', 'lp-read' + (i === 0 ? ' lp-lead' : ''), p)); });
     var attempts = r ? (r.data.attempts || []) : [];
-    if (attempts.length) { var hs = part('lp-attempts', 'Your attempts so far'); var ul = el('ol', 'lp-list'); attempts.forEach(function (a) { var c = CASE.choices.filter(function (x) { return x.id === a.choice; })[0]; ul.appendChild(el('li', null, (c ? c.label : 'My own response: ' + a.own))); }); hs.appendChild(ul); }
+    if (attempts.length) { var hs = part('lp-attempts', 'Your attempts so far'); var ul = el('ol', 'lp-list'); attempts.forEach(function (a) { var c = sc.choices.filter(function (x) { return x.id === a.choice; })[0]; ul.appendChild(el('li', null, (c ? c.label : 'My own response: ' + a.own))); }); hs.appendChild(ul); }
     var pick = part('lp-pick'); var picked = '', own = null;
-    var fs = radios(CASE.ask, 'case-pick', CASE.choices.map(function (c) { return [c.id, c.label]; }).concat([['own', 'Something else. I\u2019ll write my own response.']]), '', function (v) { picked = v; ownW.hidden = v !== 'own'; if (v === 'own') own.focus(); }, 'lp-cards');
+    var fs = radios(sc.ask, 'case-pick', sc.choices.map(function (c) { return [c.id, c.label]; }).concat([['own', 'Something else. I’ll write my own response.']]), '', function (v) { picked = v; ownW.hidden = v !== 'own'; if (v === 'own') own.focus(); }, 'lp-cards');
     pick.appendChild(fs);
     var ownW = el('div', 'lp-field'); ownW.hidden = true; var ol = el('label', null, 'Your response'); ol.setAttribute('for', 'case-own'); ownW.appendChild(ol); own = el('textarea'); own.id = 'case-own'; own.rows = 3; own.maxLength = MAXS; ownW.appendChild(own); pick.appendChild(ownW);
     var err = errorBox(); pick.appendChild(err);
@@ -831,7 +944,7 @@
       if (picked === 'own' && !own.value.trim()) { sayError(err, 'Write your response first.'); own.focus(); return; }
       err.hidden = true;
       if (r) r = find(r.id) || r;
-      if (!r) { r = create('case', CASE.title, null, { scene: CASE.id, attempts: [] }); history.replaceState(null, '', '#case-stuck-colleague-' + r.id); cur = '#case-stuck-colleague-' + r.id; }
+      if (!r) { r = create('case', sc.title, null, { scene: sc.id, attempts: [] }); history.replaceState(null, '', base + '-' + r.id); cur = base + '-' + r.id; }
       r.data.attempts = (r.data.attempts || []).concat([{ choice: picked === 'own' ? 'own' : picked, own: picked === 'own' ? own.value.slice(0, MAXS) : '', missing: '', at: nowISO() }]).slice(-12);
       if (r.state !== 'started') { if (canMove('case', r.state, 'started')) move(r, 'started'); }
       touch(r); persist(); fs.classList.add('lp-decided'); drawOutcome();
@@ -839,7 +952,7 @@
     pick.appendChild(out);
     function drawOutcome() {
       clear(out); seeBtn.className = 'btn ghost';   // one filled action at a time: once the outcome shows, the next step leads
-      var a = r.data.attempts[r.data.attempts.length - 1], c = CASE.choices.filter(function (x) { return x.id === a.choice; })[0];
+      var a = r.data.attempts[r.data.attempts.length - 1], c = sc.choices.filter(function (x) { return x.id === a.choice; })[0];
       var box = el('div', 'lp-panel'); out.appendChild(box);
       box.appendChild(el('h2', 'lp-h3', 'What this approach does'));
       if (c) { [['Protects', c.protects], ['Puts at risk', c.risks], ['Still unknown', c.unknown]].forEach(function (x) { var p = el('p'); p.appendChild(el('b', null, x[0] + ': ')); p.appendChild(tn(x[1])); box.appendChild(p); }); }
@@ -847,16 +960,20 @@
       box.appendChild(el('p', 'lp-hint', 'There is no single right answer in this scene. These are plausible effects, not predictions about a real person.'));
       var mw = el('div', 'lp-field'); var ml = el('label', null, 'What information is missing before you could be sure?'); ml.setAttribute('for', 'case-miss'); mw.appendChild(ml); var mt = el('textarea'); mt.id = 'case-miss'; mt.rows = 2; mt.value = a.missing || ''; mt.addEventListener('input', function () { a.missing = mt.value.slice(0, MAXS); touch(r); soon(); }); mw.appendChild(mt); box.appendChild(mw);
       /* v5: the self-check is one optional fold, open by itself only on the first attempt */
-      var ckd = el('details', 'lp-setup lp-checkd'); ckd.open = r.data.attempts.length <= 1;
-      var cks = el('summary', null, 'Check your response (optional)'); cks.appendChild(el('span', 'lp-sub', 'Four short questions about what you did in this scene')); ckd.appendChild(cks);
-      var rb = el('div', 'lp-rubric lp-sentences'); ckd.appendChild(rb);
-      rb.appendChild(el('p', 'lp-hint', 'A check of observable choices in this scene, not a score of you. You can disagree with it.'));
       r.data.rubric = r.data.rubric || {};
-      CASE.rubric.forEach(function (k) { var row = el('div', 'lp-srow'); rb.appendChild(row); row.appendChild(radios(k[1] + ': ' + k[2], 'rb-' + k[0], [['0', 'Not yet'], ['1', 'Partly'], ['2', 'Clearly']], r.data.rubric[k[0]] || '', function (v) { r.data.rubric[k[0]] = v; touch(r); persist(); }, 'lp-seg')); });
-      box.appendChild(ckd);
+      if (sc.rubric.length) {
+        var ckd = el('details', 'lp-setup lp-checkd'); ckd.open = r.data.attempts.length <= 1;
+        var cks = el('summary', null, 'Check your response (optional)'); cks.appendChild(el('span', 'lp-sub', 'Four short questions about what you did in this scene')); ckd.appendChild(cks);
+        var rb = el('div', 'lp-rubric lp-sentences'); ckd.appendChild(rb);
+        rb.appendChild(el('p', 'lp-hint', 'A check of observable choices in this scene, not a score of you. You can disagree with it.'));
+        sc.rubric.forEach(function (k) { var row = el('div', 'lp-srow'); rb.appendChild(row); row.appendChild(radios(k[1] + ': ' + k[2], 'rb-' + k[0], [['0', 'Not yet'], ['1', 'Partly'], ['2', 'Clearly']], r.data.rubric[k[0]] || '', function (v) { r.data.rubric[k[0]] = v; touch(r); persist(); }, 'lp-seg')); });
+        if (sc.rubric.length !== 4) cks.lastChild.textContent = sc.rubric.length === 1 ? 'One short question about what you did in this scene' : ['Two', 'Three'][sc.rubric.length - 2] + ' short questions about what you did in this scene';
+        box.appendChild(ckd);
+      }
       var db = el('div', 'lp-debrief'); db.appendChild(el('h2', 'lp-h3', 'Related teaching'));
-      var rl = el('ul', 'lp-rel'); CASE.related.forEach(function (x) { var li = el('li'); li.appendChild(link(x.h, x.t, 'lp-rel-t')); li.appendChild(el('span', 'lp-rel-m', x.c + ' \u00b7 opens with \u201c' + x.q + '\u201d')); rl.appendChild(li); }); db.appendChild(rl);
-      box.appendChild(db);
+      var rl = el('ul', 'lp-rel'); db.appendChild(rl); box.appendChild(db);
+      if (!B) sc.related.forEach(function (x) { var li = el('li'); li.appendChild(link(x.h, x.t, 'lp-rel-t')); li.appendChild(el('span', 'lp-rel-m', x.c + ' · opens with “' + x.q + '”')); rl.appendChild(li); });
+      else { db.hidden = true; sceneLessons(sc).then(function (ls) { if (!ls.length) { db.remove(); return; } ls.forEach(function (x) { var li = el('li'); li.appendChild(link(x.h, x.t, 'lp-rel-t')); if (x.c) li.appendChild(el('span', 'lp-rel-m', x.c)); rl.appendChild(li); }); db.hidden = false; }); }   // title and course only: the bundle carries no "opens with" line, and an id not found is left out
       var act = el('div', 'lp-actions'); box.appendChild(act);
       act.appendChild(button('Try another approach', 'lp-link', function () { picked = ''; seeBtn.className = 'btn'; fs.classList.remove('lp-decided'); fs.querySelectorAll('input').forEach(function (i) { i.checked = false; }); own.value = ''; ownW.hidden = true; clear(out); fs.querySelector('input').focus(); }));
       act.appendChild(link('#field-from-' + r.id, 'Plan a real version of this', 'btn'));
@@ -1168,6 +1285,11 @@
     ['ctas']
   ];
   var VALUES = [['Curiosity over certainty.', 'The ability to ask better questions is often more valuable than the ability to defend an answer.'], ['Judgment over instruction.', 'We want people to learn how to think, not merely what to think.'], ['Courage with discernment.', 'Taking action matters, but so does understanding what is at stake, listening to others, and knowing when to reconsider.'], ['Accountability without shame.', 'Growth requires an honest relationship with our choices, our mistakes, and the things we have yet to understand.'], ['Character over appearances.', 'The kind of person we become matters as much as anything we accomplish.'], ['Contribution over comparison.', 'What we learn becomes more meaningful when it enables us to create something of value for others.'], ['Freedom to become.', 'Every student has the right to arrive at their own conclusions, define their own direction, and pursue a life that is genuinely theirs.']];
+  /* the honest line counts the practice scenes that are really on the site: "one practice scene" with the built-in only (the approved wording), the number otherwise */
+  function honest() {
+    var n = 1 + SCENES.length, w = n === 1 ? 'one practice scene' : (['two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][n - 2] || String(n)) + ' practice scenes';
+    return T('Today the school offers José\u2019s eight courses, a private Today page, a Decision Room, ' + w + ', a Field Studio and a Journal, all free and kept in your own browser. Live calls, community and smarter connections are part of the vision and are not open yet.');
+  }
   function pageAbout() {
     clear(rootEl); savedEl = null; if (sec) sec.setAttribute('data-title', 'About Standup');
     var open = el('header', 'ab-open');
@@ -1186,7 +1308,7 @@
       else if (b[0] === 'jose') { var f = el('figure', 'ab-jose'); var i2 = el('img'); i2.src = 'img/jose-2.jpg'; i2.alt = T('José writing in a notebook at a marble table in a cafe, a cup of coffee beside him.'); i2.loading = 'lazy'; i2.width = 1400; i2.height = 783; f.appendChild(i2); f.appendChild(el('figcaption', null, T('Portrait created with AI from a photo of José, with his agreement.'))); body.appendChild(f); }
       else if (b[0] === 'values') { var dl = el('dl', 'ab-values'); VALUES.forEach(function (v) { dl.appendChild(el('dt', null, v[0])); dl.appendChild(el('dd', null, v[1])); }); body.appendChild(dl); drawOnView(dl, 0.15); }
       else if (b[0] === 'close') body.appendChild(el('p', 'ab-close', b[1]));
-      else if (b[0] === 'ctas') { var c = el('div', 'lp-actions ab-ctas'); c.appendChild(link('#today', 'Begin your journey', 'btn')); c.appendChild(link('#courses', 'Explore the teachings', 'btn ghost')); body.appendChild(c); body.appendChild(el('p', 'lp-hint ab-honest', T('Today the school offers José\u2019s eight courses, a private Today page, a Decision Room, one practice scene, a Field Studio and a Journal, all free and kept in your own browser. Live calls, community and smarter connections are part of the vision and are not open yet.'))); }
+      else if (b[0] === 'ctas') { var c = el('div', 'lp-actions ab-ctas'); c.appendChild(link('#today', 'Begin your journey', 'btn')); c.appendChild(link('#courses', 'Explore the teachings', 'btn ghost')); body.appendChild(c); var hp = el('p', 'lp-hint ab-honest', honest()); body.appendChild(hp); loadBundle().then(function () { if (hp.isConnected) hp.textContent = honest(); }); }
     });
   }
 
@@ -1281,7 +1403,7 @@
   }
 
   /* ---------- router ---------- */
-  var RX = /^(today|practice|journal|about|reflect-new|decide-[a-z0-9-]+|case-stuck-colleague(-[a-z0-9]+)?|field-[a-z0-9-]+)$/;
+  var RX = /^(today|practice|journal|about|reflect-new|decide-[a-z0-9-]+|case-[a-z0-9-]+|field-[a-z0-9-]+)$/;
   function handles(h) { return RX.test(h) && (CONFIG.aboutPublic || h !== 'about'); }
   function navKey(h) { return /^(today)$/.test(h) ? 'today' : /^(journal|reflect-new)$/.test(h) ? 'journal' : h === 'about' ? 'about' : 'practice'; }
   var lastRoom = null;
@@ -1291,6 +1413,7 @@
     applyTheme(); sec.classList.toggle('lp-aboutmode', h === 'about'); document.body.classList.add('su-loopview'); document.body.classList.remove('lp-print-p'); document.body.classList.remove('lp-print-card'); themeToggle(); navHint(); footLink();
     var before = ST.records.length; ST.records = ST.records.filter(function (r) { return !((r.type === 'decision' || r.type === 'experiment') && r.v === 1 && r.state === FIRST[r.type] && cur !== hrefFor(r)); }); if (ST.records.length !== before) persist();   // untouched blank drafts are not kept
     var moved = lastRoom !== h; lastRoom = h;
+    if (CONFIG.bundle === true) loadBundle();   // v7: once per page load, the first time a school room is shown (lesson pages never ask for it)
     room(h); navDue();
     /* v5: a 150 ms crossfade from the page colour when you move between rooms (CSS plays it only when motion is allowed; a redraw in the same room does not replay it) */
     if (moved && rootEl) { rootEl.classList.remove('lp-room'); void rootEl.offsetWidth; rootEl.classList.add('lp-room'); }
@@ -1304,14 +1427,17 @@
     if (h === 'decide-new') { var r = create('decision', '', null, {}); return location.replace('#decide-' + r.id); }
     if (h.indexOf('decide-from-') === 0) { var src = sourceFromHash(h, 'decide-from-'); if (!src) return location.replace('#decide-new'); clear(rootEl); rootEl.appendChild(el('p', 'lp-hint', 'Opening the Decision Room\u2026')); return newWithSource('decision', src, function (s) { var r2 = create('decision', '', s, {}); location.replace('#decide-' + r2.id); }); }
     if (h.indexOf('decide-') === 0) return pageDecision(h.slice(7));
-    if (h === 'case-stuck-colleague') return pageCase(null);
-    if (h.indexOf('case-stuck-colleague-') === 0) return pageCase(h.slice(21));
+    if (h.indexOf('case-') === 0) return caseRoute(h.slice(5));
     if (h === 'field-new') { var f = create('experiment', '', null, {}); return location.replace('#field-' + f.id); }
     if (h.indexOf('field-from-') === 0) {
       var rest = h.slice(11);
       if (/^lesson-/.test(rest)) return newWithSource('experiment', '#' + rest, function (s) { var f2 = create('experiment', '', s, {}); location.replace('#field-' + f2.id); });
       var o = find(rest); if (!o) return location.replace('#field-new');
       var data = { fromId: o.id };
+      if (o.type === 'case' && sceneOf(o) !== 'stuck-colleague') {   // v7: a bundle scene has no built-in follow-up, so the question is a neutral one and the action is the student's to write
+        clear(rootEl); rootEl.appendChild(el('p', 'lp-hint', 'Opening the Field Studio\u2026'));
+        return loadBundle().then(function () { return sceneLessons(CASES[sceneOf(o)]); }).then(function (ls) { var q = 'What happens if I try this in a real situation?'; var f4 = create('experiment', q, o.source || (ls[0] ? { href: ls[0].h, title: ls[0].t, course: ls[0].c } : null), { fromId: o.id, question: q }); location.replace('#field-' + f4.id); });
+      }
       if (o.type === 'case') { data.question = 'What happens if I ask before I step in?'; data.action = 'At the next suitable conversation, ask what they have already tried, listen without interrupting, then agree a time to check in.'; }
       if (o.type === 'decision') { data.question = o.data.question ? 'Testing my decision: ' + o.data.question.slice(0, 200) : ''; data.prediction = o.data.prediction || ''; }
       var f3 = create('experiment', data.question || '', o.source || (o.type === 'case' ? { href: CASE.related[0].h, title: CASE.related[0].t, course: CASE.related[0].c } : null), data);
@@ -1319,8 +1445,17 @@
     }
     if (h.indexOf('field-') === 0) return pageField(h.slice(6));
   }
+  /* v7: #case-<scene> starts that scene; #case-<scene>-<record id> reopens a saved practice. An exact scene id wins; then a record that exists (or a known scene
+     with a missing record: "This practice is not here"); anything else is an unknown scene, which waits for the bundle and then says it is not available.
+     The legacy #case-stuck-colleague and #case-stuck-colleague-<id> links keep their meaning (no bundle scene may start with "stuck-colleague"). */
+  function caseRoute(rest) {
+    if (CASES[rest]) return pageCase(rest, null);
+    var m = /^(.+)-([a-z0-9]+)$/.exec(rest);
+    if (m && (CASES[m[1]] || find(m[2]))) return pageCase(m[1], m[2]);
+    return pageCase(rest, null);
+  }
   function leave() { if (saveTimer) persist(); var tst = $('lp-undo'); if (tst) tst.classList.remove('on'); cur = null;   // an Undo must not outlive the room it belongs to
    lastRoom = null; document.body.classList.remove('su-loopview'); navDue(); }
   navHint(); footLink(); themeToggle(); navDue();   // the same header (hint, menu, due dot) and one-row footer on lesson pages as in the school
-  window.SULoop = { key: LKEY, handles: handles, show: show, leave: leave, navKey: navKey, applyPanel: applyPanel, setAtlas: setAtlas, clean: clean, reload: function () { ST = loadStore(); }, core: Core };
+  window.SULoop = { key: LKEY, handles: handles, show: show, leave: leave, navKey: navKey, applyPanel: applyPanel, setAtlas: setAtlas, scenes: function () { return loadBundle().then(function () { return SCENES.slice(); }); }, clean: clean, reload: function () { ST = loadStore(); }, core: Core };
 })();
