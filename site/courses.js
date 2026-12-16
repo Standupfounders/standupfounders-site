@@ -1,6 +1,28 @@
 /* Stand Up Founders: courses, modules and lessons. Progress stays in this browser. */
 (function () {
   'use strict';
+  /* O01 speed. This file runs first of the three scripts, before site.json is asked for.
+     1) On #today, start the Today painting now (same files and sizes as living.js picture('today'), ART.today), so it no longer waits for all three scripts and site.json.
+     2) On any page but home, stop the home painting, which is hidden there; it comes back when the student opens home. */
+  (function () {
+    try {
+      var h = location.hash || '#home';
+      if (h === '#today') {
+        var l = document.createElement('link'); l.rel = 'preload'; l.as = 'image'; l.type = 'image/webp';
+        l.setAttribute('imagesrcset', 'img/lite/sm/module-m-c16.webp 800w, img/lite/module-m-c16.webp 1200w'); l.setAttribute('imagesizes', '100vw'); l.setAttribute('fetchpriority', 'high');
+        document.head.appendChild(l);
+      }
+      if (h !== '#home') {
+        var fig = document.querySelector('section[data-view="home"] figure.paint'), so = fig && fig.querySelector('source'), im = fig && fig.querySelector('img');
+        if (so && im) {
+          var ss = so.getAttribute('srcset'), src = im.getAttribute('src');
+          so.removeAttribute('srcset'); im.removeAttribute('src');
+          var back = function () { if ((location.hash || '#home') !== '#home') return; window.removeEventListener('hashchange', back); so.setAttribute('srcset', ss); im.setAttribute('src', src); };
+          window.addEventListener('hashchange', back);
+        }
+      }
+    } catch (e) {}
+  })();
   /* Pictures load only when they come near the screen. Pictures in a view that is not shown (display:none) never intersect,
      so they never load until that view opens. Without IntersectionObserver they load at once, as before. */
   var suIO = ('IntersectionObserver' in window) ? new IntersectionObserver(function (es) {
