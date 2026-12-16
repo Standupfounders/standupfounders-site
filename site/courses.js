@@ -15,11 +15,77 @@
     if (!suIO) return suLoadImg(im, src);
     im.setAttribute('data-su-src', src || ''); suIO.observe(im);
   };
-  /* One fetch per JSON file, shared by every script that asks for it (the course files were fetched twice). */
+  /* U06: every request gives up after SU_WAIT ms with no progress (no answer, or no new bytes while the body arrives), so a stalled
+     network ends in a calm message with a Try again button instead of "Loading..." forever. A slow but moving download is not cut off.
+     This only reads files; nothing here touches localStorage or sessionStorage. */
+  var SU_WAIT = 12000;
+  function suGet(url, opt) {   // -> Promise<ArrayBuffer>; err.suTimeout / err.suOffline / err.suStatus tell the message what went wrong
+    return new Promise(function (res, rej) {
+      var ac = typeof AbortController === 'function' ? new AbortController() : null, t = null, over = false;
+      function fail(e) { if (over) return; over = true; clearTimeout(t); if (!e || typeof e !== 'object') e = new Error(String(e)); if (!e.suTimeout && !e.suStatus && navigator.onLine === false) e.suOffline = true; rej(e); }
+      function arm() { clearTimeout(t); t = setTimeout(function () { var e = new Error(url + ' timed out'); e.suTimeout = true; fail(e); try { if (ac) ac.abort(); } catch (x) {} }, SU_WAIT); }
+      var o = {}; if (opt) for (var k in opt) if (Object.prototype.hasOwnProperty.call(opt, k)) o[k] = opt[k]; if (ac) o.signal = ac.signal;
+      arm();
+      fetch(url, o).then(function (r) {
+        if (!r.ok) { var e = new Error(url + ' ' + r.status); e.suStatus = r.status; throw e; }
+        if (over) return null; arm();
+        if (!(r.body && typeof r.body.getReader === 'function')) return r.arrayBuffer();
+        var rd = r.body.getReader(), parts = [], n = 0;
+        return (function pump() {
+          return rd.read().then(function (x) {
+            if (over) { try { rd.cancel(); } catch (y) {} return null; }
+            if (x.done) { var u = new Uint8Array(n), at = 0; parts.forEach(function (p) { u.set(p, at); at += p.byteLength; }); return u.buffer; }
+            arm(); parts.push(x.value); n += x.value.byteLength; return pump();
+          });
+        })();
+      }).then(function (buf) { if (over) return; over = true; clearTimeout(t); res(buf); }, fail);
+    });
+  }
+  window.suFetchBytes = suGet;
+  /* One fetch per JSON file, shared by every script that asks for it (the course files were fetched twice). A failed or timed-out fetch is forgotten, so Try again asks again. */
   var suJSONCache = {};
   window.suFetchJSON = function (url) {
-    if (!suJSONCache[url]) { suJSONCache[url] = fetch(url).then(function (r) { if (!r.ok) throw new Error(url + ' ' + r.status); return r.text(); }); suJSONCache[url].catch(function () { delete suJSONCache[url]; }); }
+    if (!suJSONCache[url]) { suJSONCache[url] = suGet(url).then(function (b) { return new TextDecoder('utf-8').decode(b); }); suJSONCache[url].catch(function () { delete suJSONCache[url]; }); }
     return suJSONCache[url].then(function (t) { return JSON.parse(t); });
+  };
+  /* U06: the words for a failed load. what = 'This lesson', 'The courses'... It always says saved work is safe, because it is: a failed load never writes storage. */
+  window.suFailWords = function (e, what) {
+    var w = what || 'This page', lw = w.charAt(0).toLowerCase() + w.slice(1);
+    var why = (e && e.suOffline) || navigator.onLine === false ? 'You seem to be offline, so ' + lw + ' could not load.'
+      : e && e.suTimeout ? w + ' is taking too long to load. The connection may be slow.'
+      : e && e.suStatus === 404 ? w + ' could not be found.'
+      : w + ' did not load. The connection may have dropped.';
+    return why + ' Nothing you saved is lost.';
+  };
+  /* U06: a loading line that turns into a calm message with a real Try again button. One live region (role=status) from start to end,
+     so a screen reader hears the slow-network line, the failure and each retry. opts: loading, what, run() -> Promise, done(data, retried),
+     words(e), failed (an error: start in the failed state without a first request), cls / pCls / btnCls (all optional).
+     If the box has left the page when the answer comes, nothing happens.
+     Focus: a failure on first load does not move focus (the message is announced); after Try again, focus stays on the button while it works,
+     a second failure keeps it there, and a success hands focus to done(..., true). */
+  window.suLoader = function (opts) {
+    var box = document.createElement('div'); box.className = 'su-load' + (opts.cls ? ' ' + opts.cls : ''); box.setAttribute('role', 'status'); box.setAttribute('aria-live', 'polite');
+    var p = document.createElement('p'); p.className = opts.pCls == null ? 'muted' : opts.pCls; box.appendChild(p);
+    var b = null, slow = null, tries = 0, busy = false;
+    function go(fromBtn) {
+      tries++; busy = true;
+      p.textContent = tries > 1 ? 'Trying again…' : opts.loading;
+      if (b) { b.textContent = 'Trying again…'; b.setAttribute('aria-disabled', 'true'); }
+      clearTimeout(slow); slow = setTimeout(function () { if (busy && box.isConnected) p.textContent = 'Still loading. The connection seems slow.'; }, 5000);
+      Promise.resolve().then(opts.run).then(function (d) {
+        busy = false; clearTimeout(slow); if (!box.isConnected) return;
+        opts.done(d, fromBtn);
+      }, function (e) { busy = false; clearTimeout(slow); if (box.isConnected) failed(e, fromBtn); });
+    }
+    function failed(e, fromBtn) {
+      box.classList.add('su-failed');
+      p.textContent = (tries > 1 ? 'Still not loading. ' : '') + (opts.words ? opts.words(e) : window.suFailWords(e, opts.what));
+      if (!b) { b = document.createElement('button'); b.type = 'button'; b.className = opts.btnCls || 'btn ghost su-retry'; b.addEventListener('click', function () { if (!busy) go(true); }); box.appendChild(b); }
+      b.textContent = 'Try again'; b.removeAttribute('aria-disabled');
+      if (fromBtn) { try { b.focus(); } catch (x) {} }
+    }
+    if (opts.failed) { tries = 1; failed(opts.failed, false); } else go(false);
+    return box;
   };
   var META = function (n) { var m = document.querySelector('meta[name="' + n + '"]'); return m ? m.getAttribute('content') : ''; };
   var SET = META('su-data-set') || 'placeholder';
@@ -368,7 +434,8 @@
   var searchIdx = null, searchLoading = null, searchN = 0;
   function loadSearch() {
     if (searchIdx) return Promise.resolve(searchIdx);
-    if (!searchLoading) searchLoading = fetch('search-index.json').then(function (r) { if (!r.ok) throw new Error('index'); return r.json(); }).then(function (a) { a.forEach(function (e) { e._t = e.t.toLowerCase(); e._l = (e.t + ' ' + e.m + ' ' + e.c + ' ' + e.x).toLowerCase(); }); searchIdx = a; return a; });
+    /* U06: through the shared fetch (12 s stall timeout, one request shared with Today); a failure is forgotten so the next try asks again */
+    if (!searchLoading) searchLoading = window.suFetchJSON('search-index.json').then(function (a) { a.forEach(function (e) { e._t = e.t.toLowerCase(); e._l = (e.t + ' ' + e.m + ' ' + e.c + ' ' + e.x).toLowerCase(); }); searchIdx = a; return a; }, function (e) { searchLoading = null; throw e; });
     return searchLoading;
   }
   function searchBox() {
@@ -376,15 +443,19 @@
     var lab = el('label', 'label', 'Search the lessons'); lab.setAttribute('for', id); wrap.appendChild(lab);
     var inp = el('input'); inp.type = 'search'; inp.id = id; inp.autocomplete = 'off'; inp.placeholder = 'Search lesson titles and text'; wrap.appendChild(inp);
     var st = el('p', 'muted small'); st.setAttribute('role', 'status'); st.setAttribute('aria-live', 'polite'); wrap.appendChild(st);
+    /* U06: when the index cannot load, a real Try again button; it puts focus back in the box and runs the same search again */
+    var again = el('button', 'btn ghost su-retry', 'Try again'); again.type = 'button'; again.hidden = true; wrap.appendChild(again);
+    again.addEventListener('click', function () { again.hidden = true; inp.focus(); st.textContent = 'Trying again\u2026'; show(inp.value); });
     var list = el('ol', 'results'); wrap.appendChild(list);
     var timer = null;
     function esc(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
     function show(q) {
       while (list.firstChild) list.removeChild(list.firstChild);
       var terms = q.toLowerCase().split(/\s+/).filter(function (t) { return t.length > 0; });
-      if (q.replace(/\s+/g, '').length < 2) { st.textContent = ''; return; }
+      if (q.replace(/\s+/g, '').length < 2) { st.textContent = ''; again.hidden = true; return; }
       loadSearch().then(function (idx) {
         if (inp.value !== q) return;
+        again.hidden = true;
         var hits = [];
         idx.forEach(function (e) { var sc = 0; for (var k = 0; k < terms.length; k++) { if (e._l.indexOf(terms[k]) < 0) return; sc += (e._t.indexOf(terms[k]) >= 0 ? 5 : 0) + 1; } hits.push({ e: e, sc: sc }); });
         hits.sort(function (a, b) { return b.sc - a.sc || (a.e.t < b.e.t ? -1 : 1); });
@@ -397,7 +468,7 @@
           if (at >= 0) { var s0 = Math.max(0, at - 60), snip = (s0 > 0 ? '…' : '') + h.e.x.slice(s0, at + 110) + '…'; var sp = el('p', 'small'); snip.split(rx).forEach(function (part, n) { if (n % 2) sp.appendChild(el('mark', null, part)); else if (part) sp.appendChild(document.createTextNode(part)); }); li.appendChild(sp); }
           list.appendChild(li);
         });
-      }).catch(function () { st.textContent = 'Search could not load. Check your connection and try again.'; });
+      }).catch(function (e) { if (inp.value !== q) return; st.textContent = window.suFailWords(e, 'Search'); again.hidden = false; });
     }
     inp.addEventListener('input', function () { clearTimeout(timer); var q = inp.value; timer = setTimeout(function () { show(q); }, 150); });
     return wrap;
@@ -705,7 +776,11 @@
     if (i.kind === 'level_check') { root.appendChild(el('p', 'lede small', i.idea)); levelCheckBody(c, m, i); }
     else if (i.lesson) {
       if (lessons[i.lesson]) lessonBody(c, m, i, lessons[i.lesson]);
-      else { var w = el('p', 'muted', 'Loading the lesson...'); root.appendChild(w); getData('lessons/' + i.lesson + '.json').then(function (L) { lessons[i.lesson] = L; render(); }).catch(function (e) { w.textContent = 'We could not load this lesson. Check your connection and try again.'; }); }
+      else {   /* U06: times out after 12 s of no progress, then a calm line and a Try again button (window.suLoader); a success after Try again puts focus on the lesson's heading */
+        root.appendChild(window.suLoader({ loading: 'Loading the lesson...', what: 'This lesson', cls: 'su-load-lesson',
+          run: function () { return getData('lessons/' + i.lesson + '.json'); },
+          done: function (L, retried) { lessons[i.lesson] = L; if (retried) forceFk = 'su-none'; render(); } }));
+      }
     } else {
       if (PUB && (i.kind === 'workshop' || i.video || i.video_soon)) { var wl = el('p', 'lede small', i.idea || ''); wl.style.marginTop = '24px'; root.appendChild(wl); }
       else {
@@ -1009,8 +1084,15 @@
   window.SUCourses = {
     show: function (h) {
       current = h; showing = true; root = document.getElementById('courses-root');
-      if (!ready) ready = boot();
-      ready.then(render).catch(function (e) { if (root) { clear(root); root.appendChild(el('p', 'note', (PUB ? 'We could not load the courses. Check your connection and try again.' : 'The courses did not load (' + e.message + ').'))); } });
+      /* U06: a failed boot is not kept: the next visit, or Try again, loads the course files again. While they load (or after they fail)
+         the view shows one loader line with a Try again button instead of an empty page. */
+      if (!ready || readySt === 'fail') startBoot();
+      if (readySt === 'ok' || !root) { ready.then(render).catch(function () {}); return; }
+      clear(root);
+      root.appendChild(window.suLoader({ loading: 'Loading the courses...', what: 'The courses',
+        words: PUB ? null : function (e) { return 'The courses did not load (' + ((e && e.message) || e) + ').'; },
+        run: function () { if (readySt === 'fail') startBoot(); return ready; },
+        done: function (x, retried) { if (retried) forceFk = 'su-none'; render(); } }));
     },
     leave: function () { showing = false; if (planOff) { planOff(); planOff = null; } },   // v5: also marks the courses view as not showing, so a late render() does nothing   // fix round 2: app.js calls this when the new view is not the courses view
     resume: resume,
@@ -1033,6 +1115,12 @@
       return null;
     }
   };
-  ready = boot(); ready.catch(function () {});
+  function startBoot() {   // U06: remembers whether the last boot worked, so a failed one can be run again
+    readySt = 'wait'; var r = boot(); ready = r;
+    r.then(function () { if (ready === r) readySt = 'ok'; }, function () { if (ready === r) readySt = 'fail'; });
+    return r;
+  }
+  var readySt = 'wait';
+  startBoot();
 })();
 

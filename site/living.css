@@ -1111,3 +1111,10 @@ body.inlesson #courses-root .stepnav.stepl .stepl-next{justify-self:end;text-ali
   .lp-door2 .lp-door-art{grid-column:2;grid-row:1 / span 2;aspect-ratio:1/1;width:72px}
 }
 #loop-root>.lp-pband,#loop-root>.lp-pickup{max-width:none!important;margin-left:0!important;margin-right:0!important}   /* the title band and the pick-up row share the doors' full width */
+/* U06: a load that is slow or fails. One calm line, then a real Try again button (courses.js suLoader; living.js retryBtn). Same tokens as .note and .btn. */
+.su-load{margin:20px 0}
+.su-load>p{margin:0}
+.su-load.su-failed{border:1px dashed var(--grey);padding:14px 16px}
+.su-load .su-retry,.searchbox .su-retry{margin-top:12px}
+.su-load-site{margin:56px 0 24px}
+.lp-related .lp-retry{margin-top:10px}

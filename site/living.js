@@ -205,7 +205,7 @@
      sha256 in data/bundle/manifest.json before they are parsed; no crypto.subtle (a non-https page) means no bundle scenes at all.
      index.json and manifest.json are revalidated on every visit; item files carry ?v=<version>, so a retire or rollback shows on the next visit. */
   var BUNDLE = 'data/bundle/', bundleP = null, bundleDone = false, SCENES = [];   // SCENES: bundle scene ids, in index order
-  function getBytes(p, opt) { return fetch(p, opt || {}).then(function (r) { if (!r.ok) throw new Error(p + ' ' + r.status); return r.arrayBuffer(); }); }
+  function getBytes(p, opt) { if (window.suFetchBytes) return window.suFetchBytes(p, opt || {}); return fetch(p, opt || {}).then(function (r) { if (!r.ok) throw new Error(p + ' ' + r.status); return r.arrayBuffer(); }); }   // U06: the shared fetch gives up after 12 s of no progress, so "Opening the scene..." cannot hang
   function parseBytes(buf) { return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(buf)); }
   function hexOf(buf) { return Array.prototype.map.call(new Uint8Array(buf), function (b) { return (b < 16 ? '0' : '') + b.toString(16); }).join(''); }
   function loadBundle() {
@@ -335,6 +335,9 @@
     if (undo) { var b = button('Undo', 'lp-undo-btn', function () { undo(); navDue(); t.classList.remove('on'); }); t.appendChild(b); }   // navDue: the due dot follows an Undo pressed in any room
     t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(function () { t.classList.remove('on'); }, undo ? 10000 : 4000);
   }
+  /* U06: a real Try again control for a failed load in a room. fn re-runs the load; the button is keyboard reachable (a <button>). */
+  function retryBtn(fn, cls) { var b = button('Try again', cls || 'lp-link lp-retry', function () { if (b.getAttribute('aria-disabled') === 'true') return; fn(b); }); return b; }
+  function failWords(e, what) { return window.suFailWords ? window.suFailWords(e, what) : what + ' did not load. Nothing you saved is lost.'; }
   function errorBox() { var p = el('p', 'lp-error'); p.setAttribute('role', 'alert'); p.hidden = true; return p; }
   function sayError(p, msg) {
     p.textContent = msg; p.hidden = false;
@@ -495,11 +498,21 @@
     /* v12 redesign 3: "Day one is the first entry." With nothing saved in this browser, today's question is the only first step: its button opens the answer inline */
     var first = !due && !ST.records.length;
     function answerCta() { return first ? firstAnswer(q, qact) : link('#reflect-new', 'Answer it in two lines', ansCls); }
-    getJSON(BASE + 'daily-questions.json').then(function (list) {
-      var d0 = list[dayNum(t) % list.length]; qh.textContent = d0.t; todayQ = d0;
-      qsrc.appendChild(tn('From the lesson ')); var a = link(d0.h, ''); lessonTitle(d0.h).then(function (x) { a.textContent = x ? x.title + ' (' + x.course + ')' : 'it comes from'; }); qsrc.appendChild(a);
-      qact.appendChild(answerCta()); if (!due) qact.appendChild(link(d0.h, 'Read the lesson', 'lp-link'));
-    }).catch(function () { qh.textContent = 'What is one decision in front of you this week?'; qsrc.textContent = 'The question list could not load, so this is a general prompt from the Stand Up team.'; qact.appendChild(answerCta()); });
+    (function loadQ(rb) {   // U06: on failure a general prompt stays usable, with a Try again button; a success after Try again puts focus on the question
+      getJSON(BASE + 'daily-questions.json').then(function (list) {
+        if (!qh.isConnected) return; clear(qsrc); clear(qact); qsrc.removeAttribute('role');
+        var d0 = list[dayNum(t) % list.length]; qh.textContent = d0.t; todayQ = d0;
+        qsrc.appendChild(tn('From the lesson ')); var a = link(d0.h, ''); lessonTitle(d0.h).then(function (x) { a.textContent = x ? x.title + ' (' + x.course + ')' : 'it comes from'; }); qsrc.appendChild(a);
+        qact.appendChild(answerCta()); if (!due) qact.appendChild(link(d0.h, 'Read the lesson', 'lp-link'));
+        if (rb) { qh.setAttribute('tabindex', '-1'); try { qh.focus(); } catch (x) {} }
+      }).catch(function (e) {
+        if (!qh.isConnected) return; clear(qsrc); clear(qact);
+        qh.textContent = 'What is one decision in front of you this week?';
+        qsrc.setAttribute('role', 'status'); qsrc.textContent = (rb ? 'Still not loading. ' : '') + failWords(e, 'Today\u2019s question') + ' Here is a general prompt from the Stand Up team.';
+        qact.appendChild(answerCta());
+        var b = retryBtn(function (bb) { bb.textContent = 'Trying again\u2026'; bb.setAttribute('aria-disabled', 'true'); loadQ(bb); }); qact.appendChild(b); if (rb) { try { b.focus(); } catch (x) {} }
+      });
+    })(null);
     if (first) return todayFirst(t);
 
     // next move
@@ -548,12 +561,13 @@
     var exf = anyLookBack() ? null : examplePair();   // v6: until the first real look-back, one clearly labelled made-up example shows what the loop leaves behind
 
     // from the lessons (label above the quote) + live status (truthful)
-    var fc = part('lp-calls', 'From the lessons');
+    var fc = part('lp-calls', 'From the lessons'); fc.hidden = true;   // U06: shown only once a quote is in it, so a slow, failed or empty about-jose.json never leaves an empty heading
     getJSON(BASE + 'about-jose.json').then(function (a) {
-      var qs = (a && a.quotes) || []; if (!qs.length) return; var x = qs[dayNum(t) % qs.length];
+      var qs = (a && a.quotes) || []; if (!qs.length) { if (fc.parentNode) fc.parentNode.removeChild(fc); return; } var x = qs[dayNum(t) % qs.length];
       var bq = el('blockquote', 'lp-quote'); bq.appendChild(el('p', null, x.t)); fc.appendChild(bq);
       var s = el('p', 'lp-src'); s.appendChild(tn(T('José, from the lesson '))); s.appendChild(link(x.h, x.title)); fc.appendChild(s);
-    }).catch(function () {});
+      fc.hidden = false;
+    }).catch(function () { if (fc.parentNode) fc.parentNode.removeChild(fc); });
     var lv = part('lp-live', 'Live sessions'); lv.appendChild(el('p', 'lp-hint', 'None are scheduled on this site yet. When the daily call opens here, its times will show in this spot.'));
 
     var grid = el('div', 'lp-today'), main = el('div', 'lp-main'), rail = el('aside', 'lp-rail'); rail.setAttribute('aria-label', 'Your work and the lessons');
@@ -704,7 +718,18 @@
     ta.addEventListener('input', function () { try { sessionStorage.setItem(draftKey, ta.value); } catch (e) {} });
     var err = errorBox(); s.appendChild(err);
     var q = null;
-    getJSON(BASE + 'daily-questions.json').then(function (list) { q = list[dayNum(t) % list.length]; qp.textContent = q.t; src.appendChild(tn('From the lesson ')); var a = link(q.h, 'that asks it'); lessonTitle(q.h).then(function (x) { if (x) a.textContent = x.title + ' (' + x.course + ')'; }); src.appendChild(a); }).catch(function () { qp.textContent = 'What is one decision in front of you this week?'; });
+    (function loadQ(rb) {   // U06: on failure a general prompt, a calm line and a Try again button; the draft in the box is never touched
+      getJSON(BASE + 'daily-questions.json').then(function (list) {
+        if (!qp.isConnected) return; clear(src); src.removeAttribute('role');
+        q = list[dayNum(t) % list.length]; qp.textContent = q.t; src.appendChild(tn('From the lesson ')); var a = link(q.h, 'that asks it'); lessonTitle(q.h).then(function (x) { if (x) a.textContent = x.title + ' (' + x.course + ')'; }); src.appendChild(a);
+        if (rb) { qp.setAttribute('tabindex', '-1'); try { qp.focus(); } catch (x) {} }
+      }).catch(function (e) {
+        if (!qp.isConnected) return; clear(src);
+        qp.textContent = 'What is one decision in front of you this week?';
+        src.setAttribute('role', 'status'); src.appendChild(tn((rb ? 'Still not loading. ' : '') + failWords(e, 'Today\u2019s question') + ' You can answer this general prompt instead. '));
+        var b = retryBtn(function (bb) { bb.textContent = 'Trying again\u2026'; bb.setAttribute('aria-disabled', 'true'); loadQ(bb); }); src.appendChild(b); if (rb) { try { b.focus(); } catch (x) {} }
+      });
+    })(null);
     var act = el('div', 'lp-actions'); s.appendChild(act);
     act.appendChild(button('Save to my Journal', 'btn', function () {
       var v = ta.value.trim(); if (!v) { sayError(err, 'Write something first, even one line. Or go back: nothing is saved until you press Save.'); ta.focus(); return; }
@@ -837,7 +862,7 @@
     b4.appendChild(field('What do you expect will happen?', 'Your prediction. You\u2019ll compare it with what actually happens.', 'textarea', r, 'prediction', { rows: 2 }));
     b4.appendChild(field('What would change your mind?', null, 'textarea', r, 'changeMind', { rows: 2 }));
     var rel = el('div', 'lp-related'); b4.appendChild(rel);
-    var relBtn = button('Find related lessons', 'btn ghost', function () {
+    var relBtn = button('Find related lessons', 'btn ghost', function findRel(ev, rb) {
       var text = [r.data.question, r.data.outcome, r.data.assumptions, r.data.unknowns].join(' ');
       clear(relOut); if (!tokens(text).length) { relOut.appendChild(el('p', 'lp-hint', 'Write a little about the decision first; lessons are matched on the words you use.')); return; }
       relOut.appendChild(el('p', 'lp-hint', 'Searching the lessons\u2026'));
@@ -846,7 +871,10 @@
         if (!hits.length) { relOut.appendChild(el('p', 'lp-hint', 'No lesson shares enough words with what you wrote. Try the Library search instead.')); return; }
         relOut.appendChild(el('p', 'lp-hint', T('Matched by shared words in what you wrote. A suggestion to read, not advice from José.')));
         var ul = el('ul', 'lp-list'); hits.forEach(function (x) { var li = el('li'); li.appendChild(link(x.href, x.title)); li.appendChild(el('span', 'lp-meta', x.course + ' \u00b7 ' + x.module + ' \u00b7 matches \u201c' + x.why.w + '\u201d')); li.appendChild(button(r.source && r.source.href === x.href ? 'Linked' : 'Link to this decision', 'lp-link', function () { r.source = { href: x.href, title: x.title, course: x.course }; touch(r); persist(); var hc = rootEl.querySelector('.lp-srcchip'); var np = sourceChip(r, hc.parentNode); hc.parentNode.replaceChild(np, hc); toast('Lesson linked.'); })); ul.appendChild(li); }); relOut.appendChild(ul);
-      }).catch(function () { clear(relOut); relOut.appendChild(el('p', 'lp-error', 'The lesson list could not load. Your decision is safe; try again when you are back online.')); });
+      }).catch(function (e) {   // U06: a calm line and a real Try again button; the decision itself is never touched
+        clear(relOut); relOut.appendChild(el('p', 'lp-error', (rb ? 'Still not loading. ' : '') + failWords(e, 'The lesson list').replace('Nothing you saved is lost.', 'Your decision is safe.')));
+        var b = retryBtn(function () { try { relBtn.focus(); } catch (x) {} findRel(null, true); }, 'btn ghost lp-retry'); relOut.appendChild(b); if (rb) { try { b.focus(); } catch (x) {} }
+      });
     });
     rel.appendChild(relBtn); var relOut = el('div'); relOut.setAttribute('aria-live', 'polite'); rel.appendChild(relOut);
     var b5 = block(right, 'dr-5', '5', 'Choose'); var chWrap = el('div'); b5.appendChild(chWrap);
