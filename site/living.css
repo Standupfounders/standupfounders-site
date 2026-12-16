@@ -295,7 +295,7 @@ details.lp-setup[open]{padding-bottom:24px}
 .lp-own{white-space:pre-wrap}
 .lp-prompts{font-family:var(--serif);font-size:1.2rem;line-height:1.6;padding-left:1.3em}
 .lp-sentences .lp-radios legend{font-family:var(--serif);font-weight:400;font-size:1.12rem;margin-bottom:6px}
-.lp-sentences .lp-seg .lp-opt span,.lp-sentences .lp-opt span{min-height:40px}
+.lp-sentences .lp-seg .lp-opt span,.lp-sentences .lp-opt span{min-height:44px}
 #loop-root .lp-sentences .lp-opt input:checked+span{background:transparent;color:inherit;border-color:var(--ink);box-shadow:inset 0 -3px 0 var(--metal)}
 /* Field Studio commit card */
 .lp-commit{border:1px solid var(--ink);padding:32px 34px;margin:24px auto 8px;background:rgba(255,255,255,.45)}

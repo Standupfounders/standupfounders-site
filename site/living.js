@@ -102,7 +102,7 @@
     if (r.type === 'decision' && Array.isArray(d.challenges)) { var cc = cleanChallenges(d.challenges); if (cc.length) o.data.challenges = cc; }   // R01 (M3): only what the student saved
     if (r.type === 'experiment' && Array.isArray(d.bounds)) o.data.bounds = d.bounds.slice(0, 4).map(function (b) { return b === true; });
     if (r.type === 'case') {
-      if (Array.isArray(d.attempts)) o.data.attempts = d.attempts.slice(0, 12).filter(function (x) { return x && typeof x === 'object'; }).map(function (x) { return { choice: str(x.choice, 20), own: str(x.own), missing: str(x.missing), say: str(x.say), at: str(x.at, 40) }; });
+      if (Array.isArray(d.attempts)) o.data.attempts = d.attempts.slice(0, 12).filter(function (x) { return x && typeof x === 'object'; }).map(function (x) { var o2 = { choice: str(x.choice, 20), own: str(x.own), missing: str(x.missing), say: str(x.say), at: str(x.at, 40) }; if (x.rb && typeof x.rb === 'object') { o2.rb = {}; RUBRIC.forEach(function (k) { if (['0', '1', '2'].indexOf(x.rb[k]) >= 0) o2.rb[k] = x.rb[k]; }); } return o2; });   // R02: each attempt keeps its own self-check
       if (d.rubric && typeof d.rubric === 'object') { o.data.rubric = {}; RUBRIC.forEach(function (k) { if (['0', '1', '2'].indexOf(d.rubric[k]) >= 0) o.data.rubric[k] = d.rubric[k]; }); }
     }
     if (r.type === 'decision' && typeof d.predAt === 'string' && /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(d.predAt)) o.data.predAt = d.predAt.slice(0, 40);   // R06: when the prediction was last changed (set by the site on every edit)
@@ -214,6 +214,25 @@
     c = c.filter(function (x) { return hidden.indexOf(x.key) < 0; });
     c.sort(function (a, b) { return b.score - a.score || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0); });
     return c;
+  }
+  /* ---------- R02: the rubric debrief, with the model off. Each attempt keeps its own self-check (attempt.rb); these pure helpers compare two. ---------- */
+  var RATE_WORD = ['Not yet', 'Partly', 'Clearly'];
+  function rateWord(v) { return ['0', '1', '2'].indexOf(v) >= 0 ? RATE_WORD[+v] : 'Not rated'; }
+  /* the attempt to compare with: the latest earlier attempt with a different approach, else the latest other attempt, else -1 */
+  function altAttempt(attempts, i) {
+    attempts = Array.isArray(attempts) ? attempts : []; if (i < 0 || i >= attempts.length) return -1;
+    var key = function (a) { return a.choice === 'own' ? 'own:' + (a.own || '') : a.choice; }, k;
+    for (k = attempts.length - 1; k >= 0; k--) if (k !== i && key(attempts[k]) !== key(attempts[i])) return k;
+    for (k = attempts.length - 1; k >= 0; k--) if (k !== i) return k;
+    return -1;
+  }
+  /* rubric [[id, label, descriptor]...], attempts, this index, other index -> one row per criterion, in rubric order */
+  function compareAttempts(rubric, attempts, i, j) {
+    var A = (attempts && attempts[i] && attempts[i].rb) || {}, B = (attempts && attempts[j] && attempts[j].rb) || {};
+    return (rubric || []).map(function (k) {
+      var a = ['0', '1', '2'].indexOf(A[k[0]]) >= 0 ? A[k[0]] : '', b = ['0', '1', '2'].indexOf(B[k[0]]) >= 0 ? B[k[0]] : '';
+      return { id: k[0], label: k[1], mine: a, other: b, mineWord: rateWord(a), otherWord: rateWord(b), change: !a || !b ? 'unrated' : a === b ? 'same' : +a > +b ? 'higher' : 'lower' };
+    });
   }
   function ics(id, date, summary) {
     var d = date.replace(/-/g, ''), e = addDays(date, 1).replace(/-/g, ''), now = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
@@ -376,7 +395,7 @@
     }
     return { list: list, include: include, exclude: exclude, edit: edit, revokeAll: revokeAll, 'delete': del, forRequest: forRequest };
   }
-  var Core = { LKEY: LKEY, CKEY: CKEY, CDAYS: CDAYS, cfresh: cfresh, cclean: cclean, contextStore: contextStore, ctxOrigin: ctxOrigin, suggestPrinciples: suggestPrinciples, manualText: manualText, evidenceKind: evidenceKind, stampFirst: stampFirst, HCAP: HCAP, shareKind: shareKind, shareFilter: shareFilter, fresh: fresh, clean: clean, cleanRecord: cleanRecord, canMove: canMove, recommend: recommend, matchLessons: matchLessons, tokens: tokens, addDays: addDays, ymd: ymd, dayNum: dayNum, uid: uid, ics: ics, openRecords: openRecords, TRANS: TRANS, FIRST: FIRST, sceneOf: sceneOf, caseHref: caseHref, sceneIdOf: sceneIdOf, bundleRows: bundleRows, bundleScene: bundleScene, CHALLENGE: CHALLENGE, challengeOf: challengeOf, challengeCredit: challengeCredit, assumptionList: assumptionList, challengeRows: challengeRows, saveChallenge: saveChallenge, removeChallenge: removeChallenge };
+  var Core = { rateWord: rateWord, altAttempt: altAttempt, compareAttempts: compareAttempts, RUBRIC: RUBRIC, LKEY: LKEY, CKEY: CKEY, CDAYS: CDAYS, cfresh: cfresh, cclean: cclean, contextStore: contextStore, ctxOrigin: ctxOrigin, suggestPrinciples: suggestPrinciples, manualText: manualText, evidenceKind: evidenceKind, stampFirst: stampFirst, HCAP: HCAP, shareKind: shareKind, shareFilter: shareFilter, fresh: fresh, clean: clean, cleanRecord: cleanRecord, canMove: canMove, recommend: recommend, matchLessons: matchLessons, tokens: tokens, addDays: addDays, ymd: ymd, dayNum: dayNum, uid: uid, ics: ics, openRecords: openRecords, TRANS: TRANS, FIRST: FIRST, sceneOf: sceneOf, caseHref: caseHref, sceneIdOf: sceneIdOf, bundleRows: bundleRows, bundleScene: bundleScene, CHALLENGE: CHALLENGE, challengeOf: challengeOf, challengeCredit: challengeCredit, assumptionList: assumptionList, challengeRows: challengeRows, saveChallenge: saveChallenge, removeChallenge: removeChallenge };
   if (typeof module !== 'undefined' && module.exports) { module.exports = Core; return; }
 
   /* ---------------- browser part ---------------- */
@@ -1289,8 +1308,8 @@
     } else if (r.type === 'case') {
       var sc = CASES[sceneOf(r)];   // v7: the scene this practice was saved in; if it is no longer on the site, the student's own words are still all here
       add('Scene', sc ? sc.title + ' (fictional)' : (r.title || 'A practice scene') + ' (fictional; this scene is no longer on the site)');
-      (d.attempts || []).forEach(function (a, i) { add('Attempt ' + (i + 1), ((sc && sc.choices.filter(function (c) { return c.id === a.choice; })[0]) || { label: sc || a.choice === 'own' ? 'My own response' : 'Approach ' + a.choice }).label + (a.own ? '\n' + a.own : '') + (a.say ? '\nFirst sentence I would say: ' + a.say : '') + (a.missing ? '\nMissing information: ' + a.missing : '')); });
-      if (d.rubric) add('Self-check', RUBRIC.map(function (k) { return k + ': ' + (['not yet', 'partly', 'clearly'][+d.rubric[k]] || '-'); }).join(', '));
+      (d.attempts || []).forEach(function (a, i) { add('Attempt ' + (i + 1), ((sc && sc.choices.filter(function (c) { return c.id === a.choice; })[0]) || { label: sc || a.choice === 'own' ? 'My own response' : 'Approach ' + a.choice }).label + (a.own ? '\n' + a.own : '') + (a.say ? '\nFirst sentence I would say: ' + a.say : '') + (a.missing ? '\nMissing information: ' + a.missing : '') + (a.rb && Object.keys(a.rb).length ? '\nSelf-check (criteria written by the Stand Up team): ' + RUBRIC.filter(function (k) { return a.rb[k]; }).map(function (k) { return k + ': ' + rateWord(a.rb[k]).toLowerCase(); }).join(', ') : '')); });
+      if (d.rubric && !(d.attempts || []).some(function (a) { return a.rb && Object.keys(a.rb).length; })) add('Self-check', RUBRIC.map(function (k) { return k + ': ' + (['not yet', 'partly', 'clearly'][+d.rubric[k]] || '-'); }).join(', '));
     } else { add('Text', d.text); add('Question', d.question); add('Why', d.why); }
     return L.join('\n');
   }
@@ -1318,7 +1337,7 @@
   function pageCaseGone(r) {
     frame('Practice · Case Theatre', r.title || 'A practice scene', 'This scene is not available any more. Your own attempts and notes are kept below, exactly as you wrote them.', { saved: true, art: 'case', col1: true, docTitle: 'Case Theatre' });
     var kept = part('lp-attempts lp-gone', 'Your attempts'), ol = el('ol', 'lp-list');
-    (r.data.attempts || []).forEach(function (a) { var li = el('li'); li.appendChild(el('span', null, a.choice === 'own' ? 'My own response' : 'Approach ' + a.choice)); if (a.own) li.appendChild(el('span', 'lp-meta', a.own)); if (a.say) li.appendChild(el('span', 'lp-meta', 'First sentence I would say: ' + a.say)); if (a.missing) li.appendChild(el('span', 'lp-meta', 'Missing information: ' + a.missing)); ol.appendChild(li); });
+    (r.data.attempts || []).forEach(function (a) { var li = el('li'); li.appendChild(el('span', null, a.choice === 'own' ? 'My own response' : 'Approach ' + a.choice)); if (a.own) li.appendChild(el('span', 'lp-meta', a.own)); if (a.say) li.appendChild(el('span', 'lp-meta', 'First sentence I would say: ' + a.say)); if (a.missing) li.appendChild(el('span', 'lp-meta', 'Missing information: ' + a.missing)); if (a.rb && Object.keys(a.rb).length) li.appendChild(el('span', 'lp-meta', 'Self-check: ' + RUBRIC.filter(function (k) { return a.rb[k]; }).map(function (k) { return k + ' ' + rateWord(a.rb[k]).toLowerCase(); }).join(', '))); ol.appendChild(li); });
     if (ol.firstChild) kept.appendChild(ol); else kept.appendChild(el('p', 'lp-empty', 'No attempts were saved in this practice.'));
     var a = el('div', 'lp-actions'); a.appendChild(link('#practice', 'Open Practice', 'btn ghost')); kept.appendChild(a);
     var f = el('div', 'lp-foot'); f.appendChild(button('Download this practice (.txt)', 'lp-link', function () { download('stand-up-practice.txt', recordText(r), 'text/plain'); })); f.appendChild(deleteBtn(r)); rootEl.appendChild(f);
@@ -1355,7 +1374,7 @@
       err.hidden = true;
       if (r) r = find(r.id) || r;
       if (!r) { r = create('case', sc.title, null, { scene: sc.id, attempts: [] }); history.replaceState(null, '', base + '-' + r.id); cur = base + '-' + r.id; }
-      r.data.attempts = (r.data.attempts || []).concat([{ choice: picked === 'own' ? 'own' : picked, own: picked === 'own' ? own.value.slice(0, MAXS) : '', missing: '', at: nowISO() }]).slice(-12);
+      r.data.attempts = (r.data.attempts || []).concat([{ choice: picked === 'own' ? 'own' : picked, own: picked === 'own' ? own.value.slice(0, MAXS) : '', missing: '', at: nowISO(), rb: {} }]).slice(-12);
       if (r.state !== 'started') { if (canMove('case', r.state, 'started')) move(r, 'started'); }
       touch(r); persist(); fs.classList.add('lp-decided'); drawOutcome();
     }); pick.appendChild(seeBtn);
@@ -1377,11 +1396,40 @@
       /* v5: the self-check is one optional fold, open by itself only on the first attempt */
       r.data.rubric = r.data.rubric || {};
       if (sc.rubric.length) {
-        var ckd = el('details', 'lp-setup lp-checkd'); ckd.open = r.data.attempts.length <= 1;
+        var ckd = el('details', 'lp-setup lp-checkd'); ckd.open = true;   // R02: the self-check and the comparison are the debrief, so the fold opens (it stays optional)
         var cks = el('summary', null, 'Check your response (optional)'); cks.appendChild(el('span', 'lp-sub', 'Four short questions about what you did in this scene')); ckd.appendChild(cks);
         var rb = el('div', 'lp-rubric lp-sentences'); ckd.appendChild(rb);
-        rb.appendChild(el('p', 'lp-hint', 'A check of observable choices in this scene, not a score of you. You can disagree with it.'));
-        sc.rubric.forEach(function (k) { var row = el('div', 'lp-srow'); rb.appendChild(row); row.appendChild(radios(k[1] + ': ' + k[2], 'rb-' + k[0], [['0', 'Not yet'], ['1', 'Partly'], ['2', 'Clearly']], r.data.rubric[k[0]] || '', function (v) { r.data.rubric[k[0]] = v; touch(r); persist(); }, 'lp-seg')); });
+        rb.appendChild(el('p', 'lp-hint', 'Fictional scene. A check of observable choices, written by the Stand Up team for practice. It is not a score of you, and you can disagree with it.'));   // R02 round 2: one hint, with the fiction label and who wrote the criteria
+        var ai = r.data.attempts.length - 1; if (!a.rb) a.rb = ai === 0 || !r.data.attempts.some(function (x) { return x.rb; }) ? JSON.parse(JSON.stringify(r.data.rubric)) : {};   // R02: an attempt saved before per-attempt checks takes the old record-level answers once
+        sc.rubric.forEach(function (k) { var row = el('div', 'lp-srow'); rb.appendChild(row); row.appendChild(radios(k[1] + ': ' + k[2], 'rb-' + k[0], [['0', 'Not yet'], ['1', 'Partly'], ['2', 'Clearly']], a.rb[k[0]] || '', function (v) { a.rb[k[0]] = v; r.data.rubric[k[0]] = v; touch(r); persist(); drawCmp(k[0]); }, 'lp-seg')); });
+        /* R02: compare this attempt with the alternative one, criterion by criterion, in the student's own ratings. No model, no score.
+           Round 2: it sits after the self-check, outside .lp-sentences; the picker is built once so focus stays on it; only the rows are redrawn; one short status line speaks the one change. */
+        var cmpW = el('div', 'lp-debrief lp-cmp'); ckd.appendChild(cmpW);
+        cmpW.appendChild(el('h3', 'lp-h3', 'Compare with your other attempt'));
+        var cmpJ = altAttempt(r.data.attempts, ai);
+        var aLabel = function (x) { var cc = sc.choices.filter(function (y) { return y.id === x.choice; })[0]; return cc ? cc.label : 'My own response: ' + (x.own || ''); };
+        var cmpPick = el('div', 'lp-cmp-pick'); cmpW.appendChild(cmpPick);
+        var cmpBody = el('div', 'lp-cmp-body'); cmpW.appendChild(cmpBody);
+        var cmpRows = el('div'); cmpBody.appendChild(cmpRows);
+        var cmpSt = el('p', 'lp-meta'); cmpSt.setAttribute('role', 'status'); cmpBody.appendChild(cmpSt);   // stays in place between redraws, so the change it holds is announced
+        var others = []; r.data.attempts.forEach(function (x, n) { if (n !== ai) others.push([String(n), 'Attempt ' + (n + 1)]); });
+        if (cmpJ >= 0 && others.length > 1) cmpPick.appendChild(radios('Compare with', 'rb-cmp', others, String(cmpJ), function (v) { cmpJ = +v; drawCmp(); }, 'lp-seg'));
+        var drawCmp = function (changed) {
+          clear(cmpRows); cmpSt.textContent = '';
+          if (cmpJ < 0) { cmpRows.appendChild(el('p', 'lp-hint', 'Choose “Try another approach”, then answer the same questions, to compare the two attempts here.')); return; }
+          var oq = el('p', 'lp-meta'); oq.appendChild(tn('Attempt ' + (cmpJ + 1) + ': ')); oq.appendChild(el('span', null, aLabel(r.data.attempts[cmpJ]))); cmpRows.appendChild(oq);
+          var rows = compareAttempts(sc.rubric, r.data.attempts, ai, cmpJ), ul = el('ul', 'lp-list');
+          rows.forEach(function (x) {
+            var li = el('li'); li.appendChild(el('b', null, x.label));
+            li.appendChild(el('span', 'lp-meta', 'This attempt: ' + x.mineWord + ' · Attempt ' + (cmpJ + 1) + ': ' + x.otherWord +
+              (x.change === 'same' ? ' · Same' : x.change === 'higher' ? ' · You rated this one higher' : x.change === 'lower' ? ' · You rated this one lower' : '')));
+            ul.appendChild(li);
+          });
+          cmpRows.appendChild(ul);
+          cmpRows.appendChild(el('p', 'lp-hint', 'Your own ratings, side by side. Where they differ, ask what you did differently.'));
+          if (changed) { var x = rows.filter(function (y) { return y.id === changed; })[0]; if (x) cmpSt.textContent = x.label + ': this attempt ' + x.mineWord + ', attempt ' + (cmpJ + 1) + ' ' + x.otherWord + '.'; }
+        };
+        drawCmp();
         if (sc.rubric.length !== 4) cks.lastChild.textContent = sc.rubric.length === 1 ? 'One short question about what you did in this scene' : ['Two', 'Three'][sc.rubric.length - 2] + ' short questions about what you did in this scene';
         box.appendChild(ckd);
       }
