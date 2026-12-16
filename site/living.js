@@ -61,6 +61,7 @@
       if (Array.isArray(d.attempts)) o.data.attempts = d.attempts.slice(0, 12).filter(function (x) { return x && typeof x === 'object'; }).map(function (x) { return { choice: str(x.choice, 20), own: str(x.own), missing: str(x.missing), say: str(x.say), at: str(x.at, 40) }; });
       if (d.rubric && typeof d.rubric === 'object') { o.data.rubric = {}; RUBRIC.forEach(function (k) { if (['0', '1', '2'].indexOf(d.rubric[k]) >= 0) o.data.rubric[k] = d.rubric[k]; }); }
     }
+    if (r.type === 'decision' && typeof d.predAt === 'string' && /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(d.predAt)) o.data.predAt = d.predAt.slice(0, 40);   // R06: when the prediction was last changed (set by the site on every edit)
     if (r.private === true) o.private = true;   // R06: the student marked it Private; never in a shared file
     if (r.type === 'principle' && Array.isArray(r.versions)) o.versions = r.versions.slice(-20).filter(function (x) { return x && typeof x === 'object' && typeof x.text === 'string' && x.text; }).map(function (x) { return { text: str(x.text), at: str(x.at, 40) }; });   // R05: earlier wordings, oldest first
     if (Array.isArray(r.history)) o.history = r.history.slice(-50).filter(function (h) { return h && typeof h.s === 'string' && TRANS[r.type][h.s]; }).map(function (h) { return { s: h.s, at: str(h.at, 40) }; });
@@ -202,13 +203,23 @@
   }
   var TYPEWORD0 = { decision: 'Decision', 'case': 'Practice', experiment: 'Experiment', principle: 'Principle', reflection: 'Reflection' };
   /* ---------- R06 Book of Evidence ---------- */
-  /* "checked" only where the site itself checked something: a decision whose prediction was on record before the look-back that logged the outcome. Everything else is the student's own account. */
+  /* "checked" only where the site itself checked something: a decision whose prediction was last changed (data.predAt, stamped by the site on every edit)
+     before the decision was chosen or deferred, and that move came before the look-back that logged the outcome. A prediction typed or changed after
+     choosing, or a record with no predAt (older records), is the student's own account: Self-report. */
   function evidenceKind(r) {
-    if (r && r.type === 'decision' && r.state === 'reviewed' && r.data.prediction && ['as', 'diff'].indexOf(r.data.compare) >= 0) {
-      var made = '', rev = ''; (r.history || []).forEach(function (h) { if ((h.s === 'chosen' || h.s === 'deferred') && (!made || h.at < made)) made = h.at; if (h.s === 'reviewed' && h.at > rev) rev = h.at; });
-      if (made && rev && made < rev) return 'checked';
+    if (r && r.type === 'decision' && r.state === 'reviewed' && r.data.prediction && r.data.predAt && ['as', 'diff'].indexOf(r.data.compare) >= 0) {
+      var hs = r.history || [], rev = '', made = '';
+      hs.forEach(function (h) { if (h.s === 'reviewed' && h.at > rev) rev = h.at; });
+      hs.forEach(function (h) { if ((h.s === 'chosen' || h.s === 'deferred') && h.at < rev && h.at > made) made = h.at; });   // the last commitment before the look-back
+      if (made && rev && r.data.predAt < made) return 'checked';
     }
     return 'self';
+  }
+  /* the Share selected row label: a principle not yet accepted is a Suggestion, never a Principle */
+  function shareKind(r) {
+    if (r.type === 'principle' && r.state === 'proposed') return 'Suggestion';
+    if (r.type === 'principle' && r.state === 'rejected') return 'Suggestion (rejected)';
+    return TYPEWORD0[r.type] || 'Entry';
   }
   /* the share filter: only what the student selected, never a Private record or Private lesson writing */
   function shareFilter(st, ids, writings) {
@@ -219,7 +230,7 @@
     var left = st.records.filter(function (r) { return r.private === true; }).length + (writings || []).filter(function (w) { return priv[w.id]; }).length;
     return { records: recs, writings: ws, privateLeftOut: left };
   }
-  var Core = { LKEY: LKEY, suggestPrinciples: suggestPrinciples, manualText: manualText, evidenceKind: evidenceKind, shareFilter: shareFilter, fresh: fresh, clean: clean, cleanRecord: cleanRecord, canMove: canMove, recommend: recommend, matchLessons: matchLessons, tokens: tokens, addDays: addDays, ymd: ymd, dayNum: dayNum, uid: uid, ics: ics, openRecords: openRecords, TRANS: TRANS, FIRST: FIRST, sceneOf: sceneOf, caseHref: caseHref, sceneIdOf: sceneIdOf, bundleRows: bundleRows, bundleScene: bundleScene };
+  var Core = { LKEY: LKEY, suggestPrinciples: suggestPrinciples, manualText: manualText, evidenceKind: evidenceKind, shareKind: shareKind, shareFilter: shareFilter, fresh: fresh, clean: clean, cleanRecord: cleanRecord, canMove: canMove, recommend: recommend, matchLessons: matchLessons, tokens: tokens, addDays: addDays, ymd: ymd, dayNum: dayNum, uid: uid, ics: ics, openRecords: openRecords, TRANS: TRANS, FIRST: FIRST, sceneOf: sceneOf, caseHref: caseHref, sceneIdOf: sceneIdOf, bundleRows: bundleRows, bundleScene: bundleScene };
   if (typeof module !== 'undefined' && module.exports) { module.exports = Core; return; }
 
   /* ---------------- browser part ---------------- */
@@ -351,7 +362,7 @@
   /* bind a text control to r.data[f]; saves 0.4 s after typing stops and at once on change */
   function bind(r, f, ctl, after) {
     ctl.value = r.data[f] || '';
-    ctl.addEventListener('input', function () { r.data[f] = ctl.value.slice(0, MAXS); if (f === 'question' || f === 'text') r.title = ctl.value.replace(/\s+/g, ' ').trim().slice(0, 300); touch(r); soon(); if (after) after(); });
+    ctl.addEventListener('input', function () { r.data[f] = ctl.value.slice(0, MAXS); if (f === 'prediction' && r.type === 'decision') r.data.predAt = nowISO(); if (f === 'question' || f === 'text') r.title = ctl.value.replace(/\s+/g, ' ').trim().slice(0, 300); touch(r); soon(); if (after) after(); });
     ctl.addEventListener('change', function () { persist(); });
     return ctl;
   }
@@ -1395,7 +1406,7 @@
     function isPriv(x) { return x.w ? ST.privW.indexOf(x.w.id) >= 0 : x.r.private === true; }
     function evTags(x) {
       var s = el('span', 'lp-evtags'), k = x.r ? evidenceKind(x.r) : 'self';
-      var e = el('span', 'lp-ev lp-ev-' + k, k === 'checked' ? 'Checked' : 'Self-report'); e.title = k === 'checked' ? 'The site checked that your prediction was saved before you logged how it went. How it went is still your own account.' : 'Your own writing or ratings. Nothing here was checked by the site.'; s.appendChild(e);
+      var e = el('span', 'lp-ev lp-ev-' + k, k === 'checked' ? 'Checked' : 'Self-report'); e.title = k === 'checked' ? 'The site checked that your prediction was saved before you chose and not changed after. How it went is still your own account.' : 'Your own writing or ratings. Nothing here was checked by the site.'; s.appendChild(e);
       if (isPriv(x)) s.appendChild(el('span', 'lp-ev lp-ev-priv', 'Private'));
       return s;
     }
@@ -1494,7 +1505,7 @@
       if (priv) { nPriv++; return; }
       var lb = el('label', 'lp-check'), c = el('input'); c.type = 'checkbox'; c.value = key; lb.appendChild(c); lb.appendChild(el('span', null, label)); fs.appendChild(lb);
     }
-    ST.records.forEach(function (r) { addRow(r.id, TYPEWORD[r.type] + ' · ' + (evidenceKind(r) === 'checked' ? 'Checked' : 'Self-report') + ': ' + shortT(r, 80), r.private === true); });
+    ST.records.forEach(function (r) { addRow(r.id, shareKind(r) + ' · ' + (evidenceKind(r) === 'checked' ? 'Checked' : 'Self-report') + ': ' + shortT(r, 80), r.private === true); });
     ws.forEach(function (w) { addRow('w:' + w.id, 'Lesson writing · Self-report: ' + w.title, ST.privW.indexOf(w.id) >= 0); });
     if (!fs.querySelector('input')) fs.appendChild(el('p', 'lp-meta', 'Nothing to share yet.'));
     if (nPriv) box.appendChild(el('p', 'lp-meta', nPriv + ' private ' + (nPriv === 1 ? 'entry is' : 'entries are') + ' not listed and will not be included.'));
@@ -1504,7 +1515,7 @@
       var ids = Array.prototype.map.call(fs.querySelectorAll('input:checked'), function (c) { return c.value; });
       if (!ids.length) { sayError(err, 'Tick at least one entry first.'); return; }
       var sel = shareFilter(ST, ids, ws);
-      var L = ['STAND UP FOUNDERS — SHARED FROM MY JOURNAL', 'Made ' + niceDate(nowISO()) + '. Only the entries I chose are here. Private entries are never included' + (sel.privateLeftOut ? ' (' + sel.privateLeftOut + ' left out)' : '') + '.', 'Self-report: my own writing or ratings. Checked: the site checked that my prediction was saved before I logged how it went.', '', ''];
+      var L = ['STAND UP FOUNDERS — SHARED FROM MY JOURNAL', 'Made ' + niceDate(nowISO()) + '. Only the entries I chose are here. Private entries are never included' + (sel.privateLeftOut ? ' (' + sel.privateLeftOut + ' left out)' : '') + '.', 'Self-report: my own writing or ratings. Checked: the site checked that my prediction was saved before I chose and not changed after.', '', ''];
       sel.records.forEach(function (r) { L.push('[' + (evidenceKind(r) === 'checked' ? 'Checked' : 'Self-report') + ']'); L.push(recordText(r)); L.push('----------------------------------------'); L.push(''); });
       sel.writings.forEach(function (w) { L.push('[Self-report]'); L.push('Lesson writing: ' + w.title); L.push(w.text); L.push('----------------------------------------'); L.push(''); });
       download('stand-up-shared.txt', L.join('\n'), 'text/plain'); toast('Downloaded ' + (sel.records.length + sel.writings.length) + ' selected ' + (sel.records.length + sel.writings.length === 1 ? 'entry' : 'entries') + '. Nothing private is in it.');

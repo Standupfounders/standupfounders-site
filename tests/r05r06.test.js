@@ -66,7 +66,7 @@ t('manual text holds accepted principles only, with versions and origin', functi
 });
 
 t('evidence: a reviewed decision with a prediction saved before the look-back is Checked', function () {
-  var r = rec('dddddd1', 'decision', 'reviewed', { prediction: 'p', compare: 'diff' }, { history: [{ s: 'chosen', at: '2026-12-01T00:00:00.000Z' }, { s: 'reviewed', at: '2026-12-08T00:00:00.000Z' }] });
+  var r = rec('dddddd1', 'decision', 'reviewed', { prediction: 'p', predAt: '2026-11-30T09:00:00.000Z', compare: 'diff' }, { history: [{ s: 'chosen', at: '2026-12-01T00:00:00.000Z' }, { s: 'reviewed', at: '2026-12-08T00:00:00.000Z' }] });
   assert.strictEqual(C.evidenceKind(C.cleanRecord(r)), 'checked');
 });
 t('evidence: no prediction, "too early", reflections, practice self-checks are Self-report', function () {
@@ -75,6 +75,32 @@ t('evidence: no prediction, "too early", reflections, practice self-checks are S
   assert.strictEqual(C.evidenceKind(C.cleanRecord(rec('dddddd2', 'decision', 'reviewed', { prediction: 'p', compare: 'unknown' }, { history: h }))), 'self');
   assert.strictEqual(C.evidenceKind(C.cleanRecord(rec('aaaaaa1', 'reflection', 'saved', { text: 'a' }))), 'self');
   assert.strictEqual(C.evidenceKind(C.cleanRecord(rec('cccccc1', 'case', 'debriefed', { rubric: { clarity: '2' } }))), 'self');
+});
+
+t('evidence R2: prediction typed after the look-back is Self-report', function () {
+  var h = [{ s: 'chosen', at: '2026-12-01T00:00:00.000Z' }, { s: 'reviewed', at: '2026-12-08T00:00:00.000Z' }];
+  assert.strictEqual(C.evidenceKind(C.cleanRecord(rec('dddddd1', 'decision', 'reviewed', { prediction: 'p', predAt: '2026-12-08T00:05:00.000Z', compare: 'as' }, { history: h }))), 'self');
+});
+t('evidence R2: prediction changed after choosing (before the look-back) is Self-report', function () {
+  var h = [{ s: 'chosen', at: '2026-12-01T00:00:00.000Z' }, { s: 'reviewed', at: '2026-12-08T00:00:00.000Z' }];
+  assert.strictEqual(C.evidenceKind(C.cleanRecord(rec('dddddd1', 'decision', 'reviewed', { prediction: 'p', predAt: '2026-12-03T00:00:00.000Z', compare: 'as' }, { history: h }))), 'self');
+});
+t('evidence R2: prediction saved before choosing and not changed after is Checked; survives clean round trip', function () {
+  var h = [{ s: 'chosen', at: '2026-12-01T00:00:00.000Z' }, { s: 'reviewed', at: '2026-12-08T00:00:00.000Z' }];
+  var r = C.cleanRecord(rec('dddddd1', 'decision', 'reviewed', { prediction: 'p', predAt: '2026-11-30T23:59:00.000Z', compare: 'diff' }, { history: h }));
+  assert.strictEqual(C.evidenceKind(r), 'checked'); assert.strictEqual(C.evidenceKind(C.cleanRecord(JSON.parse(JSON.stringify(r)))), 'checked');
+});
+t('evidence R2: old record with a prediction but no predAt is Self-report; a malformed predAt is dropped', function () {
+  var h = [{ s: 'chosen', at: '2026-12-01T00:00:00.000Z' }, { s: 'reviewed', at: '2026-12-08T00:00:00.000Z' }];
+  assert.strictEqual(C.evidenceKind(C.cleanRecord(rec('dddddd1', 'decision', 'reviewed', { prediction: 'p', compare: 'diff' }, { history: h }))), 'self');
+  var c = C.cleanRecord(rec('dddddd2', 'decision', 'reviewed', { prediction: 'p', predAt: 'yesterday', compare: 'diff' }, { history: h }));
+  assert.strictEqual(c.data.predAt, undefined); assert.strictEqual(C.evidenceKind(c), 'self');
+});
+t('share label R2: a proposed principle is a Suggestion, not a Principle', function () {
+  assert.strictEqual(C.shareKind(C.cleanRecord(rec('pppppp1', 'principle', 'proposed', { text: 'x' }))), 'Suggestion');
+  assert.strictEqual(C.shareKind(C.cleanRecord(rec('pppppp2', 'principle', 'rejected', { text: 'x' }))), 'Suggestion (rejected)');
+  assert.strictEqual(C.shareKind(C.cleanRecord(rec('pppppp3', 'principle', 'accepted', { text: 'x' }))), 'Principle');
+  assert.strictEqual(C.shareKind(C.cleanRecord(rec('dddddd1', 'decision', 'draft', {}))), 'Decision');
 });
 
 t('share filter: only selected, never Private (records or lesson writing), counts what was left out', function () {
