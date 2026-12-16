@@ -821,8 +821,8 @@
       var v = ta.value.trim(); if (!v) { sayError(err, 'Write something first, even one line. Or go back: nothing is saved until you press Save.'); ta.focus(); return; }
       var src2 = q ? { href: q.h, title: (lessonCache[q.h] && lessonCache[q.h].title) || 'Today\u2019s question', course: (lessonCache[q.h] && lessonCache[q.h].course) || '' } : null;
       var r = create('reflection', v.slice(0, 300), src2, { text: v, question: q ? q.t : '' });
+      if (!lastSaveOK) { sayError(err, 'This browser is blocking storage, so it could not be saved. Copy your words somewhere safe.'); return; }   // U06: the draft is kept until a save works
       try { sessionStorage.removeItem(draftKey); } catch (e) {}
-      if (!lastSaveOK) { sayError(err, 'This browser is blocking storage, so it could not be saved. Copy your words somewhere safe.'); return; }
       toast('Saved to your Journal.'); location.hash = '#journal'; void r;
     }));
     act.appendChild(link('#today', 'Back to Today', 'btn ghost'));
