@@ -11,7 +11,8 @@
 .lp-paper .btn{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 .lp-paper .btn.ghost{background:transparent;color:var(--ink);border-color:var(--ink-2)}
 .lp-paper .btn.ghost:hover{border-color:var(--ink);background:rgba(23,32,39,.04)}
-.lp-ink{--lp-rule:#2a3142}
+.lp-ink{--lp-rule:#2a3142;--ink-2:var(--grey)}
+.lp-ink .lp-apply{--ink-2:#46505a}
 #loop-root{max-width:1000px;margin:0 auto;padding:48px 0 24px}
 .lp-head{max-width:var(--lp-measure);margin-bottom:28px}
 .lp-eyebrow{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
