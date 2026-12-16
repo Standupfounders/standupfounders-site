@@ -7,9 +7,9 @@ var SRC = fs.readFileSync(path.join(__dirname, '..', 'site', 'living.js'), 'utf8
 var TPL = C.PRACTICE_TEMPLATES;
 function reviewed(x) { return Object.assign({}, x, { reviewed: true }); }   // a test double: the same template with the flag a second reviewer would set
 
-t('the list has 12 to 20 templates, ids unique, each with id, title, step, boundary, origin template and reviewed false', function () {
+t('the list has 12 to 20 templates, ids unique, each with id, title, step, boundary, origin template and reviewed true (second reviewer passed all 16)', function () {
   assert.ok(TPL.length >= 12 && TPL.length <= 20, TPL.length);
-  var ids = {}; TPL.forEach(function (x) { assert.ok(/^[a-z0-9-]+$/.test(x.id) && !ids[x.id]); ids[x.id] = 1; ['title', 'step', 'boundary'].forEach(function (k) { assert.ok(typeof x[k] === 'string' && x[k].length > 5, x.id + ' ' + k); }); assert.strictEqual(x.origin, 'template'); assert.strictEqual(x.reviewed, false); assert.ok(Object.isFrozen(x)); });
+  var ids = {}; TPL.forEach(function (x) { assert.ok(/^[a-z0-9-]+$/.test(x.id) && !ids[x.id]); ids[x.id] = 1; ['title', 'step', 'boundary'].forEach(function (k) { assert.ok(typeof x[k] === 'string' && x[k].length > 5, x.id + ' ' + k); }); assert.strictEqual(x.origin, 'template'); assert.strictEqual(x.reviewed, true); assert.ok(Object.isFrozen(x)); });
   assert.ok(Object.isFrozen(TPL));
 });
 t('every template passes the screen (title, step and boundary together)', function () {
