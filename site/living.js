@@ -183,9 +183,11 @@
   function button(text, cls, fn) { var b = el('button', cls || 'btn', text); b.type = 'button'; if (fn) b.addEventListener('click', fn); return b; }
   function todayS() { return ymd(new Date()); }
   function nowISO() { return new Date().toISOString(); }
-  function niceDate(s, withDay) { if (!s || !DATE.test(s.slice(0, 10))) return ''; var p = s.slice(0, 10).split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]); return d.toLocaleDateString('en-US', withDay ? { weekday: 'long', month: 'long', day: 'numeric' } : { month: 'short', day: 'numeric', year: 'numeric' }); }
+  /* Journal dates: a saved time (ISO, UTC) is shown on the student's own calendar day, so an evening answer in the Americas is not dated tomorrow */
+  function localDay(s) { if (s && s.length > 10 && s.charAt(10) === 'T') { var x = new Date(s); if (!isNaN(x.getTime())) return ymd(x); } return s ? s.slice(0, 10) : ''; }
+  function niceDate(s, withDay) { if (!s || !DATE.test(s.slice(0, 10))) return ''; var p = localDay(s).split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]), o = withDay ? { weekday: 'long', month: 'long', day: 'numeric' } : { month: 'short', day: 'numeric', year: 'numeric' }; if (withDay && +p[0] !== new Date().getFullYear()) o.year = 'numeric'; return d.toLocaleDateString('en-US', o); }   /* from 1 January, last year's entries carry their year */
   /* one date format in prose: "Tuesday, December 22" (year only when it is not this year); the month and day never split across lines */
-  function longDate(s) { if (!s || !DATE.test(s.slice(0, 10))) return ''; var p = s.slice(0, 10).split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]), o = { weekday: 'long', month: 'long', day: 'numeric' }; if (+p[0] !== new Date().getFullYear()) o.year = 'numeric'; return d.toLocaleDateString('en-US', o).replace(/([A-Za-z]+) (\d{1,2})\b/, '$1\u00a0$2'); }
+  function longDate(s) { if (!s || !DATE.test(s.slice(0, 10))) return ''; var p = localDay(s).split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]), o = { weekday: 'long', month: 'long', day: 'numeric' }; if (+p[0] !== new Date().getFullYear()) o.year = 'numeric'; return d.toLocaleDateString('en-US', o).replace(/([A-Za-z]+) (\d{1,2})\b/, '$1\u00a0$2'); }
   function localDay(iso) { var d = iso ? new Date(iso) : null; return d && !isNaN(d.getTime()) ? ymd(d) : ''; }
   var fetched = {};
   /* O01: the painting at the top of the room loads first; big look-ups that are not on screen yet wait for it (at most 2.5 s) */
